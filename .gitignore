@@ -1,0 +1,39 @@
+# dependencies
+node_modules/
+
+# builds
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# evals
+evals/private/
+evals/.venv/
+__pycache__/
+
+# media (never commit videos/audio)
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.mp3
+*.wav
+*.m4a
+
+# secrets (Kinora has none, but never commit them)
+.env*
+
+# vercel
+.vercel/
+
+# os / editor
+.DS_Store
+Thumbs.db

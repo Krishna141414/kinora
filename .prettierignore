@@ -1,0 +1,6 @@
+# Docs are hand-written; Prettier would reflow their tables.
+*.md
+package-lock.json
+.next
+out
+coverage

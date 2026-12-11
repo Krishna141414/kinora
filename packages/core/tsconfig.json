@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Pure logic that runs in browsers and Node: no DOM and no Node globals.
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src"]
+}

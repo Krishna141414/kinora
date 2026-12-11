@@ -51,7 +51,7 @@ Legend: ★ = one of the **13 upgrade features** chosen on Dec 9. Every feature 
 **F-02 YouTube link mode.** Paste a YouTube link → official YouTube player. Paste the transcript from YouTube's "Show transcript" panel, or upload `.srt`/`.vtt`.
 - AC: works with `watch?v=`, `youtu.be/`, `shorts/`, `embed/`, extra params; a 3-step visual guide shows how to copy the transcript; Devanagari, Roman and mixed transcripts all parse; bad link / no timestamps → clear message; no screen or picture search in this mode, and the UI says so.
 
-**F-03 Laptop check.** Detects WebGPU, memory and GPU limits → **Fast** or **Accurate** mode, shown to the user ("Your laptop: Strong — Accurate mode"), changeable in settings.
+**F-03 Laptop check.** Detects WebGPU, memory and GPU limits → **Fast** or **Accurate** mode, shown to the user ("Your laptop: Strong — Accurate mode"), changeable in settings. Asks for the high-performance GPU; if the browser got an integrated GPU on a laptop that also has a dedicated one, shows a tip on switching.
 - AC: correct tier on Krishna's laptop (Accurate) and with WebGPU disabled (Fast, WASM, "This browser will be slower" notice).
 
 **F-04 One-time model download.** Explains what downloads and why, shows size and progress, retries, cached forever after.

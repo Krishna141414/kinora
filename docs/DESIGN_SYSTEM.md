@@ -235,7 +235,7 @@ Transcript, All Moments list, Topic Index list, revision sheet, privacy page tex
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 - Panel tabs: **Moments** (search results; opens automatically on search) · **Transcript** · **Topics** · **Slides**. YouTube lectures hide Slides and show a note.
-- Laptop 1024–1279: panel 400 px; desktop: 440–480 px. Tablet: player on top, panel below.
+- Panel width: **400 px** at 1024–1279 · **440 px** at 1280–1439 · **480 px** from 1440. Tablet: player on top, panel below.
 
 ### 8.2 The 13 features — look + motion
 | # | Feature | Look | Motion |
@@ -249,10 +249,10 @@ Transcript, All Moments list, Topic Index list, revision sheet, privacy page tex
 | 7 | **Revision sheet** | Clean paper-like page (solid `--surface`, print-perfect): topic title, moments with time/depth/excerpt/thumbnail | Highlighter sweep on key lines when opened; print stylesheet strips all motion |
 | 8 | **Copy code** | Code block with Shiki theme built from our tokens (light + dark), "Best-effort copy — check before running" | Copy icon morphs into a tick; toast |
 | 9 | **Lecture Packs** | Glass drop zone over the glow; export sheet shows size and options | On import, timeline fills with dots instantly; a soft success toast |
-| 10 | **Search while processing** | Timeline: processed part solid, unprocessed part with a subtle moving shimmer; label "Searching 1h 12m of 3h so far" | Lumen-tinted fill grows as parts finish |
+| 10 | **Search while processing** | Timeline: processed part solid, unprocessed part with a subtle moving shimmer; label "Searching 1h 12m of 3h so far" | A soft Iris-tinted fill grows as parts finish (Lumen stays for found moments only) |
 | 11 | **Skip silence** | Silent stretches as faint gaps on the timeline; "Skipped 18 min of silence" stat | Stat fades in at the end of processing |
 | 12 | **Subject words** | iOS-style glass segmented control (General / SQL / DSA / Web / ML / Medical) + chips for custom terms | Chips spring in; selected pill glides |
-| 13 | **Fix a word** | Inline edit with a soft Lumen underline; "Fix all 12" button | Word settles with `spring.snappy`; glass toast "Search updated" with Undo |
+| 13 | **Fix a word** | Inline edit with a soft Iris-tint underline; "Fix all 12" button | Word settles with `spring.snappy`; glass toast "Search updated" with Undo |
 
 ### 8.3 Other screens
 - **Landing** — §10 effects; sections: Hero (headline, sub, 2 CTAs, live product frame in glass over the glow) → Scroll-scrub demo → "What it can find" bento (speech · code on screen · slides · pictures · Hinglish with script morph · YouTube · your recordings · All Moments) → Privacy ("Your video never leaves your laptop") → Proof (real eval numbers; hidden until Phase 17) → FAQ → Final CTA → Footer (Privacy · GitHub · Report a problem · made by Krishna).
@@ -350,6 +350,7 @@ Plus the **logo motion** (§9.4) as a micro-effect for loading/found states.
 
 ## 13. Dark mode — must never break
 - One system: tokens only; `next-themes` (`attribute="class"`, `defaultTheme="system"`, `enableSystem`), `suppressHydrationWarning` on `<html>` → **no white flash**.
+- **Pre-paint settings:** `next-themes` keeps the theme in `localStorage`. Reduce motion and reduce transparency are also copied to `localStorage`, so a tiny inline script can set `data-reduce-motion` / `data-reduce-transparency` on `<html>` before first paint. Dexie `settings` stays the main record (DATABASE §2.1). Exact keys are fixed in Phase 5.
 - Every screen screenshotted in light **and** dark (+ reduced transparency) in CI; any diff fails until approved.
 - Images/thumbnails get a subtle 1 px inner border in dark mode so they don't float.
 - Shiki theme generated from tokens for both modes.

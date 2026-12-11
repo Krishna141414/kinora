@@ -78,6 +78,7 @@ Flows (one spec each):
 ### 6.1 Visual screenshot tests (design can't silently break)
 - Screens: landing hero, bento, library (empty + full), before-processing sheet, processing view, workspace (moments, transcript, topics, slides tabs), Play all pill, finder open, revision sheet, settings, report dialog, privacy, 404.
 - Matrix: **light · dark · reduced-transparency** × **1440 · 1280 · 390**.
+- Plus a small high-contrast set: workspace, finder open and player controls at 1440, light + dark, with **more contrast** and with **forced colours** emulated (glass must turn solid, DESIGN_SYSTEM §6.1).
 - Deterministic: `animations: 'disabled'`, fonts loaded, video frames masked, fixed data, fixed date.
 - Baselines change **only** in a PR where Krishna approves the new screenshots ("visual change approved" in the PR).
 
@@ -101,6 +102,13 @@ The only source of numbers on the website and README. **Never round up, never in
 | L2 | An English lecture with slides (e.g. an OCW lecture used locally) | Questions + timestamps only; data in `evals/private/` |
 | L3 | A Hinglish YouTube coding tutorial or podcast (pasted transcript) | Questions only; transcript in `evals/private/` |
 | L4 | A medical/physiotherapy lecture with diagrams (picture search + subject words) | Questions only; data in `evals/private/` |
+
+### 8.1a Early set (Phase 3 → Phase 17)
+So the search-quality gate works from Phase 4 instead of waiting for Phase 17:
+- **Data:** Krishna's Phase 1 test clips (2 min English, 2 min Hinglish, 2 min VS Code, 2 min slides/diagrams, the 60-minute file), exported with `/lab` → `evals/lectures/` if they're Krishna's own recordings, else `evals/private/`.
+- **Questions:** ~15 in `evals/questions-early.jsonl`, same format and labelling guide as §8.3: said-en 3 · said-hinglish 3 · screen-code 3 · screen-picture 2 · vague 1 · multi-moment 3 (on the 60-minute file).
+- **Runner:** `evals/run-search-eval.ts` with Hit@1, Hit@3, MRR and Recall@10 computed in TypeScript (scoring rules of §8.4). No Python, ablation or WER yet.
+- **Gate:** `evals/baseline.json` with `"set": "early"`; `npm run eval:check` uses it from Phase 4 to Phase 16. Phase 17 adds the full set and replaces the baseline; the early questions keep running as a separate set.
 
 ### 8.2 Question types
 | Type | Count | Example |
@@ -134,16 +142,16 @@ Watch at 1.25×; whenever something is search-worthy, write the query **the way 
 
 ### 8.5 Running
 ```
-npm run eval          # evals/run-search-eval.ts → evals/results/<date>.jsonl (uses real packages/core + same embedding model in Node)
-npm run eval:report   # python evals/report.py → evals/reports/<version>.md + charts
-npm run eval:check    # fails if Hit@3 or Recall@10 drops > 3 points vs evals/baseline.json
+npm run eval          # evals/run-search-eval.ts → evals/results/<date>.jsonl (uses real packages/core + same embedding model in Node) — from Phase 3
+npm run eval:report   # python evals/report.py → evals/reports/<version>.md + charts — from Phase 17
+npm run eval:check    # fails if Hit@3 or Recall@10 drops > 3 points vs evals/baseline.json — from Phase 3 (early set), full set from Phase 17
 ```
 Python: `python -m venv evals\.venv`, activate, `pip install -r evals\requirements.txt` (pandas, matplotlib, jiwer).
 
 ### 8.6 Baseline + regression gate
-`evals/baseline.json` saved after the first full V1 run:
+`evals/baseline.json` is first saved in Phase 3 from the early set (§8.1a, only `hit1`, `hit3`, `mrr`, `recall10`), then replaced after the first full V1 run in Phase 17:
 ```json
-{"version":"1.0.0","date":"YYYY-MM-DD","hit1":0,"hit3":0,"mrr":0,"recall10":0,"depthAcc":0,"byType":{},"latencyMs":{"p50":0,"p95":0},"wer":{"fast":0,"accurate":0,"accurateWithSubject":0}}
+{"set":"full","version":"1.0.0","date":"YYYY-MM-DD","hit1":0,"hit3":0,"mrr":0,"recall10":0,"depthAcc":0,"byType":{},"latencyMs":{"p50":0,"p95":0},"wer":{"fast":0,"accurate":0,"accurateWithSubject":0}}
 ```
 Any change touching search, transcription, OCR, CLIP, segmenting, spans/depth or indexing runs `npm run eval:check` before merge. A genuine improvement updates the baseline in the same PR with the new report.
 

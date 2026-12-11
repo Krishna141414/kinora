@@ -22,7 +22,7 @@ A website (and in V2 a Chrome extension) that searches inside long videos for **
 
 **Owner:** Krishna — GitHub `Krishna141414`.
 **Repo:** `github.com/Krishna141414/kinora` (lowercase). **Local folder:** `D:\projects\Kinora\`.
-**Live URL:** `kinora.vercel.app` (fallback `kinora-app.vercel.app` if taken). **License:** MIT.
+**Live URL:** `usekinora.vercel.app` (alias `kinora-lake.vercel.app`; `kinora.vercel.app` and `kinora-app.vercel.app` were taken). **License:** MIT.
 
 ### 1.1 The six things that make Kinora different (never lose these)
 1. **All Moments, not one match.** Every place a topic comes up, labelled EXPLAINED / EXAMPLE / SHOWN / MENTIONED, with "Play all".
@@ -82,7 +82,7 @@ Everything else in the global file applies as written (golden rules, one tool pe
 2. **Save points:** every finished version is tagged (`v1.0.0`, `v2.0.0`…).
 3. **Preview before live:** every branch gets a Vercel preview URL. Check it before merging. Production = `main` only.
 4. **CI must pass before merge:** lint, typecheck, unit tests, build, Playwright e2e (ML mocked), visual screenshot tests (light, dark, reduced transparency).
-5. **Search-quality gate:** anything touching search, transcription, OCR, CLIP, segmenting, spans or indexing runs `npm run eval:check`. If Hit@3 or Recall@10 drops more than 3 points vs `evals/baseline.json`, fix it before merging.
+5. **Search-quality gate:** from Phase 4 on, anything touching search, transcription, OCR, CLIP, segmenting, spans or indexing runs `npm run eval:check`. If Hit@3 or Recall@10 drops more than 3 points vs `evals/baseline.json`, fix it before merging. The baseline is the early ~15-question set from Phase 3 until Phase 17 replaces it with the full set (`docs/TESTING.md` §8.1a).
 6. **Saved data is sacred:** IndexedDB changes only through a new Dexie `version(n).upgrade(…)`. Never rename or delete a table/field in place. Every migration has a test. Lecture Pack format changes bump `packFormat` and old Packs must still open.
 7. **Rollback:** if production breaks, Vercel instant rollback first, then fix on a branch.
 8. **Dependencies:** exact versions pinned; no major upgrades mid-phase; lockfile committed.

@@ -84,6 +84,7 @@ db.version(1).stores({
 
 **settings** — `key, value`. Keys:
 `theme ('system'|'light'|'dark')`, `reduceTransparency ('system'|'on'|'off')`, `reduceMotion ('system'|'on'|'off')`, `tierOverride (null|'fast'|'accurate')`, `defaultLanguage`, `defaultSubject`, `notifyWhenDone`, `keepAwake`, `analyticsOptOut`, `mobileModelConsent`, `onboardingSeen`, `momentsSort ('best'|'time')`.
+Dexie is the main record for every setting. `theme` is also kept in `localStorage` by `next-themes`, and `reduceMotion` / `reduceTransparency` are copied to `localStorage` for a pre-paint read (DESIGN_SYSTEM §13). On load, Dexie wins if the two disagree.
 
 ---
 

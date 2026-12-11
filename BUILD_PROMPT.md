@@ -113,7 +113,7 @@ If this file and a doc disagree, the **doc** wins for *what*, this file wins for
 5. `.github/`: `ISSUE_TEMPLATE/bug_report.yml` (issue form: what happened, steps, expected, app version, page, browser, OS, device tier, WebGPU, error code), `pull_request_template.md` (CODE_STYLE §12), `workflows/ci.yml` (lint → typecheck → test → build for now; e2e added in Phase 5).
 6. **shadcn:** initialise shadcn/ui in `apps/web` (Tailwind + tokens placeholder). In the repo root run `npx shadcn@latest mcp init --client claude`; ask Krishna to restart VS Code/Claude Code and confirm `/mcp` shows **shadcn Connected**.
 7. **GitHub:** `gh repo create Krishna141414/kinora --public --source . --remote origin --push` (description: "Find that part of any video — in-browser AI search for what was said, written and shown."). Topics: `whisper`, `webgpu`, `transformers-js`, `semantic-search`, `hinglish`, `nextjs`.
-8. **Vercel** (Vercel MCP; CLI as backup): create/link project **`kinora`**, root directory `apps/web`, framework Next.js. If `kinora.vercel.app` is taken use `kinora-app`. Confirm a preview deploy works (blank page OK). Ask Krishna to click **Enable Web Analytics** in the Vercel dashboard (used in Phase 14).
+8. **Vercel** (Vercel MCP; CLI as backup): create/link project **`kinora`**, root directory `apps/web`, framework Next.js. Production domain: `usekinora.vercel.app` (`kinora.vercel.app` and `kinora-app` were taken; Vercel's `kinora-lake.vercel.app` stays as an alias). Confirm a preview deploy works (blank page OK). Ask Krishna to click **Enable Web Analytics** in the Vercel dashboard (used in Phase 14).
 9. **Branch protection** on `main` (via `gh api` or Krishna in GitHub settings): PR required, CI required, no force-push.
 10. **Plan V1:** `/superpowers:brainstorm` + `/superpowers:write-plan` over the PRD and this file → `docs/plans/v1-plan.md` (phases 1–19 with risks).
 
@@ -134,8 +134,8 @@ If this file and a doc disagree, the **doc** wins for *what*, this file wins for
 
 Build a dev-only route `/lab` (not in production builds) with one panel per spike. Krishna provides short test clips (or records them): 2 min English, 2 min Hinglish, 2 min VS Code coding (font 18+), 2 min with slides/diagrams, and a 60-minute file.
 
-**Spike A — Transcription.** Device check (adapter limits, `deviceMemory`, `hardwareConcurrency`). Run the Whisper candidates (ARCHITECTURE §6.1) on English + Hinglish clips with WebGPU and WASM. Measure download size, load time, real-time factor, memory, quality; `language: 'hi'` vs auto (Urdu-script issue). Record the **exact Hugging Face hosts** model files come from (Network panel) for the CSP. Note whether multi-threaded WASM would matter (COOP/COEP question, SECURITY §3.3).
-**Spike B — Long audio + skip silence.** Stream-decode the 60-minute file with Mediabunny + WebCodecs, resample to 16 kHz mono, feed Whisper chunk by chunk; memory must stay bounded. Fallbacks (`decodeAudioData` < 20 min, `<video>` seek). Codec support in Chrome/Edge/Firefox. **VAD:** try Silero via Transformers.js vs `@ricky0123/vad-web` (`NonRealTimeVAD`); pick one (prefer one ONNX runtime). Measure time saved on a lecture with pauses and check no invented text in silences.
+**Spike A — Transcription.** Device check: request the adapter with `powerPreference: 'high-performance'`, log the GPU it reports, its limits, `shader-f16`, `deviceMemory`, `hardwareConcurrency`; show the integrated-GPU tip (ARCHITECTURE §6.2) when it applies. Use `shader-f16` to choose fp16 or fp32 per tier. Run the Whisper candidates (ARCHITECTURE §6.1) on English + Hinglish clips with WebGPU and WASM. Measure download size, load time, real-time factor, memory, quality; `language: 'hi'` vs auto (Urdu-script issue). Record the **exact Hugging Face hosts** model files come from (Network panel) for the CSP. Note whether multi-threaded WASM would matter (COOP/COEP question, SECURITY §3.3).
+**Spike B — Long audio + skip silence.** Stream-decode the 60-minute file with Mediabunny + WebCodecs, resample to 16 kHz mono, feed Whisper chunk by chunk; memory must stay bounded. Log **GPU memory** across the whole 60 minutes with timestamps on: Transformers.js has open reports of Whisper leaking GPU memory per chunk (`docs/research.md` #1), so pin a version where it stays flat or dispose/recreate as needed. Fallbacks (`decodeAudioData` < 20 min, `<video>` seek). Codec support in Chrome/Edge/Firefox. **VAD:** try Silero via Transformers.js vs `@ricky0123/vad-web` (`NonRealTimeVAD`); pick one (prefer one ONNX runtime). Measure time saved on a lecture with pauses and check no invented text in silences.
 **Spike C — Screen + pictures.** Frame sampling at 2 s and 3 s; change detection (dHash + MAD) threshold; Tesseract on a VS Code frame, a slide, a whiteboard; code/slide/picture tagging heuristic; OCR time per frame; frames kept per hour. **CLIP:** find small and base CLIP ONNX models (HF MCP), embed kept frames, test queries ("knee joint diagram", "flowchart", "graph", "code editor") — precision of top 5. Check for a multilingual CLIP text encoder.
 **Spike D — Hinglish search + moments.** Embed windows with the embedding candidates; compare English→English, Roman Hinglish→Devanagari, spelling variants. Prototype the phonetic key + Orama hybrid; compare keyword / vector / hybrid / hybrid+phonetic on 15 hand-made queries. **Prototype spans + depth labels** on one real lecture (e.g. a SQL tutorial with GROUP BY): do EXPLAINED moments rank above MENTIONED ones? Check whether a small multilingual cross-encoder reranker exists and helps (optional).
 **Spike E — Subject words.** Does Transformers.js support Whisper prompting (`prompt_ids` / initial prompt)? Test SQL and medical terms with/without it. If not, test phonetic post-correction against the vocab lists. Pick the approach.
@@ -204,6 +204,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 11. **Orchestrator:** typed event stream, tier scheduling, checkpoints after every chunk, resume from checkpoint, cancel → paused, WebGPU device-lost → WASM fallback, background-tab handling, `document.title` progress, Wake Lock + Notifications hooks (UI wires them in Phase 7).
 12. **FakeMlProvider** implementing every worker interface (instant, deterministic).
 13. `/lab`: run the full real pipeline on a 10-minute video with a live event log; "Export lecture data" button for evals (DATABASE §9).
+14. **Early eval gate** (TESTING §8.1a): export the Phase 1 test clips with `/lab`; Krishna labels ~15 questions in `evals/questions-early.jsonl` (~1 hour); write `evals/run-search-eval.ts` (Node, real `@kinora/core` + the same embedding model; Hit@1, Hit@3, MRR, Recall@10 in TypeScript, no Python yet); save `evals/baseline.json` (`"set": "early"`); make `npm run eval` and `npm run eval:check` real. From Phase 4 on, the search-quality gate (CLAUDE.md §4.2 rule 5) applies.
 
 **Done when**
 - [ ] `/lab` processes a 10-minute video end to end (speech, screen, pictures, windows, topics, index) with live events
@@ -212,6 +213,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 - [ ] No main-thread task > 200 ms during processing (Performance panel screenshot)
 - [ ] WASM fallback path works with WebGPU disabled
 - [ ] `FakeMlProvider` used by tests; ML logic coverage ≥ 80%
+- [ ] `npm run eval:check` passes against the early baseline (~15 labelled questions)
 - [ ] PR merged: `feat(ml): registry, workers, streaming pipeline, checkpoints`
 
 ---
@@ -499,9 +501,9 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 
 **Steps**
 1. Krishna labels ~70 questions across L1–L4 (TESTING §8.1–8.3); L1 can wait for the sample decision — run with L2–L4 first if needed.
-2. `evals/run-search-eval.ts` (Node, real `@kinora/core` + same embedding model) and `evals/report.py` (metrics, per-type, ablation A–F, depth confusion matrix, charts).
+2. Extend the Phase 3 `evals/run-search-eval.ts` to the full set (depth accuracy, latency, ablation A–F) and add `evals/report.py` (metrics, per-type, ablation, depth confusion matrix, charts). The early questions stay in the run as their own set.
 3. WER (Fast vs Accurate, with/without subject words) and speed per tier.
-4. Save `evals/baseline.json`; wire `npm run eval:check` into the PR checklist.
+4. Replace the early baseline with the full one in `evals/baseline.json` (`"set": "full"`); from here `npm run eval:check` gates on the full set.
 5. Show the real numbers in the landing **Proof** section (un-hide) and prepare them for the README.
 
 **Done when**
@@ -538,7 +540,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 
 **Steps**
 1. Final global §9 checklist (real phone, < 3 s page load, real content, working links, meta + favicon + OG, HTTPS, no console errors, README with diagram).
-2. Merge → production deploy (Vercel MCP) → check `kinora.vercel.app` end to end.
+2. Merge → production deploy (Vercel MCP) → check `usekinora.vercel.app` end to end.
 3. Tag **`v1.0.0`**; GitHub release with notes from `CHANGELOG.md`.
 4. **README final:** logo, one-line pitch, real screenshots/GIF (light + dark), the eval numbers + ablation table, **Diagram Design** architecture diagram, how it works, privacy, run locally, licence (MIT); Humanizer pass.
 5. Optional: 30–60 s **Remotion** launch video in `launch-video/` (separate from the app).

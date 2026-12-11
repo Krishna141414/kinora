@@ -224,6 +224,7 @@ Every model is a registry entry: `{ id, task, hfId, revision (pinned commit), dt
 - Pin `revision` for every model so a changed upstream repo can't silently change behaviour.
 
 ### 6.2 Device tiers (`packages/ml/device`)
+- Request the adapter with `navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })` and log what it reports (vendor/architecture from `adapter.info`, limits, `shader-f16`). If it looks like an integrated GPU on a laptop that also has a dedicated one, show a tip on how to make the browser use the dedicated GPU (Windows Graphics settings → High performance).
 - **Strong:** WebGPU adapter + good limits (`maxBufferSize`, `maxStorageBufferBindingSize`) + `deviceMemory ≥ 8` when exposed → Accurate.
 - **Basic:** WebGPU but weak → Fast.
 - **No WebGPU:** WASM, Fast, "This browser will be slower" notice.
@@ -343,7 +344,7 @@ interface PlayerAdapter {
 
 ## 12. Phone mode
 - Phone = `(pointer: coarse)` and width < 768 px, or `navigator.userAgentData?.mobile`.
-- Layout switches to the phone layouts in `docs/DESIGN_SYSTEM.md` §7.
+- Layout switches to the phone layouts in `docs/DESIGN_SYSTEM.md` §8.3.
 - Processing own files is **blocked** with the friendly Pack message. Allowed: Library, Packs, YouTube mode, sample, search, Play all, Topic Index, revision sheet.
 - Embedding model download asked first; keyword + phonetic search work without it.
 

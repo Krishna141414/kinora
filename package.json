@@ -1,0 +1,35 @@
+{
+  "name": "kinora",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Find that part of any video: in-browser AI search for what was said, written and shown.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || exit 0",
+    "dev": "npm run dev -w @kinora/web",
+    "build": "npm run build -w @kinora/web",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "test:e2e": "node scripts/not-yet.mjs test:e2e 5",
+    "test:smoke": "node scripts/not-yet.mjs test:smoke 16",
+    "eval": "node scripts/not-yet.mjs eval 3",
+    "eval:report": "node scripts/not-yet.mjs eval:report 17",
+    "eval:check": "node scripts/not-yet.mjs eval:check 3",
+    "brand:export": "node scripts/not-yet.mjs brand:export 5",
+    "build:sample": "node scripts/not-yet.mjs build:sample 15"
+  },
+  "devDependencies": {
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.1",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

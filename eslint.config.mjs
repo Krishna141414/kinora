@@ -2,8 +2,8 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 
-// Hex / rgb / hsl / oklch colours belong in apps/web/styles/** only (DESIGN_SYSTEM §3, CODE_STYLE §6).
-const COLOUR = String.raw`#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgba?|hsla?|oklch|oklab)\(`;
+// Colour literals belong in apps/web/styles/** only (DESIGN_SYSTEM §3, CODE_STYLE §6).
+const COLOUR = String.raw`#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color|color-mix)\(`;
 const colourMessage =
   'No colour values in components. Use a token from apps/web/styles/tokens.css.';
 
@@ -80,6 +80,22 @@ export default defineConfig([
       ],
     },
   },
+  // One write path: Dexie only inside lib/db (DATABASE §1.3, CODE_STYLE §2).
+  // Must precede the components block: flat config replaces, not merges, rule options.
+  {
+    files: ['apps/web/**'],
+    ignores: ['apps/web/lib/db/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['dexie'], message: 'Use the lib/db repositories, never Dexie directly.' },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ['apps/web/components/**'],
     rules: {
@@ -104,6 +120,11 @@ export default defineConfig([
           ],
         },
       ],
+    },
+  },
+  {
+    files: ['apps/web/components/**', 'apps/web/app/**'],
+    rules: {
       'no-restricted-syntax': [
         'error',
         { selector: `Literal[value=/${COLOUR}/]`, message: colourMessage },

@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel main: every merged commit keeps a finished CI result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -23,6 +24,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: node scripts/check-secrets.mjs --all
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck

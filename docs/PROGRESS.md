@@ -31,6 +31,8 @@ Branch `chore/phase-0-setup` · Ponytail `lite` ("Lighter") · repo https://gith
 - Check Vercel's supported Node versions in step 8. If 26 isn't offered, Vercel builds with the newest it has, and CI stays on 26 (`.nvmrc`). `package.json` has no `engines` field on purpose, so Vercel won't refuse to build.
 - Vercel may need its GitHub app authorised once (Krishna clicks).
 - Krishna is gathering Phase 1 test clips: 2 min English, 2 min Hinglish, 2 min VS Code (font 18+), 2 min slides/diagrams, one 60-min file.
+- Phase 5 (from the PR #1 review): start the `@theme` block with `--color-*: initial;` so Tailwind's built-in palette (`bg-blue-500`, `bg-white`) can't bypass the tokens; switch the `web` Vitest project to `happy-dom` when the first UI test lands.
+- PR #1 review advisories not applied (ask if wanted): fold the two per-package Vitest configs into the root config (−15 lines); drop the root `shadcn` devDependency (hoisted from `apps/web` anyway); pin GitHub Actions to commit SHAs.
 - Phase 5 proposals from research (need Krishna's OK then): measure glass blur 22 px vs 16 px on an integrated GPU and a phone; add "no glass nested inside glass" to DESIGN_SYSTEM §6.4.
 
 ## Open issues

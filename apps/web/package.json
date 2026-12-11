@@ -9,8 +9,8 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@kinora/core": "*",
-    "@kinora/ml": "*",
+    "@kinora/core": "file:../../packages/core",
+    "@kinora/ml": "file:../../packages/ml",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "lucide-react": "1.90.0",

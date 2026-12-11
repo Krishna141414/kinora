@@ -10,6 +10,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kinora/core": "*"
+    "@kinora/core": "file:../core"
   }
 }

@@ -30,6 +30,7 @@ __pycache__/
 
 # secrets (Kinora has none, but never commit them)
 .env*
+!.env.example
 
 # vercel
 .vercel/

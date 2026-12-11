@@ -54,7 +54,9 @@ function main() {
   }
   if (problems.length > 0) {
     console.error('Commit blocked by the secrets check:\n  ' + problems.join('\n  '));
-    console.error('Remove these from the commit. If one is a false positive, tell Krishna before bypassing.');
+    console.error(
+      'Remove these from the commit. If one is a false positive, tell Krishna before bypassing.',
+    );
     process.exit(1);
   }
 }

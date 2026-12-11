@@ -4,7 +4,8 @@ import nextTs from 'eslint-config-next/typescript';
 
 // Hex / rgb / hsl / oklch colours belong in apps/web/styles/** only (DESIGN_SYSTEM §3, CODE_STYLE §6).
 const COLOUR = String.raw`#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgba?|hsla?|oklch|oklab)\(`;
-const colourMessage = 'No colour values in components. Use a token from apps/web/styles/tokens.css.';
+const colourMessage =
+  'No colour values in components. Use a token from apps/web/styles/tokens.css.';
 
 const reactAndNext = ['react', 'react-dom', 'react/*', 'next', 'next/*'];
 
@@ -39,10 +40,19 @@ export default defineConfig([
         {
           patterns: [
             {
-              group: ['@kinora/ml', '@kinora/ml/*', '@kinora/web', '@kinora/web/*', ...reactAndNext],
+              group: [
+                '@kinora/ml',
+                '@kinora/ml/*',
+                '@kinora/web',
+                '@kinora/web/*',
+                ...reactAndNext,
+              ],
               message: 'packages/core is pure logic: no ml, web, React or Next imports.',
             },
-            { group: ['**/ml/**', '**/apps/**'], message: 'packages/core may not reach into other workspaces.' },
+            {
+              group: ['**/ml/**', '**/apps/**'],
+              message: 'packages/core may not reach into other workspaces.',
+            },
             { group: ['dexie', 'dexie-*'], message: 'packages/core has no storage access.' },
           ],
         },
@@ -58,9 +68,13 @@ export default defineConfig([
           patterns: [
             {
               group: ['@kinora/web', '@kinora/web/*', '**/apps/**', ...reactAndNext],
-              message: 'packages/ml may import @kinora/core only, never the web app, React or Next.',
+              message:
+                'packages/ml may import @kinora/core only, never the web app, React or Next.',
             },
-            { group: ['dexie', 'dexie-*'], message: 'Workers return data; the web app saves it (CODE_STYLE §7).' },
+            {
+              group: ['dexie', 'dexie-*'],
+              message: 'Workers return data; the web app saves it (CODE_STYLE §7).',
+            },
           ],
         },
       ],
@@ -73,9 +87,18 @@ export default defineConfig([
         'error',
         {
           patterns: [
-            { group: ['dexie', 'dexie-*'], message: 'Components use lib/db repositories, never Dexie.' },
             {
-              group: ['@huggingface/transformers', '@kinora/ml', '@kinora/ml/*', '**/*.worker', '**/*.worker.ts'],
+              group: ['dexie', 'dexie-*'],
+              message: 'Components use lib/db repositories, never Dexie.',
+            },
+            {
+              group: [
+                '@huggingface/transformers',
+                '@kinora/ml',
+                '@kinora/ml/*',
+                '**/*.worker',
+                '**/*.worker.ts',
+              ],
               message: 'Components reach models and workers only through lib/ services and hooks.',
             },
           ],

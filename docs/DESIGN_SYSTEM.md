@@ -145,11 +145,32 @@ Max line length for reading: ~70 characters.
 .glass--over-video {                                  /* player controls */
   background: rgb(14 13 20 / .52); color: #EEECF4;    /* same in both themes, via tokens */
 }
+/* Solid fallbacks: no blur support · reduced transparency (system or in-app) · more contrast (system) */
 @supports not (backdrop-filter: blur(1px)) { .glass { background: var(--surface); } }
-@media (prefers-reduced-transparency: reduce) { .glass { background: var(--surface); backdrop-filter: none; } }
-:root[data-reduce-transparency="on"] .glass { background: var(--surface); backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass.glass--over-video { background: rgb(14 13 20); }   /* stays dark so its light text keeps contrast */
+}
+:root[data-reduce-transparency="on"] .glass { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:root[data-reduce-transparency="on"] .glass.glass--over-video { background: rgb(14 13 20); }
+@media (prefers-contrast: more) {
+  .glass { border-color: var(--muted); box-shadow: var(--shadow-md); }   /* visible edge (≥ 3:1), shine removed */
+}
+@media (forced-colors: active) {                       /* Windows High Contrast: let the system colours win */
+  .glass, .glass.glass--over-video {
+    background: Canvas; color: CanvasText;
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    border: 1px solid CanvasText; box-shadow: none;
+  }
+}
 ```
 (Hex values above live only in the token/glass files — never in components.)
+
+**Fallback notes**
+- Every fallback is **fully opaque** (`--surface`), never "a bit less transparent".
+- `-webkit-backdrop-filter` gets literal values and is reset to `none` in every fallback. Safari still needs the prefix and doesn't resolve custom properties inside it, so never tokenise that line.
+- Safari (macOS and iOS) ignores `prefers-reduced-transparency`, so on Safari the in-app **Reduce transparency** setting is the only path. The default glass must therefore pass §3.5 contrast on its own, without relying on the fallback.
+- `prefers-contrast: more` and `forced-colors: active` are covered by the screenshot tests (`docs/TESTING.md` §6.1), next to reduced transparency.
 
 ### 6.2 Where glass is used (and only here)
 Pill navigation bar · `Ctrl+K` finder bar · player controls pill (over-video variant) · Play all pill · moment hover preview · popovers, menus, tooltips · toasts · theme toggle · iOS-style segmented controls (language, sort, subject) · Report and Settings sheets' headers · landing hero frame and bento cards over the glow.

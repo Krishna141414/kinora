@@ -78,6 +78,7 @@ Flows (one spec each):
 ### 6.1 Visual screenshot tests (design can't silently break)
 - Screens: landing hero, bento, library (empty + full), before-processing sheet, processing view, workspace (moments, transcript, topics, slides tabs), Play all pill, finder open, revision sheet, settings, report dialog, privacy, 404.
 - Matrix: **light · dark · reduced-transparency** × **1440 · 1280 · 390**.
+- Plus a small high-contrast set: workspace, finder open and player controls at 1440, light + dark, with **more contrast** and with **forced colours** emulated (glass must turn solid, DESIGN_SYSTEM §6.1).
 - Deterministic: `animations: 'disabled'`, fonts loaded, video frames masked, fixed data, fixed date.
 - Baselines change **only** in a PR where Krishna approves the new screenshots ("visual change approved" in the PR).
 

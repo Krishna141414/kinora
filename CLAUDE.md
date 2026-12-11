@@ -22,7 +22,7 @@ A website (and in V2 a Chrome extension) that searches inside long videos for **
 
 **Owner:** Krishna — GitHub `Krishna141414`.
 **Repo:** `github.com/Krishna141414/kinora` (lowercase). **Local folder:** `D:\projects\Kinora\`.
-**Live URL:** `kinora.vercel.app` (fallback `kinora-app.vercel.app` if taken). **License:** MIT.
+**Live URL:** `usekinora.vercel.app` (alias `kinora-lake.vercel.app`; `kinora.vercel.app` and `kinora-app.vercel.app` were taken). **License:** MIT.
 
 ### 1.1 The six things that make Kinora different (never lose these)
 1. **All Moments, not one match.** Every place a topic comes up, labelled EXPLAINED / EXAMPLE / SHOWN / MENTIONED, with "Play all".

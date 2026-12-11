@@ -129,8 +129,8 @@ Each depends on Phase 5 plus the phases named; each gate includes Hallmark audit
 ## Phase 19 — Ship V1
 **Depends on:** Phase 18.
 **Goal:** global §9 checklist, production deploy, `v1.0.0` tag + release, final README with diagram and eval numbers, launch drafts for Krishna, Dependabot.
-**Gate:** production live at `kinora.vercel.app` (or `kinora-app.vercel.app`); tag + release exist; README final.
-**Risks → fallbacks:** `kinora.vercel.app` taken → `kinora-app`; production breaks after merge → Vercel instant rollback first, then fix on a branch.
+**Gate:** production live at `usekinora.vercel.app`; tag + release exist; README final.
+**Risks → fallbacks:** production breaks after merge → Vercel instant rollback first, then fix on a branch.
 
 ---
 

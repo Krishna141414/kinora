@@ -113,7 +113,7 @@ If this file and a doc disagree, the **doc** wins for *what*, this file wins for
 5. `.github/`: `ISSUE_TEMPLATE/bug_report.yml` (issue form: what happened, steps, expected, app version, page, browser, OS, device tier, WebGPU, error code), `pull_request_template.md` (CODE_STYLE §12), `workflows/ci.yml` (lint → typecheck → test → build for now; e2e added in Phase 5).
 6. **shadcn:** initialise shadcn/ui in `apps/web` (Tailwind + tokens placeholder). In the repo root run `npx shadcn@latest mcp init --client claude`; ask Krishna to restart VS Code/Claude Code and confirm `/mcp` shows **shadcn Connected**.
 7. **GitHub:** `gh repo create Krishna141414/kinora --public --source . --remote origin --push` (description: "Find that part of any video — in-browser AI search for what was said, written and shown."). Topics: `whisper`, `webgpu`, `transformers-js`, `semantic-search`, `hinglish`, `nextjs`.
-8. **Vercel** (Vercel MCP; CLI as backup): create/link project **`kinora`**, root directory `apps/web`, framework Next.js. If `kinora.vercel.app` is taken use `kinora-app`. Confirm a preview deploy works (blank page OK). Ask Krishna to click **Enable Web Analytics** in the Vercel dashboard (used in Phase 14).
+8. **Vercel** (Vercel MCP; CLI as backup): create/link project **`kinora`**, root directory `apps/web`, framework Next.js. Production domain: `usekinora.vercel.app` (`kinora.vercel.app` and `kinora-app` were taken; Vercel's `kinora-lake.vercel.app` stays as an alias). Confirm a preview deploy works (blank page OK). Ask Krishna to click **Enable Web Analytics** in the Vercel dashboard (used in Phase 14).
 9. **Branch protection** on `main` (via `gh api` or Krishna in GitHub settings): PR required, CI required, no force-push.
 10. **Plan V1:** `/superpowers:brainstorm` + `/superpowers:write-plan` over the PRD and this file → `docs/plans/v1-plan.md` (phases 1–19 with risks).
 
@@ -540,7 +540,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 
 **Steps**
 1. Final global §9 checklist (real phone, < 3 s page load, real content, working links, meta + favicon + OG, HTTPS, no console errors, README with diagram).
-2. Merge → production deploy (Vercel MCP) → check `kinora.vercel.app` end to end.
+2. Merge → production deploy (Vercel MCP) → check `usekinora.vercel.app` end to end.
 3. Tag **`v1.0.0`**; GitHub release with notes from `CHANGELOG.md`.
 4. **README final:** logo, one-line pitch, real screenshots/GIF (light + dark), the eval numbers + ablation table, **Diagram Design** architecture diagram, how it works, privacy, run locally, licence (MIT); Humanizer pass.
 5. Optional: 30–60 s **Remotion** launch video in `launch-video/` (separate from the app).

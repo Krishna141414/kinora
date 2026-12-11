@@ -3,7 +3,9 @@ import { configDefaults, defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     projects: [
-      'packages/*',
+      // Every project lives here (no per-package configs) so the test layout is in one place.
+      { test: { name: 'core', environment: 'node', include: ['packages/core/src/**/*.test.ts'] } },
+      { test: { name: 'ml', environment: 'node', include: ['packages/ml/src/**/*.test.ts'] } },
       // Inline, not apps/web/vitest.config.ts: Next type-checks every .ts in apps/web, and
       // Vercel's install has no vitest. Unit tests sit next to the code (CODE_STYLE §3);
       // Phase 5 switches UI tests to happy-dom.

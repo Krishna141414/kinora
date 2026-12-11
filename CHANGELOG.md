@@ -11,7 +11,8 @@ All notable changes to Kinora are listed here. Format: [Keep a Changelog](https:
 - Monorepo scaffold: `apps/web` (Next.js static export), `packages/core`, `packages/ml`, `apps/extension` placeholder.
 - Strict TypeScript base config, Prettier, ESLint with package boundaries and a no-colour-literal rule for components.
 - Vitest across workspaces (`packages/*`, `apps/web`, `scripts`), no `passWithNoTests`; a secrets pre-commit check with tests.
-- CI (lint, typecheck, test, build), bug report form and PR template.
+- CI (secrets scan, lint, typecheck, test, build; actions pinned to commit SHAs), bug report form and PR template.
+- Production at `usekinora.vercel.app` (alias `kinora-lake.vercel.app`).
 - Specs, Phase 0 research (`docs/research.md`), decisions log and progress log.
 - Secrets check also runs in CI over every tracked file (`check-secrets.mjs --all`), reads UTF-16 files, and blocks more env/key/media names.
 - Dexie may only be imported inside `apps/web/lib/db/**`; the no-colour-literal rule also covers `apps/web/app/**` and `lab()`/`lch()`/`hwb()`/`color()`/`color-mix()`.

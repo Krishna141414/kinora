@@ -204,6 +204,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 11. **Orchestrator:** typed event stream, tier scheduling, checkpoints after every chunk, resume from checkpoint, cancel → paused, WebGPU device-lost → WASM fallback, background-tab handling, `document.title` progress, Wake Lock + Notifications hooks (UI wires them in Phase 7).
 12. **FakeMlProvider** implementing every worker interface (instant, deterministic).
 13. `/lab`: run the full real pipeline on a 10-minute video with a live event log; "Export lecture data" button for evals (DATABASE §9).
+14. **Early eval gate** (TESTING §8.1a): export the Phase 1 test clips with `/lab`; Krishna labels ~15 questions in `evals/questions-early.jsonl` (~1 hour); write `evals/run-search-eval.ts` (Node, real `@kinora/core` + the same embedding model; Hit@1, Hit@3, MRR, Recall@10 in TypeScript, no Python yet); save `evals/baseline.json` (`"set": "early"`); make `npm run eval` and `npm run eval:check` real. From Phase 4 on, the search-quality gate (CLAUDE.md §4.2 rule 5) applies.
 
 **Done when**
 - [ ] `/lab` processes a 10-minute video end to end (speech, screen, pictures, windows, topics, index) with live events
@@ -212,6 +213,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 - [ ] No main-thread task > 200 ms during processing (Performance panel screenshot)
 - [ ] WASM fallback path works with WebGPU disabled
 - [ ] `FakeMlProvider` used by tests; ML logic coverage ≥ 80%
+- [ ] `npm run eval:check` passes against the early baseline (~15 labelled questions)
 - [ ] PR merged: `feat(ml): registry, workers, streaming pipeline, checkpoints`
 
 ---
@@ -499,9 +501,9 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 
 **Steps**
 1. Krishna labels ~70 questions across L1–L4 (TESTING §8.1–8.3); L1 can wait for the sample decision — run with L2–L4 first if needed.
-2. `evals/run-search-eval.ts` (Node, real `@kinora/core` + same embedding model) and `evals/report.py` (metrics, per-type, ablation A–F, depth confusion matrix, charts).
+2. Extend the Phase 3 `evals/run-search-eval.ts` to the full set (depth accuracy, latency, ablation A–F) and add `evals/report.py` (metrics, per-type, ablation, depth confusion matrix, charts). The early questions stay in the run as their own set.
 3. WER (Fast vs Accurate, with/without subject words) and speed per tier.
-4. Save `evals/baseline.json`; wire `npm run eval:check` into the PR checklist.
+4. Replace the early baseline with the full one in `evals/baseline.json` (`"set": "full"`); from here `npm run eval:check` gates on the full set.
 5. Show the real numbers in the landing **Proof** section (un-hide) and prepare them for the README.
 
 **Done when**

@@ -10,3 +10,4 @@ All notable changes to Kinora are listed here. Format: [Keep a Changelog](https:
 - Vitest across workspaces; a secrets pre-commit check with tests.
 - CI (lint, typecheck, test, build), bug report form and PR template.
 - Specs, Phase 0 research (`docs/research.md`), decisions log and progress log.
+- V1 roadmap (`docs/plans/v1-plan.md`) and an early eval gate planned for Phase 3, so `npm run eval:check` guards search changes from Phase 4.

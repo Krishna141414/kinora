@@ -1,0 +1,13 @@
+{
+  "spike": "pdf",
+  "defaults": {},
+  "rows": [
+    {
+      "clip": "CODECLIP.mp4",
+      "times": [
+        0, 16, 18, 32, 52, 56, 58, 62, 76, 86, 94, 96, 108, 128, 148, 160, 176, 190, 192, 198
+      ],
+      "runArgs": ["--profile", "kinora-lab-b"]
+    }
+  ]
+}

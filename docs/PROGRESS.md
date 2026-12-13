@@ -15,7 +15,8 @@ Repo https://github.com/Krishna141414/kinora · PR https://github.com/Krishna141
 |---|---|---|
 | 1 | PROGRESS update (post-merge steps, clips) | ✅ 2026-12-13 |
 | 2 | Vitest flake (45 min cap) | ✅ 2026-12-13, solved in ~10 min. Root cause: a lowercase drive letter in the working directory (VS Code opens the folder as `d:\…`) made Vitest load its runner twice. Reproduced 10/10 with a `d:\` cwd, 0/10 with `D:\`. Fix: `npm test` runs `scripts/vitest.mjs`, which upper-cases the drive letter first; now 0/10 either way, and from PowerShell. Raw `npx vitest` from a `d:\` terminal still hits it: use `npm test` |
-| 3 | Spikes A–G in `/lab` | ⏳ next |
+| 3 | Plan: `docs/plans/phase-1-design.md` (how the spikes run, Krishna's GPU rules) + `docs/plans/phase-1.md` (10 tasks) | ✅ 2026-12-13, waiting for Krishna's review |
+| 4 | Spikes A–G in `/lab` | ⏳ after plan review |
 
 ### Phase 1 test clips (`D:\kinora-test-clips\`, never copied into the repo)
 | Clip | Content | Length | Video | Audio | Size |

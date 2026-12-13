@@ -138,4 +138,4 @@ Each depends on Phase 5 plus the phases named; each gate includes Hallmark audit
 - **Context and scope creep:** one phase per branch; anything new goes to `docs/v2-ideas.md` unless Krishna approves it.
 - **Dependency drift:** exact pins; Dependabot security updates only (Phase 19); Next/Transformers.js upgrades only between phases with a decision logged.
 - **Vercel builds on Node 24, CI on Node 26:** if a build differs, reproduce on 24 locally before changing code.
-- **Vitest flake seen once in Phase 0:** if it repeats in CI, find the cause before Phase 1 continues (Krishna's instruction).
+- **Vitest flake (Phase 0):** solved in Phase 1 (lowercase drive letter → two Vitest instances; `npm test` goes through `scripts/vitest.mjs`). Always run tests with `npm test`, not bare `npx vitest`, on Windows.

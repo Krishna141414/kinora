@@ -7,6 +7,9 @@ All notable changes to Kinora are listed here. Format: [Keep a Changelog](https:
 ### Security
 - Internal packages are linked with `file:` paths, not `*`: the public npm scope `@kinora` belongs to someone else, so a non-workspace install could otherwise pull their package.
 
+### Fixed
+- `npm test` no longer fails on Windows when the folder is opened with a lowercase drive letter (`d:\…`); it goes through `scripts/vitest.mjs`, which upper-cases the drive letter so Vitest loads only one copy of its runner.
+
 ### Added
 - Monorepo scaffold: `apps/web` (Next.js static export), `packages/core`, `packages/ml`, `apps/extension` placeholder.
 - Strict TypeScript base config, Prettier, ESLint with package boundaries and a no-colour-literal rule for components.

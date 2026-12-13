@@ -10,6 +10,13 @@ Repo https://github.com/Krishna141414/kinora · PR https://github.com/Krishna141
 - Branch `chore/phase-0-setup` deleted.
 - GitHub "Automatically delete head branches" turned on.
 
+### Phase 1 steps
+| Step | What | Status |
+|---|---|---|
+| 1 | PROGRESS update (post-merge steps, clips) | ✅ 2026-12-13 |
+| 2 | Vitest flake (45 min cap) | ✅ 2026-12-13, solved in ~10 min. Root cause: a lowercase drive letter in the working directory (VS Code opens the folder as `d:\…`) made Vitest load its runner twice. Reproduced 10/10 with a `d:\` cwd, 0/10 with `D:\`. Fix: `npm test` runs `scripts/vitest.mjs`, which upper-cases the drive letter first; now 0/10 either way, and from PowerShell. Raw `npx vitest` from a `d:\` terminal still hits it: use `npm test` |
+| 3 | Spikes A–G in `/lab` | ⏳ next |
+
 ### Phase 1 test clips (`D:\kinora-test-clips\`, never copied into the repo)
 | Clip | Content | Length | Video | Audio | Size |
 |---|---|---|---|---|---|
@@ -55,6 +62,5 @@ Probed with Mediabunny 1.66.7 in Node. All MP4. The "60-minute file" is 53 min, 
 - Phase 5 proposals from research (need Krishna's OK then): measure glass blur 22 px vs 16 px on an integrated GPU and a phone; add "no glass nested inside glass" to DESIGN_SYSTEM §6.4.
 
 ## Open issues
-- **Vitest flake (must be resolved before Phase 1 continues):** seen in local Git Bash runs in bursts (once at 12:19, then a streak of ~6 failures at 12:47–12:51 on 2026-12-11), never in PowerShell and never in CI (3 green runs). Symptom: `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, "no tests". From vitest's source, the test file got a **second instance** of vitest's runner module that never had its collector context set, so the module was evaluated twice. Ruled out: drive-letter case (`d:` vs `D:`), `PWD`/`OLDPWD`/`SHELL`/`MSYSTEM`/`TERM`, pool (`forks` vs `threads`), the results cache, running lint or `npm install` right before (0/41 failures in targeted retries afterwards). Next step at the start of Phase 1: run a long Git Bash loop with a diagnostic that logs the resolved vitest path on failure, and add a real `packages/core` test to see whether package projects are affected too.
 - Vercel's first build (from this branch, oddly marked production) failed because Vercel installs only the `apps/web` workspace, so root-level `typescript` was missing. Fixed by declaring `typescript` in `apps/web`. Nothing went live from the failed build.
 - Last30days: Reddit returned HTTP 403/429, and X/YouTube aren't configured, so research leaned on HN, dev.to, GitHub and the web.

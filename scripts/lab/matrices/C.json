@@ -86,6 +86,84 @@
       "langs": "eng+hin",
       "times": [14],
       "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "ocr",
+      "clip": "GROUP BY.mp4",
+      "langs": "eng",
+      "times": [0, 58, 78, 110, 130],
+      "runArgs": ["--profile", "kinora-lab-b"],
+      "prep": "invert",
+      "scale": 1
+    },
+    {
+      "spike": "ocr",
+      "clip": "GROUP BY HINGLISH.mp4",
+      "langs": "eng",
+      "times": [0, 66, 90],
+      "runArgs": ["--profile", "kinora-lab-b"],
+      "prep": "invert",
+      "scale": 1
+    },
+    {
+      "spike": "ocr",
+      "clip": "CODECLIP.mp4",
+      "langs": "eng",
+      "times": [
+        0, 16, 18, 32, 52, 56, 58, 62, 76, 86, 94, 96, 108, 128, 148, 160, 176, 190, 192, 198, 200,
+        212, 214, 234, 242, 244, 248, 268, 288
+      ],
+      "runArgs": ["--profile", "kinora-lab-b"],
+      "prep": "invert",
+      "scale": 1
+    },
+    {
+      "spike": "ocr",
+      "clip": "Recursion Recording.mp4",
+      "langs": "eng",
+      "times": [0, 14, 38, 62, 82],
+      "runArgs": ["--profile", "kinora-lab-b"],
+      "prep": "invert",
+      "scale": 1
+    },
+    {
+      "spike": "ocr",
+      "clip": "GROUP BY.mp4",
+      "langs": "eng",
+      "times": [0, 58, 78, 110, 130],
+      "runArgs": ["--profile", "kinora-lab-b"],
+      "prep": "invert",
+      "scale": 1.5
+    },
+    {
+      "spike": "ocr",
+      "clip": "GROUP BY HINGLISH.mp4",
+      "langs": "eng",
+      "times": [0, 66, 90],
+      "runArgs": ["--profile", "kinora-lab-b"],
+      "prep": "invert",
+      "scale": 1.5
+    },
+    {
+      "spike": "ocr",
+      "clip": "CODECLIP.mp4",
+      "langs": "eng",
+      "times": [
+        0, 16, 18, 32, 52, 56, 58, 62, 76, 86, 94, 96, 108, 128, 148, 160, 176, 190, 192, 198, 200,
+        212, 214, 234, 242, 244, 248, 268, 288
+      ],
+      "runArgs": ["--profile", "kinora-lab-b"],
+      "prep": "invert",
+      "scale": 1.5
+    },
+    {
+      "spike": "ocr",
+      "clip": "Recursion Recording.mp4",
+      "langs": "eng",
+      "times": [0, 14, 38, 62, 82],
+      "runArgs": ["--profile", "kinora-lab-b"],
+      "prep": "invert",
+      "scale": 1.5
     }
   ]
 }

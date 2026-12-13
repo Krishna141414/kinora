@@ -1,0 +1,111 @@
+{
+  "spike": "tracks",
+  "defaults": {},
+  "rows": [
+    {
+      "spike": "tracks",
+      "clip": "long-algo.mp4",
+      "streamSec": 600,
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "vad",
+      "clip": "long-algo.mp4",
+      "vad": "silero",
+      "fromSec": 0,
+      "toSec": 600,
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "vad",
+      "clip": "long-algo.mp4",
+      "vad": "vadweb",
+      "fromSec": 0,
+      "toSec": 600,
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "vad",
+      "clip": "GROUP BY HINGLISH.mp4",
+      "vad": "silero",
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "vad",
+      "clip": "GROUP BY HINGLISH.mp4",
+      "vad": "vadweb",
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "codecs",
+      "clip": "GROUP BY.mp4",
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "codecs",
+      "clip": "GROUP BY HINGLISH.mp4",
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "codecs",
+      "clip": "CODECLIP.mp4",
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "codecs",
+      "clip": "Recursion Recording.mp4",
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "codecs",
+      "clip": "long-algo.mp4",
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "codecs",
+      "clip": "GROUP BY.mp4",
+      "runArgs": ["--browser", "msedge", "--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "codecs",
+      "clip": "long-algo.mp4",
+      "runArgs": ["--browser", "msedge", "--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "codecs",
+      "clip": "GROUP BY.mp4",
+      "runArgs": ["--browser", "firefox", "--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "codecs",
+      "clip": "long-algo.mp4",
+      "runArgs": ["--browser", "firefox", "--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "fallbacks",
+      "clip": "CODECLIP.mp4",
+      "mode": "decodeAudioData",
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "fallbacks",
+      "clip": "long-algo.mp4",
+      "mode": "decodeAudioData",
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "fallbacks",
+      "clip": "long-algo.mp4",
+      "mode": "videoSeek",
+      "frames": 50,
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "spike": "fallbacks",
+      "clip": "CODECLIP.mp4",
+      "mode": "videoSeek",
+      "frames": 50,
+      "runArgs": ["--profile", "kinora-lab-b"]
+    }
+  ]
+}

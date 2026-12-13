@@ -1,8 +1,26 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase 0 (Setup, research, plan): done.** PR #1 reviewed (GStack `/review`), fixed and squash-merged into `main`; production at https://usekinora.vercel.app (alias `kinora-lake.vercel.app`). **Next: Phase 1 (tech spikes), after Krishna says "next".** First job in Phase 1: chase the Vitest flake (Open issues).
+**Phase 1 (Tech spikes): started 2026-12-13** on `feat/phase-1-spikes`. Order: Vitest flake (45 min cap) → spikes A–G in `/lab`.
+Phase 0 is done: PR #1 squash-merged into `main`; production at https://usekinora.vercel.app (alias `kinora-lake.vercel.app`).
 Repo https://github.com/Krishna141414/kinora · PR https://github.com/Krishna141414/kinora/pull/1
+
+### After the Phase 0 merge (done by Krishna, 2026-12-11 → 12-13)
+- GStack upgraded to 1.110.3.0.
+- Branch `chore/phase-0-setup` deleted.
+- GitHub "Automatically delete head branches" turned on.
+
+### Phase 1 test clips (`D:\kinora-test-clips\`, never copied into the repo)
+| Clip | Content | Length | Video | Audio | Size |
+|---|---|---|---|---|---|
+| `GROUP BY.mp4` | SQL GROUP BY, English | 2:53 | H.264 1920×1194, 30 fps | AAC 48 kHz stereo | 202 MB |
+| `GROUP BY HINGLISH.mp4` | same topic, Hinglish | 2:35 | H.264 1916×1198, 30 fps | AAC 48 kHz stereo | 180 MB |
+| `CODECLIP.mp4` | code on screen | 5:02 | H.264 1918×1198, 30 fps | AAC 48 kHz stereo | 353 MB |
+| `Recursion Recording.mp4` | Google Slides lecture | 1:41 | H.264 1848×1138, 30 fps | AAC 48 kHz stereo | 108 MB |
+| `long-algo.mp4` | MIT 6.006 Lecture 1 | 53:21 | H.264 480×270, 29.97 fps (+ a 2nd `mp4v` video track Mediabunny can't decode) | AAC 48 kHz stereo | 116 MB |
+| `long-algo.srt` | reference transcript for WER | ends 53:21, 1030 cues | — | — | 71 KB |
+
+Probed with Mediabunny 1.66.7 in Node. All MP4. The "60-minute file" is 53 min, close enough for the memory test. Reference transcripts go only in `evals/private/`.
 
 ## Phase 0 steps (BUILD_PROMPT §Phase 0)
 
@@ -32,9 +50,8 @@ Repo https://github.com/Krishna141414/kinora · PR https://github.com/Krishna141
 - Visual screenshot baselines must be made on Linux in CI. Add an "update snapshots" CI job in Phase 5.
 - Check Vercel's supported Node versions in step 8. If 26 isn't offered, Vercel builds with the newest it has, and CI stays on 26 (`.nvmrc`). `package.json` has no `engines` field on purpose, so Vercel won't refuse to build.
 - Vercel may need its GitHub app authorised once (Krishna clicks).
-- Krishna is gathering Phase 1 test clips: 2 min English, 2 min Hinglish, 2 min VS Code (font 18+), 2 min slides/diagrams, one 60-min file.
+- Phase 1 test clips arrived (table under "Now").
 - Phase 5 (from the PR #1 review): start the `@theme` block with `--color-*: initial;` so Tailwind's built-in palette (`bg-blue-500`, `bg-white`) can't bypass the tokens; switch the `web` Vitest project to `happy-dom` when the first UI test lands.
-- **Between phases, remind Krishna about the GStack upgrade** (1.109.2.0 → 1.110.3.0 available; he said "not now" on 2026-12-11).
 - Phase 5 proposals from research (need Krishna's OK then): measure glass blur 22 px vs 16 px on an integrated GPU and a phone; add "no glass nested inside glass" to DESIGN_SYSTEM §6.4.
 
 ## Open issues

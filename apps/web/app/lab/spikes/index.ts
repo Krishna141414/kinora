@@ -16,5 +16,6 @@ export const spikes: Record<string, () => Promise<Spike>> = {
   fallbacks: async () => (await import('./fallbacks')).fallbacks,
   pdf: async () => (await import('./pdf')).pdf,
   embed: async () => (await import('./embed')).embed,
+  search: async () => (await import('./search')).search,
   storage: async () => (await import('./storage')).storage,
 };

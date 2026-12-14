@@ -207,3 +207,69 @@ Budget (DATABASE §7) is 15–30 MB per hour: ✅. Biggest part is frames (8.9 M
 | AAC, Opus, MP3, FLAC | ✅ | ✅ | ✅ |
 
 All 5 test clips (H.264 + AAC) decode in all three browsers; long-algo's second `mp4v` video track is skipped everywhere. **For the app:** an HEVC file in Firefox needs a clear "this browser can't read this video, try Chrome or Edge" message, not a silent failure.
+
+## Spike D — Hinglish search (2026-12-14)
+
+Transcripts: Apex + Silero timed segments for all 5 clips (the short clips were re-run for timestamps; junk-only segments dropped). Screen text: Tesseract OCR (invert-if-dark, native size, confidence ≥ 70) for the 4 screen clips, indexed as separate screen windows; long-algo has no OCR (camera lecture, auto-skip rule). Windows 25 s, 50 % overlap → 369 windows (long-algo 255). Search runs inside one lecture, like the app. All runs: NVIDIA adapter, no sample gaps.
+
+**Apex wrote the Hinglish clip entirely in Roman script**, so both Devanagari queries are cross-script. Real mishearings the search had to get past: "group buy", "Rose" (rows), "wear" (where), "call stake", "concourse"/"conker" (conquer), "Fibonaki".
+
+### Queries (approved by Krishna 2026-12-14, with cc1, cc2 and neg1 added at his request)
+| # | Kind | Lecture | Query | Target |
+|---|---|---|---|---|
+| en1 | English | long-algo | what is a peak in a 2D matrix | 36:15–37:32 |
+| en2 | English | long-algo | greedy ascent algorithm | 37:41–42:01 |
+| en3 | English | long-algo | divide and conquer for 1D peak finding | 24:36–31:57 |
+| en4 | English | long-algo | recurrence relation T of n | 32:08–34:46 + 51:09–52:49 |
+| en5 | English | GROUP BY | difference between WHERE and HAVING | 2:29–2:52 |
+| hi1 | Roman Hinglish | GROUP BY HINGLISH | group by kya karta hai | 0:01–0:47 |
+| hi2 | Roman Hinglish | GROUP BY HINGLISH | having aur where mein farak | 2:09–2:33 |
+| hi3 | Roman Hinglish (spelling) | GROUP BY HINGLISH | select wali common galtee | 1:46–2:09 |
+| hi4 | Roman Hinglish (spelling) | GROUP BY HINGLISH | har customer ne kitne paise kharch kiye | 0:01–0:25 |
+| hi5 | Roman Hinglish → English | Recursion | recursion ka base case kya hai | 0:00–0:44 |
+| dv1 | Devanagari | GROUP BY HINGLISH | कॉमन गलती | 1:46–2:09 |
+| dv2 | Devanagari → English | long-algo | पीक फाइंडिंग का स्ट्रेट फॉरवर्ड एल्गोरिदम | 22:02–24:33 |
+| va1 | Half-English | long-algo | large inputs pe efficiency kyun zaroori hai | 2:52–5:55 |
+| va2 | Vague | long-algo | course ke modules kaun se hain | 8:06–14:49 |
+| va3 | Vague | Recursion | stack overflow wala part | 0:44–1:39 |
+| cc1 | **Screen only** (never spoken) | CODECLIP | memo_cache | 4:48–5:02 |
+| cc2 | English | CODECLIP | fibonacci recursive function | 2:15–3:34 |
+| neg1 | **Negative** | long-algo | binary search tree deletion | — (should find nothing strong) |
+
+### Retrieval (17 positive queries; one query = 0.06 Hit@3)
+| Method | MiniLM-L12 Hit@3 | MiniLM MRR | **e5-small Hit@3** | e5 MRR |
+|---|---|---|---|---|
+| keyword (Orama BM25) | 0.65 | 0.51 | 0.65 | 0.51 |
+| keyword + phonetic key | 0.71 | 0.69 | 0.71 | 0.69 |
+| vector | 0.65 | 0.63 | **0.94** | 0.78 |
+| Orama hybrid (0.5/0.5) | 0.76 | 0.74 | 0.65 | 0.58 |
+| Orama hybrid + phonetic | 0.82 | 0.82 | 0.82 | 0.71 |
+| RRF(vector, keyword + phonetic) | 0.88 | 0.79 | **0.94** | 0.78 |
+| vector → cross-encoder rerank of top 10 | 0.82 | 0.84 | **1.00** | **0.90** |
+
+Recall@10: 0.88 (keyword) to 1.00 (e5 vector, both hybrids). WASM q8 gives the same ranking within one query (e5 vector 0.88, MiniLM hybrid 0.82).
+
+- **e5-small is the stronger embedding model**: alone it beats every MiniLM combination. It found the screen-only `memo_cache` (cc1) and the misheard "concourse" (en3). It needs the `query: ` / `passage: ` prefixes.
+- **Orama's built-in hybrid hurts e5** (0.94 → 0.65): it divides each list by that query's own top score, so a weak keyword match on a common word ("2D", "function") counts as much as the best vector match. Rank fusion (RRF) doesn't have that problem.
+- **The phonetic key helps keyword search** (0.65 → 0.71, MRR 0.51 → 0.69): it rescued dv1 (कॉमन गलती = "kam galt" = "common galti") and en1. It missed dv2 because English words spelled in Devanagari don't key like their English spelling ("straight" → `stragt` vs स्ट्रेट → `strat`; "algorithm" → `algaratm` vs `algaradam`). Phase 2: silent `gh`, `th`→`t`, final `m`/`dam` rules, and the ≥ 40 test pairs.
+- **OCR search works:** cc1 (`memo_cache`, on screen only, never spoken) ranked #1 by keyword, every hybrid, and e5 vector. cc2 is missed by most methods: speech says "Fibonaki", and the factorial windows win on "recursive function".
+- **Cost:** embedding 6–7 ms/window on WebGPU (≈ 2 s per lecture hour), 148 ms/window on WASM (≈ 43 s per lecture hour); query embedding 9–10 ms; Orama search 0.1–0.4 ms. Both models: 384 dims, fp16 235 MB / q8 118 MB; MiniLM Apache-2.0, e5-small MIT.
+- **Reranker** `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` @ 1427fd6 (Apache-2.0, int8 ONNX 119 MB, WASM): +1 query (dv2) on e5, but **1.4–1.9 s per query** on WASM for 10 pairs. Too slow for search-as-you-type; possible as an opt-in step on GPU.
+
+### Negative query (neg1 "binary search tree deletion")
+Cut-off rule fixed **before** looking at the result: keyword = zero hits; vector/hybrid = the top window's raw cosine is below the lowest top-1 cosine of any positive query that method got right (hybrid scores can't be used: Orama rescales them so #1 is always ~1).
+
+| Method | Returns nothing? |
+|---|---|
+| keyword / keyword + phonetic | ❌ 22 / 75 windows match |
+| vector, hybrid, hybrid + phonetic (both models) | ❌ top cosine above the cut-off (MiniLM 0.50 vs 0.14; e5 0.84 vs 0.82) |
+
+**0 of 10 method/model pairs returned nothing.** It's a harder negative than it looked: the lecture says "binary search trees" 3 times and "binary trees" twice (course overview, ~5:37–6:12 and 10:12), and every method's top hits are exactly those mentions. "Deletion" is never said. A post-hoc check (how far the best window stands out of the lecture's own cosine spread, as z) doesn't separate it either: neg z 3.5, positives 1.3–4.0. e5 cosines are compressed (0.79–0.92), so absolute cosine cut-offs are fragile for e5.
+**Implication:** "nothing matches" can't come from one similarity score. A better signal for Phase 2 is query-term coverage: here the top window covers "binary search tree" but nothing covers "deletion", so the right answer is "only mentioned: binary search trees at 5:56", not "nothing".
+
+### Moments and depth labels (Step 5): not separating reliably
+Claude's labels from the transcript: GROUP BY "aggregate function" (EXPLAINED 0:29–0:53, EXAMPLE 0:56–1:21, MENTIONED 2:14–2:28); long-algo "divide and conquer" (2 MENTIONED, 4 EXPLAINED spans). Prototype `findMoments` on min-max normalised vector scores:
+- **GROUP BY (3 min clip):** everything merges into one span (20 s merge gap vs 25 s windows), so depth order can't be checked on a clip this short.
+- **long-algo, MiniLM:** the 4 EXPLAINED spans rank above the MENTIONED one ✅, but spans balloon to 5–9 min and the top span (15:50–24:22) is the straightforward algorithm, not divide and conquer.
+- **long-algo, e5:** the core 1D explanation (27:42–30:37) is labelled MENTIONED (coverage 0.38 < 0.5) and ranks 4th; the top moment (21:15–22:17) is off-topic.
+- `teachPerMin` doesn't separate: the highest value (6.5) is on a MENTIONED Q&A span, because `?`, "how" and "why" count as teaching cues in a Q&A-heavy lecture.

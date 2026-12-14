@@ -87,6 +87,40 @@ Whole path for a 10-minute slice (decode + load + transcribe): Swift GPU 69 s, b
 - `transformers.js` 4.3.2 ignores Whisper `prompt_ids`, so subject-word prompting isn't available (Spike E uses post-correction instead).
 - Metric bug fixed during the spike: the Devanagari share left vowel signs (Unicode marks) out of the denominator, so it read 1.46. Shares above were recomputed from the stored text.
 
+## Task 5 — long run, `long-algo.mp4` full 53:21 (2026-12-14)
+
+Charger in, ASUS Turbo, laptop left alone. All 4 runs: NVIDIA adapter, no sample gaps → valid.
+
+### Run 1: Apex + Silero, full file, no mitigation
+| | |
+|---|---|
+| Decode (streaming) / VAD | 11.9 s / 20.7 s |
+| Regions → windows | 585 → 127 |
+| Transcribe (speech only) | 715 s, **RTF 0.224** (≈ 13.5 min per lecture hour on this laptop) |
+| Whole path incl. lab silence test | 1107 s (silence test 343 s; production skips it → ≈ 12.7 min) |
+| **GPU memory** | 1278 MiB after window 1, 1384 at window 64, 1350 at window 127: **flat, no leak** → Run 2 (dispose every N) not needed |
+| Chrome private memory | 3.3–3.6 GB flat during transcription. A 5.3–5.7 GB peak only when the lab's silence test loaded Apex a second time |
+| **WER, full file** | **0.234** (sub 718, del 376, ins 545) |
+| WER after an offline loop/junk filter | **0.181** |
+
+WER per 10 minutes (raw → filtered): 0–10 0.144 → 0.140 · 10–20 0.171 → 0.163 · 20–30 **0.302** → 0.260 · 30–40 0.203 → 0.158 · 40–50 **0.385** → 0.187 · 50–53 0.120 → 0.140.
+
+- **The WER rise is repetition loops, not drift.** Near-repeated 6-grams per 10 min: 31 / 130 / 39 / 243 in the 10–50 min slices; e.g. "I am." repeated ~70 times at ~45 min. 545 insertions.
+- **Wrong-language windows:** 13 non-Latin runs (Russian "в в в…", "в поряд" ×5, Chinese at ~26 min), 145 letters.
+- **Silence:** 563 s in 190 gaps; Apex emitted 240 junk tokens there ("nan" 120, "hah" 38, "Alright." 3).
+- The filter used offline (drop `nan`/`hah`/`h` tokens and non-Latin/Devanagari words; collapse any 1–4-word phrase repeated > 3 times in a row) recovers most of it. **Phase 3 must ship that filter** and should also try decoder settings against loops (repetition penalty / no-repeat n-gram, and re-decoding a window whose output compresses too well) plus one language detection per lecture.
+- **Gap (Claude):** the pipeline spike returned only the joined text, not timed segments, so Run 1 can't feed Task 6's full-length moments. Fixed in `6e2c268` (`segments` with absolute times, optional silence test). A transcript-only rerun (`long-transcript.json`, ~13 min) is Krishna's call.
+
+### Run 3: vision, fixed 15 s sampling (camera footage), 214 frames
+| Step | Per frame | Per lecture hour (240 frames) | Notes |
+|---|---|---|---|
+| Frame grab (480p) | 5.2 ms | ~1 s | |
+| OCR (eng, invert-if-dark, native size) | 98 ms | ~24 s | **useless here:** mean readable share 3 %, 2 of 214 frames ≥ 50 % readable; tags 187 picture / 27 slide |
+| SigLIP-B16 WebGPU fp16 | 24 ms | ~6 s | load 2.5 s, 8 ms per query; GPU 168 → 839 MiB |
+
+- **Camera videos: skip OCR.** The same check that switches to fixed 15 s sampling (median hamming > ~12) can switch OCR off. It saves little time, but it keeps junk text out of the search index.
+- Saved for Tasks 6 and 9: `evals/private/spikes/long/` (run1 text, frames, OCR, SigLIP vectors).
+
 ## Spike B — decode, VAD, fallbacks
 
 ### Decode

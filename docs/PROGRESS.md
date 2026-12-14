@@ -15,8 +15,36 @@ Repo https://github.com/Krishna141414/kinora · PR https://github.com/Krishna141
 |---|---|---|
 | 1 | PROGRESS update (post-merge steps, clips) | ✅ 2026-12-13 |
 | 2 | Vitest flake (45 min cap) | ✅ 2026-12-13, solved in ~10 min. Root cause: a lowercase drive letter in the working directory (VS Code opens the folder as `d:\…`) made Vitest load its runner twice. Reproduced 10/10 with a `d:\` cwd, 0/10 with `D:\`. Fix: `npm test` runs `scripts/vitest.mjs`, which upper-cases the drive letter first; now 0/10 either way, and from PowerShell. Raw `npx vitest` from a `d:\` terminal still hits it: use `npm test` |
-| 3 | Plan: `docs/plans/phase-1-design.md` (how the spikes run, Krishna's GPU rules) + `docs/plans/phase-1.md` (10 tasks) | ✅ 2026-12-13, waiting for Krishna's review |
-| 4 | Spikes A–G in `/lab` | ⏳ after plan review |
+| 3 | Plan: `docs/plans/phase-1-design.md` (how the spikes run, Krishna's GPU rules) + `docs/plans/phase-1.md` (10 tasks) | ✅ 2026-12-13, approved by Krishna |
+| 4 | Spikes A–G in `/lab` (plan Tasks 2–9) | ⏳ partly done, see the table below |
+| 5 | `spike-results.md`, DECISIONS, CHANGELOG, SECURITY hosts, review, PR (plan Task 10) | ⏳ after the spikes |
+
+### Phase 1 spike status (updated 2026-12-14)
+Raw results live in `evals/private/spikes/` (gitignored). The working ledger, with every ruling and finding, is `.superpowers/sdd/phase-1/progress.md` (also gitignored, so the key numbers are copied here).
+
+| Task / spike | Status | Numbers so far |
+|---|---|---|
+| 1 Lab harness (`/lab`, `scripts/lab/run.mjs`, `matrix.mjs`, NVIDIA guard, GPU/RAM safety stop) | ✅ | Guard sees RTX 5060 Laptop (WebGPU vendor `nvidia`, `blackwell`, shader-f16 yes) |
+| 2 Spike A, speech models (WER, speed, Hinglish) | ⏳ **waiting on downloads** | Cached: whisper-base (gpu32, gpu16, wasm). Downloading: whisper-small, Swift, turbo, Apex, zero-stt-hinglish. `transformers.js` 4.3.2 ignores Whisper `prompt_ids` (code commented out), so prompting is not available |
+| 3 Spike B, decode, VAD, codecs | ✅ mostly. Open: Firefox codec row, VAD "invents text on silence" test (needs Spike A model), 0–600 s pipeline dry run | Streaming decode + resample: 257 ms per audio minute, 481 MB Chrome memory. `decodeAudioData` on 53 min: 1.17 GB PCM, 1.34 GB peak, so only < 20 min. Silero (via Transformers.js) ~410 ms/min, 107 regions, speech 82 %; vad-web ~212 ms/min but merges to 15 regions (94 %), and it brings a 2nd ONNX runtime. Codecs in Chrome 158 / Edge 159: avc1, hvc1, vp09, av01, aac, opus, mp3, flac yes; mp4v no |
+| 4 Spike C, frames, OCR, CLIP | ✅ frames + OCR. ⏳ CLIP waiting on downloads | Frame check 11–19 ms. Change detection (hamming 8, MAD 12, 20 s gap, 2 s step): Recursion 5/5 slides exact; camera lecture keeps too many (1582/h), so camera video uses fixed 15 s sampling. OCR (Tesseract eng): grayscale + invert dark themes at native size → code/slide tag accuracy 0.60 → 0.71, CODECLIP 1016 → 660 ms/frame; upscale 1.5× worse (0.57, 2× slower). OCR useless on the 480p camera lecture (readable 2 %) |
+| 5 Long-run session (53 min, memory, RTF) | ⏸ needs the Spike A model + **Krishna's "go"** (charger in, ASUS plan Silent → Performance/Turbo, laptop left alone) | — |
+| 6 Spike D, Hinglish search, spans | ⏳ phonetic key + windows + moments written (13 tests pass); search comparison waits on embedding models + Spike A text | — |
+| 7 Spike E, subject words | ⏳ `postCorrect` written + tested; real check waits on Spike A text | — |
+| 8 Spike F, Slides PDF + Devanagari print | ✅ | Chrome print-to-PDF: Devanagari shaping + text layer correct. pdf-lib + fontkit: looks right but text layer in visual order, so images-only PDFs. Slides PDF: 20 pages in 0.7 s, 872 KB, no network. fontkit is lab-only; ask Krishna before it goes into the real feature |
+| 9 Spike G, storage | ✅ (re-run later with Task 5's real counts) | 12–15 MB per lecture hour in IndexedDB (budget 15–30). Reopen → first result 46 ms. Orama `binary` snapshot crashes on a lecture-sized index ("Too deep objects"), so use `json` |
+| 10 Results, decisions, PR | ⏸ last | — |
+
+### Background jobs (as of 2026-12-14)
+| Job | State |
+|---|---|
+| Model prefetch `node scripts/lab/prefetch-all.mjs` (ASR → CLIP → embeddings, 3 passes) then the timed CLIP comparison (`C-clip.json`, 20 rows) | ▶ running, started by Claude. ASR row 4/10 (whisper-small). Log: `evals/private/spikes/prefetch-all.log`, then `C-clip.log` |
+| Playwright Firefox 162 install | ✅ finished 2026-12-13 |
+| MIT 9.04 lecture 1 `.mp4` + `.srt` (archive.org, curl) | ✅ finished 2026-12-13 (274 MB) |
+
+**Remaining download ≈ 2.7 GB at ~150–200 KB/s ≈ 4–5 hours.** ASR ≈ 1.6 GB, CLIP ≈ 0.4 GB (clip-b32, MobileCLIP2-S2, SigLIP-B16), embeddings ≈ 0.7 GB (MiniLM-L12 + e5-small, fp16 + q8). Restart-safe: if the laptop sleeps or the job dies, run `node scripts/lab/prefetch-all.mjs` from the repo root in PowerShell (charger in). Cached files load in seconds; only the file that was mid-download starts again.
+
+**Model licences so far:** whisper-* apache-2.0 · zero-stt-hinglish openrail · Silero VAD MIT · clip-vit-base-patch32 MIT · MobileCLIP2 **apple-amlr (likely can't ship if V2 is paid)** · SigLIP base apache-2.0 (Xenova card has no tag) · MiniLM-L12 / e5-small: check the base model cards in Task 6.
 
 ### Phase 1 test clips (`D:\kinora-test-clips\`, never copied into the repo)
 | Clip | Content | Length | Video | Audio | Size |

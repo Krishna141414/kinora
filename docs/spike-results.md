@@ -10,7 +10,21 @@
 - **What happened:** all 3 prefetch passes showed `error` for `mobileclip2-s2` (webgpu, fp32). The JSON had `ModelFileNotFoundError` for `.../plhery/mobileclip2-onnx/resolve/<rev>/onnx/onnx/s2/vision_model.onnx`.
 - **Cause (ours, not the model's):** Transformers.js 4.3.2 always puts its `onnx/` subfolder in front of `model_file_name`, and our spike passed `onnx/s2/vision_model`, so the path became `onnx/onnx/…`. The repo has the files at `onnx/s2/{vision,text}_model.onnx` (143 MB + 254 MB, fp32 only).
 - **Fix:** `model_file_name: 's2/vision_model'` / `'s2/text_model'` in `apps/web/app/lab/spikes/clip.ts`.
-- **Result:** fixed. MobileCLIP2-S2 downloaded and loaded in 249 s (download included, ~400 MB). It stays in the timed comparison as a reference only: its apple-amlr licence likely can't ship.
+- **Load:** fixed. MobileCLIP2-S2 downloaded and loaded in 249 s (download included, ~400 MB).
+- **Inference: failed on all 5 timed rows** with `OrtRun … invalid dimensions for input: input_ids, index 1, Got: 10`. The ONNX text model expects a fixed token length (most likely 77, OpenCLIP's context length), and the spike pads only to the longest query. **Dropped without more debugging, as Krishna asked.** If it's ever revived, the first thing to try is `padding: 'max_length', max_length: 77` (the same treatment SigLIP gets). Its apple-amlr licence was a likely blocker anyway.
+
+### Timed comparison (2026-12-14, 5 clips, 95 frames, 9 picture queries, warm cache)
+| Config | P@5 raw cosine | P@5 per-lecture z | P@5 margin over unrelated bank | ms/frame | ms/query | load (warm) | GPU peak (incl. ~100–140 baseline) | Download | Licence |
+|---|---|---|---|---|---|---|---|---|---|
+| clip-b32 WebGPU fp16 | 0.578 | 0.267 | 0.600 | 42.6 | 7.0 | 1.8 s | 464–696 MiB | 303 MB | MIT |
+| clip-b32 WASM q8 | 0.600 | 0.200 | 0.533 | 140.6 | 11.4 | 1.5 s | — (CPU) | 153 MB | MIT |
+| **siglip-b16 WebGPU fp16** | **0.689** | 0.267 | **0.622** | 53.5 | 11.1 | 2.1 s | 723–1057 MiB | 407 MB | Apache-2.0 |
+| mobileclip2-s2 WebGPU fp32 | — | — | — | — | — | — | — | ~400 MB | apple-amlr |
+
+- **Proposed pick (Krishna to confirm in Task 10):** SigLIP-B16 fp16 on WebGPU. It is best on raw cosine (+5 hits out of 45 vs clip-b32) and on the bank margin, costs +11 ms/frame (≈ 3 s more per lecture hour at 240 frames) and +104 MB download.
+- **WASM fallback:** clip-b32 q8 (153 MB, 141 ms/frame ≈ 34 s per lecture hour at 240 frames). SigLIP on WASM wasn't in the matrix.
+- **Scoring:** the per-lecture z-score is worst for every model, so don't use it. Raw cosine and the bank margin are close, and the bank margin also gives a "nothing matches" cut-off, so use it.
+- **Caveat:** 9 queries over 95 frames is a small sample (the gap is 5 hits). The Phase 17 eval set re-checks this with more picture queries. Both models are English-only on the text side, so Hinglish picture queries need the query translated or matched against the English description bank (Spike D follow-up).
 
 ## Spike B — decode, VAD, fallbacks
 

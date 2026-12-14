@@ -42,6 +42,7 @@ Raw results live in `evals/private/spikes/` (gitignored). The working ledger, wi
 | Timed CLIP comparison (20 rows) | ✅ 2026-12-14, 15/15 rows OK for clip-b32 + SigLIP, 5/5 MobileCLIP2 rows failed (dropped). Results in `docs/spike-results.md` |
 | Spike A matrix (`A.json`, 31 rows + 3 gap rows: Swift on long-algo, turbo on Hinglish) | ✅ 2026-12-14, all rows OK except row 28 skipped (whisper-small WASM too slow, Krishna's rule) |
 | SigLIP-B16 vs clip-b32, both WASM q8, `scripts/lab/matrices/C-clip-siglip-wasm.json` (4 short clips + long-algo 0–600 s, 10 labelled frames) | ⏳ running since 2026-12-14 (prefetch, then timed; log `C-clip-wasm.log`). < ~300 ms/frame → SigLIP everywhere; else clip-b32 q8 fallback + model id stored per frame vector (DECISIONS 2026-12-14) |
+| Task 3 leftovers: pipeline dry run (decode → VAD → ASR per ≤ 28 s window → seam dedupe, GPU memory per chunk) + silence-hallucination test, `scripts/lab/matrices/B-pipeline.json` (5 rows: Apex/Swift × Silero/vad-web, long-algo 0–600 s + GROUP BY HINGLISH) | ⏸ code ready (`a96de6a`), runs after the CLIP WASM check |
 | Playwright Firefox 162 install | ✅ finished 2026-12-13 |
 | MIT 9.04 lecture 1 `.mp4` + `.srt` (archive.org, curl) | ✅ finished 2026-12-13 (274 MB) |
 

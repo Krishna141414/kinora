@@ -1,5 +1,4 @@
-// Spike B: VAD candidates on the same audio. Both end in toRegions(), so only the
-// per-frame probabilities differ.
+// Spike B: Silero VAD (via Transformers.js) → per-frame probabilities → toRegions().
 import { AutoModel, Tensor } from '@huggingface/transformers';
 import { toRegions } from '../audio/regions';
 import { streamMono16k } from '../audio/stream';
@@ -12,7 +11,8 @@ const SILERO = {
 };
 export const FRAME = 512; // Silero v5 at 16 kHz: 32 ms frames
 
-type Params = { vad: 'silero' | 'vadweb'; fromSec?: number; toSec?: number };
+// vad-web lost to Silero in Spike B (2026-12-14) and was uninstalled; results in spike-results.md.
+type Params = { vad: 'silero'; fromSec?: number; toSec?: number };
 
 // Each candidate reports its load time separately (first run includes ORT wasm + model download).
 export async function sileroProbs(audio: Float32Array): Promise<number[]> {
@@ -40,27 +40,6 @@ export async function sileroProbs(audio: Float32Array): Promise<number[]> {
   }
 }
 
-export async function vadWebProbs(audio: Float32Array): Promise<number[]> {
-  const t0 = performance.now();
-  const { NonRealTimeVAD } = await import('@ricky0123/vad-web');
-  // Lab only: assets from jsDelivr. vad-web brings its own nested onnxruntime-web (1.31.1) and
-  // the legacy (v4) Silero model for non-real-time use; production would self-host both.
-  const vad = await NonRealTimeVAD.new({
-    modelURL: 'https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.31/dist/silero_vad_legacy.onnx',
-    ortConfig: (ort) => {
-      ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
-    },
-  });
-  labEvent('vad-loaded', { loadMs: performance.now() - t0 });
-  // vad-web returns segments, not frame probabilities: rasterise them onto the same 32 ms grid.
-  const probs = new Array<number>(Math.floor(audio.length / FRAME)).fill(0);
-  for await (const { start, end } of vad.run(audio, 16000)) {
-    for (let f = Math.floor(start / 32); f < Math.min(probs.length, Math.ceil(end / 32)); f++)
-      probs[f] = 1;
-  }
-  return probs;
-}
-
 export async function vad({ file, params }: SpikeContext) {
   if (!file) throw new Error('vad needs a clip');
   const p = params as Params;
@@ -74,7 +53,7 @@ export async function vad({ file, params }: SpikeContext) {
   labEvent('decoded', { audioSec: audio.length / 16000, decodeMs });
 
   const t1 = performance.now();
-  const probs = p.vad === 'silero' ? await sileroProbs(audio) : await vadWebProbs(audio);
+  const probs = await sileroProbs(audio);
   const vadMs = performance.now() - t1;
   const regions = toRegions(probs, FRAME / 16000);
   const audioSec = audio.length / 16000;

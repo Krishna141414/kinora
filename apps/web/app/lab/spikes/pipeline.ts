@@ -10,10 +10,10 @@ import { wordErrorRate } from '../metrics/wer';
 import { transcribe } from './asr';
 import type { AsrRequest } from './asr.worker';
 import type { SpikeContext } from './index';
-import { FRAME, sileroProbs, vadWebProbs } from './vad';
+import { FRAME, sileroProbs } from './vad';
 
 type Params = Omit<AsrRequest, 'audio' | 'segments'> & {
-  vad: 'silero' | 'vadweb';
+  vad: 'silero';
   fromSec?: number;
   toSec?: number;
   refSrtText?: string;
@@ -51,7 +51,7 @@ export async function pipeline({ file, params }: SpikeContext) {
   labEvent('decoded', { audioSec, decodeMs });
 
   const t1 = performance.now();
-  const probs = p.vad === 'silero' ? await sileroProbs(audio) : await vadWebProbs(audio);
+  const probs = await sileroProbs(audio);
   const regions = toRegions(probs, FRAME / SR);
   const vadMs = performance.now() - t1;
   const windows = joinRegions(regions, 28);

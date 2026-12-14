@@ -279,3 +279,30 @@ Claude's labels from the transcript: GROUP BY "aggregate function" (EXPLAINED 0:
 - **RRF (k = 60)** of keyword + phonetic BM25 and e5 vector rankings, not Orama's hybrid mode.
 - **No reranker in V1.**
 - **Depth labels:** improved method in Phase 2, re-checked on the Phase 3 labelled set; if it still doesn't separate, the measurable fallback (SHOWN = screen/picture only; MENTIONED = brief, low query-word coverage; EXPLAINED = long, high coverage, sustained score). Query-word coverage also drives "only mentioned". Phase 2 also tests GPU fp16 vectors against CPU q8 queries. Details: `docs/plans/v1-plan.md` Phase 2, DECISIONS 2026-12-14.
+
+## Spike E — subject words (2026-12-14)
+
+**Prompting:** not available. Transformers.js 4.3.2 declares Whisper's `prompt_ids` but the generate code has it commented out (checked in the installed `transformers.web.js`). So known terms are fixed after transcription (`postCorrect`), with every change kept for undo.
+
+**Test:** SQL terms `GROUP BY, HAVING, COUNT, SUM, AVG, aggregate, SELECT, WHERE` on both GROUP BY clips, for both tiers (Apex; Swift on GPU and WASM). Reference counts were labelled by Claude from turbo, Swift and Apex side by side (25 term occurrences in English, 24 in Hinglish; AVG is never said, the speaker says "average"). False-change check: the same terms on long-algo (6661 words, no SQL), where every change is wrong. Medical terms: not tested (no clip).
+
+| Rule | Right fixes (6 SQL transcripts) | Wrong changes (SQL clips) | Wrong changes (long-algo) |
+|---|---|---|---|
+| Plan rule: phonetic key within 1 edit, terms ≥ 4 letters | 7 | **52** ("what"/"here"/"har" → WHERE, "want"/"into"/"karta"/"ginti" → COUNT) | **125** |
+| **Picked: multi-word terms within 1 edit; single words only on an exact key match and only if used < 3× in the transcript** | **6** (every "group buy" → GROUP BY) | **0** | **0** |
+| Picked + rare single words (1×) within 1 edit | 7 (adds "wear" → WHERE) | 7 | 5 ("giving"/"hashing" → HAVING) |
+| Multi-word terms only | 6 | 0 | 0 |
+
+Term recall (share of spoken terms written correctly), raw → after the picked rule:
+
+| Clip | Apex | Swift GPU | Swift WASM |
+|---|---|---|---|
+| GROUP BY (EN) | 0.68 → 0.76 | 0.88 → 0.88 | 0.80 → 0.80 |
+| GROUP BY HINGLISH | 0.67 → 0.75 | 0.79 → 0.83 | 0.75 → 0.79 |
+
+- **The phonetic key is too loose to rewrite text.** It is built for search recall (every vowel run → "a"), so one edit away covers many everyday English and Hindi words. Rewriting needs a much stricter match than searching.
+- **The biggest remaining miss is SUM heard as "some" (14 times across the 6 transcripts).** It stays blocked by the 3-letter rule: long-algo alone says "some" 11 times. Search doesn't need the rewrite: "some" and "sum" share the phonetic key, so a search for SUM already finds those moments. For the transcript text, the user's "Fix a word" (feature 13) covers it.
+- Apex (accurate tier) writes SQL terms worse than Swift here (0.68 vs 0.88 on English): it hears "group buy" and drops one "group by" sentence.
+- Bug fixed while testing: trailing punctuation ("having.") counted as a change; it's now compared without punctuation.
+
+**Picked:** the strict rule above (prototype in `apps/web/app/lab/search/subject.ts`, 7 unit tests; Phase 2 ports it test-first). Subject words help search through the phonetic key; post-correction only rewrites what it can rewrite safely, and keeps every change for undo.

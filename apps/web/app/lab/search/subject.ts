@@ -17,11 +17,17 @@ function editDistance(a: string, b: string): number {
   return prev[b.length]!;
 }
 
+const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '');
+
 /**
- * Replaces word n-grams whose phonetic key is within edit distance 1 of a term's key.
+ * Replaces misheard terms (Spike E rule): a multi-word term matches an n-gram whose phonetic key
+ * is within edit distance 1 ("group buy" → GROUP BY); a single-word term needs an exact key match
+ * on a word used fewer than 3 times in the transcript (frequent words are the speaker's own).
  * Terms under 4 letters are never applied (too many false hits). `changes` allows undo.
  */
 export function postCorrect(words: string[], terms: string[]) {
+  const freq = new Map<string, number>();
+  for (const w of words) freq.set(norm(w), (freq.get(norm(w)) ?? 0) + 1);
   const usable = terms
     .filter((t) => t.replace(/[^\p{L}]/gu, '').length >= 4)
     .map((t) => ({ t, n: t.split(/\s+/).length, key: toPhoneticKey(t) }))
@@ -32,7 +38,9 @@ export function postCorrect(words: string[], terms: string[]) {
     const hit = usable.find(({ t, n, key }) => {
       if (i + n > words.length) return false;
       const cand = words.slice(i, i + n).join(' ');
-      return cand.toLowerCase() !== t.toLowerCase() && editDistance(toPhoneticKey(cand), key) <= 1;
+      if (norm(cand) === norm(t)) return false;
+      const maxDist = n > 1 ? 1 : (freq.get(norm(cand)) ?? 0) >= 3 ? -1 : 0;
+      return editDistance(toPhoneticKey(cand), key) <= maxDist;
     });
     if (!hit) {
       out.push(words[i++]!);

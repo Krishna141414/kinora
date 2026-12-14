@@ -14,4 +14,20 @@ describe('postCorrect', () => {
   it('never applies a term shorter than 4 letters', () => {
     expect(postCorrect(['some'], ['SUM']).changes).toEqual([]);
   });
+  // Spike E: one-edit matches on single words rewrote "what"→WHERE, "karta"→COUNT (126 false
+  // changes in a lecture with no SQL), so single words need an exact phonetic match.
+  it('does not rewrite a single word that is only one edit away', () => {
+    expect(postCorrect(['what', 'is', 'this'], ['WHERE']).changes).toEqual([]);
+  });
+  it('rewrites a rare single word whose phonetic key matches exactly', () => {
+    expect(postCorrect(['seleckt', 'name'], ['SELECT']).words).toEqual(['SELECT', 'name']);
+  });
+  it('leaves a single word the speaker uses 3+ times (a real word, not a mishearing)', () => {
+    expect(postCorrect(['seleckt', 'a', 'seleckt', 'b', 'seleckt'], ['SELECT']).changes).toEqual(
+      [],
+    );
+  });
+  it('treats trailing punctuation as the same word, not a change', () => {
+    expect(postCorrect(['having.'], ['HAVING']).changes).toEqual([]);
+  });
 });

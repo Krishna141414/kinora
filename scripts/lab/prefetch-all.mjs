@@ -17,16 +17,22 @@ const PASSES = 3; // a pass that only hits the cache is quick, so retrying a dro
 const dirMB = (dir) => {
   let n = 0;
   const walk = (d) => {
-    for (const e of readdirSync(d, { withFileTypes: true })) {
+    let entries;
+    try {
+      entries = readdirSync(d, { withFileTypes: true });
+    } catch {
+      return; // Chrome deletes temp folders while we walk
+    }
+    for (const e of entries) {
       const p = join(d, e.name);
-      try {
-        n += e.isDirectory() ? (walk(p), 0) : statSync(p).size;
-      } catch {} // Chrome deletes temp files while we walk
+      if (e.isDirectory()) walk(p);
+      else
+        try {
+          n += statSync(p).size;
+        } catch {}
     }
   };
-  try {
-    walk(dir);
-  } catch {}
+  walk(dir);
   return Math.round(n / 1e6);
 };
 const profileDir = (name) => join(process.env.LOCALAPPDATA, 'Temp', name);

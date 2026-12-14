@@ -118,7 +118,10 @@ WER per 10 minutes (raw → filtered): 0–10 0.144 → 0.140 · 10–20 0.171 �
 | OCR (eng, invert-if-dark, native size) | 98 ms | ~24 s | **useless here:** mean readable share 3 %, 2 of 214 frames ≥ 50 % readable; tags 187 picture / 27 slide |
 | SigLIP-B16 WebGPU fp16 | 24 ms | ~6 s | load 2.5 s, 8 ms per query; GPU 168 → 839 MiB |
 
-- **Camera videos: skip OCR.** The same check that switches to fixed 15 s sampling (median hamming > ~12) can switch OCR off. It saves little time, but it keeps junk text out of the search index.
+- **Phase 3: decide OCR per lecture automatically (Krishna, 2026-12-14)**, not with a fixed "camera video" rule. Run OCR on **8 frames spread evenly across the lecture**; if their mean readable share is **under ~10 %**, skip OCR for that lecture. It saves little time, but it keeps junk text out of the search index.
+  - **Don't sample the first frames.** long-algo's title card is readable (0 s: 0.57, 15 s: 0.67), so a "first few frames" check would wrongly keep OCR on. Evenly spread samples: long-algo 5/8/12 samples → mean 0.00/0.03/0.02. Screen clips (invert-if-dark, native size): CODECLIP 0.45, GROUP BY 0.56, GROUP BY HINGLISH 0.64, Recursion 0.50, lowest single frame 0.27, so the 10 % bar has a wide margin.
+  - Cost: 8 OCR frames ≈ 1 s.
+  - Risk: a mostly-camera lecture with a few slide cut-ins would lose OCR on those slides. Phase 3 can re-check later frames that the change detector marks as a big change, if this shows up in the evals.
 - Saved for Tasks 6 and 9: `evals/private/spikes/long/` (run1 text, frames, OCR, SigLIP vectors).
 
 ## Spike B — decode, VAD, fallbacks

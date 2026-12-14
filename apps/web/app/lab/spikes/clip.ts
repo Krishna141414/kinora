@@ -69,11 +69,11 @@ export async function clip({ file, params }: SpikeContext) {
       : [CLIPVisionModelWithProjection, CLIPTextModelWithProjection];
   const vision = await Vision.from_pretrained(c.id, {
     ...opts,
-    ...(mc && { model_file_name: `onnx/${mc}/vision_model` }),
+    ...(mc && { model_file_name: `${mc}/vision_model` }),
   });
   const text = await Text.from_pretrained(c.id, {
     ...opts,
-    ...(mc && { model_file_name: `onnx/${mc}/text_model` }),
+    ...(mc && { model_file_name: `${mc}/text_model` }),
   });
   const processor = await AutoProcessor.from_pretrained(c.id, {
     revision: c.revision,

@@ -39,7 +39,7 @@ Raw results live in `evals/private/spikes/` (gitignored). The working ledger, wi
 Tasks 1–9 are done; only Task 10 is left. Nothing is running.
 1. **Spike G re-run** with Task 5's real counts (long-algo: 143 clean segments, 255 windows at 25 s / 50 %, 214 frames + SigLIP vectors in `evals/private/spikes/long/`; e5-small 384-dim vectors). Short, no Turbo.
 2. **Task 10:** model registry table in `spike-results.md` (ASR Apex/Swift, Silero, e5-small, SigLIP-B16, Tesseract eng; ids, revisions, dtypes, sizes, licences), the leftover DECISIONS (COOP/COEP, CSP hosts, Transformers.js pin), CHANGELOG, SECURITY §3.1 hosts, ARCHITECTURE §6.1 table (still lists the old ASR/CLIP candidates), privacy grep + secrets check, lint/typecheck/test/build (`/lab` absent from `out/`), GStack `/review`, PR, Krishna reviews `spike-results.md`, squash-merge.
-3. Open for Krishna (no action needed to continue): the strict subject-word rule was Claude's pick (alternative: also let once-used single words match within 1 edit, which fixes "wear" → WHERE but adds 7 + 5 wrong rewrites). Medical subject words still untested (no clip).
+3. ✅ 2026-12-14: Krishna confirmed the strict subject-word rule (DECISIONS). Medical subject words: Task 7 re-run on MIT 9.04 lecture 1 (in progress).
 
 ### Background jobs (as of 2026-12-14)
 | Job | State |

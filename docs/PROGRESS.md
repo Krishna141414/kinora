@@ -38,7 +38,7 @@ Raw results live in `evals/private/spikes/` (gitignored). The working ledger, wi
 ### Background jobs (as of 2026-12-14)
 | Job | State |
 |---|---|
-| Model prefetch `node scripts/lab/prefetch-all.mjs` (ASR → CLIP → embeddings, 3 passes) then the timed CLIP comparison (`C-clip.json`, 20 rows) | ▶ running, started by Claude. ASR row 4/10 (whisper-small). Log: `evals/private/spikes/prefetch-all.log`, then `C-clip.log` |
+| Model prefetch `node scripts/lab/prefetch-all.mjs` (ASR → CLIP → embeddings, 3 passes) then the timed CLIP comparison (`C-clip.json`, 20 rows) | ⏸ stopped by Claude on Krishna's request; Krishna runs `node scripts/lab/prefetch-all.mjs` in PowerShell. Cached so far: whisper-base (3 configs) + whisper-small gpu16; next is row 5/10 (whisper-small wasm). The timed CLIP comparison (`node scripts/lab/matrix.mjs scripts/lab/matrices/C-clip.json`) runs after the prefetch. Log: `evals/private/spikes/prefetch-all.log`, then `C-clip.log` |
 | Playwright Firefox 162 install | ✅ finished 2026-12-13 |
 | MIT 9.04 lecture 1 `.mp4` + `.srt` (archive.org, curl) | ✅ finished 2026-12-13 (274 MB) |
 

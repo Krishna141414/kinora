@@ -49,7 +49,8 @@ export async function asr({ file, params }: SpikeContext) {
   labEvent('decoded', { audioSec, decodeMs });
 
   const r = await transcribe({ ...p, audio });
-  const letters = count(r.text, /\p{L}/gu) || 1;
+  // Devanagari vowel signs are marks (\p{M}), not letters: count both or shares go past 1.
+  const letters = count(r.text, /[\p{L}\p{M}]/gu) || 1;
   return {
     ...r,
     audioSec,

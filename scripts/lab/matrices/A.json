@@ -375,6 +375,45 @@
       "fromSec": 0,
       "toSec": 600,
       "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "swift-gpu32",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "fp32"
+      },
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "swift-wasm",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "wasm",
+      "dtype": "q8",
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "turbo-q4f16",
+      "modelId": "onnx-community/whisper-large-v3-turbo",
+      "revision": "360ebcde2559d60bb474678be3c1de9ef347d01a",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": null
     }
   ]
 }

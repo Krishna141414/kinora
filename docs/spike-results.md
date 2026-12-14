@@ -107,7 +107,26 @@ Track picking: long-algo has an `mp4v` video track Mediabunny can't decode; `pic
 | Runtime | same ONNX Runtime as Whisper | brings a **second** onnxruntime-web (1.31.1) + legacy Silero v4 |
 | Licence | MIT | ISC |
 
-vad-web merges almost everything into a few long regions, so it removes little silence. The pick waits on one test: transcribe only the silence regions with the Spike A front-runner and count invented text (runs right after Spike A).
+**Picked: Silero via Transformers.js** (2026-12-14, pipeline test below). vad-web was uninstalled.
+
+### Pipeline dry run + silence test (long-algo 0–600 s and GROUP BY HINGLISH, WebGPU)
+Path: streaming decode → VAD → neighbouring regions joined into windows ≤ 28 s (a longer region goes to the ASR whole; the pipeline's own 30 s chunks with stride handle it) → ASR with segment timestamps. Silence test: a **separate** run on the same model transcribes only the gaps ≥ 1 s that VAD called silence; any words there are invented.
+
+| Model + VAD (long-algo 0–600 s) | regions → windows | speech RTF | whole path | WER (whole-file run) | silence ≥ 1 s | invented words in silence | GPU memory over 24 windows |
+|---|---|---|---|---|---|---|---|
+| Apex + Silero | 107 → 24 | 0.174 | 149 s | 0.144 (0.127) | 69 s in 25 gaps | 25: one junk token per gap ("nan", "hah") | 1300 → 1384 MiB by mid-run, then flat |
+| Apex + vad-web | 15 → 14 | 0.189 | 138 s | 0.136 (0.127) | 32 s in 10 gaps | 10: one junk token per gap | 1258 → 1340 MiB, then flat |
+| Swift + Silero | 107 → 24 | 0.041 | 130 s | 0.135 (0.150) | 69 s in 25 gaps | **3342: loops "haan haan haan…" in 15 of 25 gaps** | ~900–916 MiB, flat |
+
+GROUP BY HINGLISH (Apex): Silero 25 regions → 6 windows, RTF 0.139, 8 junk tokens in 28 s of silence; vad-web 7 → 4, RTF 0.185, 2 junk tokens in 2 s.
+
+- **VAD: Silero.** It removes about twice as much silence as vad-web (69 s vs 32 s on long-algo), and that matters because Swift loops on silence. It uses the same ONNX Runtime as Whisper (vad-web brings a second one plus a legacy model). WER difference 0.008 is noise. vad-web is 2× faster at VAD itself (212 vs 410 ms per audio minute ≈ 10 s per lecture hour), not worth a second runtime.
+- **Silence must never reach the ASR**, Swift above all: on 69 s of silence it invented 3342 words. Apex only emits one junk token per gap.
+- **Junk filter needed** (Phase 3): drop ASR segments that are only `nan`/`hah`/`h`/`…`/U+FFFD, and collapse a word repeated more than ~4 times in a row. "nan" also shows up at a few window edges inside speech.
+- **No GPU memory growth per window** with segment timestamps on (24 windows, Apex and Swift): memory settles after the first windows and stays flat. Task 5 checks it over 53 minutes.
+- **Language misfires on short windows:** with auto language, a few short windows come out in another script ("И я сайд" mid-lecture; 7–9 such letters per 10 min for Apex, 0 for Swift). Small, but Phase 3 should detect the language once per lecture on a longer stretch (e.g. the first ~60 s of speech) and pass it per window only if it is `en` (forcing `hi` loops, Spike A).
+- **Cutting a long region ourselves is wrong.** The first run cut long regions into 28 s pieces with 2 s overlap and joined them with `dedupeSeam`. The seams came out duplicated and garbled (vad-web WER 0.352, 241 near-repeated 4-grams), because segment-level timestamps are too coarse to match words. Fixed by passing long regions whole. `dedupeSeam` stays in the lab, unused.
+- Pipeline WER vs whole file: Apex slightly worse (0.144 vs 0.127; short windows lose context), Swift better (0.135 vs 0.150; no silence to loop on).
 
 ## Spike C — frames and OCR
 

@@ -26,21 +26,54 @@
 - **Scoring:** the per-lecture z-score is worst for every model, so don't use it. Raw cosine and the bank margin are close, and the bank margin also gives a "nothing matches" cut-off, so use it.
 - **Caveat:** 9 queries over 95 frames is a small sample (the gap is 5 hits). The Phase 17 eval set re-checks this with more picture queries. Both models are English-only on the text side, so Hinglish picture queries need the query translated or matched against the English description bank (Spike D follow-up).
 
-## Spike A — transcription (in progress)
+## Spike A — transcription
 
-Rule (Krishna, 2026-12-14): a WASM (CPU) row slower than the CPU-fallback bar gets its short-clip numbers recorded, is marked **too slow for CPU fallback**, and its 10-minute long-algo row is skipped. WebGPU rows all run as planned.
+Warm cache, one fresh Chrome per row. RTF = transcribe time ÷ audio length (lower is faster; 1.0 = real time). WER only on long-algo 0–600 s against `long-algo.srt` (the short clips have no reference transcript). Rule (Krishna, 2026-12-14): a WASM row slower than the CPU-fallback bar (~1.5× faster than real time, RTF ≤ ~0.67) is marked **too slow** and its 10-minute row skipped.
 
-### GROUP BY.mp4 (English, 2:53), warm cache
-| Config | Device | Load | Transcribe | RTF | Whole path (decode + load + transcribe) | Download |
-|---|---|---|---|---|---|---|
-| whisper-base fp32 enc / q4 dec | WebGPU | 5.7 s | 13.1 s | 0.075 | 19.4 s | 199 MB |
-| whisper-base fp16 enc / q4 dec | WebGPU | 3.9 s | 11.7 s | 0.067 | 16.2 s | 160 MB |
-| whisper-base q8 | WASM | 3.7 s | 45.5 s | 0.263 | 49.8 s | 76 MB |
-| whisper-small fp16 enc / q4 dec | WebGPU | 5.7 s | 29.2 s | 0.168 | 35.6 s | 393 MB |
-| whisper-small q8 | WASM | 8.1 s | 432.7 s | **2.50** | 441.5 s | 240 MB |
+### Candidates (all Apache-2.0)
+| Config | Model (revision) | Device, dtype | Download | GPU peak |
+|---|---|---|---|---|
+| base | `onnx-community/whisper-base` @ 27a07b4 | WebGPU fp32 enc / q4 dec · WASM q8 | 199 MB · 76 MB | ~0.9–1.0 GB |
+| small | `onnx-community/whisper-small` @ 36050c4 | WebGPU fp16 enc / q4 dec · WASM q8 | 393 MB · 240 MB | ~1.4–1.6 GB |
+| turbo | `onnx-community/whisper-large-v3-turbo` @ 360ebcd | WebGPU q4f16 | 540 MB | ~1.5 GB |
+| **Apex** | `onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX` @ 805e451 (turbo fine-tune, 809 M) | WebGPU q4f16 | 577 MB | ~1.3–1.5 GB |
+| zero | `onnx-community/zero-stt-hinglish-ONNX` @ 81aea8d | WebGPU fp16 enc / q4f16 dec | 940 MB | ~2.2–2.6 GB |
+| **Swift** | `Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @ 5f3742e (whisper-base fine-tune, 73 M; community ONNX port) | WebGPU fp32 · WASM q8 | 281 MB · 102 MB | ~0.9–1.0 GB |
 
-- **whisper-small on WASM: too slow for CPU fallback.** 7.2 min for 2:53 of audio (2.5× slower than real time), so a 1-hour lecture would take ~2.5 hours. Its long-algo 0–600 s row (row 28) was skipped. There's no WER for it: the short clips have no reference transcript, and WER is measured only on long-algo against `long-algo.srt`.
-- whisper-base on WASM runs ~4× faster than real time (RTF 0.26), so it stays the CPU-fallback candidate and keeps its long-algo row.
+### Speed (RTF) and English WER
+| Config | GROUP BY (EN, 2:53) | GROUP BY HINGLISH (2:35), auto | long-algo 0–600 s | **WER long-algo** |
+|---|---|---|---|---|
+| base WebGPU fp32 | 0.075 | 0.076 | 0.086 | 0.115 |
+| base WebGPU fp16 enc | 0.067 | — | — | — |
+| base WASM q8 | 0.263 | — | 0.291 | 0.165 |
+| small WebGPU | 0.168 | 0.103 | 0.213 | 0.115 |
+| small WASM q8 | **2.50: too slow for CPU fallback** (10-min row skipped) | — | skipped | — |
+| turbo WebGPU | 0.258 | 0.342 | 0.238 | **0.079** |
+| Apex WebGPU | 0.227 | 0.232 | 0.221 | 0.127 |
+| zero WebGPU | 1.817 | 1.576 | 1.091 | 0.150 |
+| Swift WebGPU fp32 | **0.058** | 0.071 | 0.096 | 0.150 |
+| Swift WASM q8 | 0.170 | 0.158 | 0.489 | 0.147 |
+
+Whole path for a 10-minute slice (decode + load + transcribe): Swift GPU 69 s, base GPU 62 s, Apex 143 s, turbo 153 s, Swift WASM 304 s, base WASM 186 s.
+
+### Hinglish (GROUP BY HINGLISH, judged by reading the output; side-by-side in `evals/private/spikes/hinglish-side-by-side.md`)
+| Config | auto language | forced `hi` |
+|---|---|---|
+| base, small, turbo | **Translate into English.** The Hinglish words are lost (e.g. "kitne paise kharch" becomes "how much the customer spent") | base and small **loop** ("group by group…", "आप आप आप…") |
+| **Apex** | **Clean Roman Hinglish**, SQL terms right | loops later in the clip (Devanagari "बब" and ~300 repeats of a Cyrillic syllable) |
+| zero | Roman Hinglish, slips into Devanagari near the end | ~58 % Devanagari, ~42 % Latin |
+| **Swift** | Roman Hinglish, more mis-hearings ("rows" → "roz"/"rose"; on WASM "SQL mein" → "iske lie main") | no loop, but drops a whole sentence |
+
+**Rule: never force `hi`. Use auto language detection.** Forcing `hi` broke 3 of 5 models.
+
+### Proposed (Krishna to confirm in Task 10)
+- **Accurate tier: Apex** (WebGPU q4f16, 577 MB). Best Hinglish by far, English WER 0.127, ~4.5× faster than real time.
+- **Fast tier + CPU fallback: Swift** (WebGPU fp32 281 MB, ~10–17× faster than real time; WASM q8 102 MB, RTF 0.16–0.49). Same family as Apex (Roman Hinglish out), so search behaves the same on both tiers. On WASM it beats whisper-base on English too (WER 0.147 vs 0.165), and base can't do Hinglish.
+- **Dropped:** whisper-small (no better than base on English WER, translates Hinglish, too slow on WASM); zero-stt (slow even on GPU, 940 MB); whisper-base (translates Hinglish).
+- **Open question for Krishna:** turbo has the best English WER (0.079 vs Apex 0.127) but translates Hinglish. Offer it only as an "English-only lecture" option, or skip it? Recommendation: skip in V1. One less model, and a wrong pick silently loses the Hinglish words.
+- **Supply-chain note:** the Swift ONNX port is from a small third-party account. The revision is pinned. Before Phase 3, consider re-exporting `Oriserve/Whisper-Hindi2Hinglish-Swift` to ONNX ourselves (or verifying the port's weights).
+- `transformers.js` 4.3.2 ignores Whisper `prompt_ids`, so subject-word prompting isn't available (Spike E uses post-correction instead).
+- Metric bug fixed during the spike: the Devanagari share left vowel signs (Unicode marks) out of the denominator, so it read 1.46. Shares above were recomputed from the stored text.
 
 ## Spike B — decode, VAD, fallbacks
 

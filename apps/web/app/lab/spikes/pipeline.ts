@@ -1,8 +1,8 @@
-// Spike B step 4 + 7: the long-audio pipeline on a slice (decode → VAD → ASR per ≤ 28 s window →
-// seam dedupe), plus the silence test: the same loaded model transcribes only the gaps VAD called
-// silence, and any words there are invented. One model load serves both, so timings are honest.
-import { packWindows, silenceGaps, toRegions } from '../audio/regions';
-import { dedupeSeam, type Word } from '../audio/seam';
+// Spike B step 4 + 7: the long-audio pipeline on a slice (decode → VAD → ASR per window of joined
+// regions), plus the silence test: a second run transcribes only the gaps VAD called silence, and
+// any words there are invented. Separate runs, so the speech timing excludes the silence test.
+import { joinRegions, silenceGaps, splitRegion, toRegions } from '../audio/regions';
+import type { Word } from '../audio/seam';
 import { streamMono16k } from '../audio/stream';
 import { labEvent } from '../bridge';
 import { parseSrt, textBetween } from '../metrics/srt';
@@ -54,26 +54,22 @@ export async function pipeline({ file, params }: SpikeContext) {
   const probs = p.vad === 'silero' ? await sileroProbs(audio) : await vadWebProbs(audio);
   const regions = toRegions(probs, FRAME / SR);
   const vadMs = performance.now() - t1;
-  const windows = packWindows(regions, 28, 2);
-  const gaps = packWindows(silenceGaps(regions, audioSec, 1), 28, 0);
+  const windows = joinRegions(regions, 28);
+  const gaps = silenceGaps(regions, audioSec, 1).flatMap((g) => splitRegion(g, 28));
   labEvent('vad', { regions: regions.length, windows: windows.length, gaps: gaps.length, vadMs });
 
-  const r = await transcribe({
-    ...p,
-    audio: new Float32Array(0),
-    segments: [...windows, ...gaps].map((w) => slice(audio, w.start, w.end)),
-  });
+  const pieces = (rs: typeof windows) => rs.map((w) => slice(audio, w.start, w.end));
+  const r = await transcribe({ ...p, audio: new Float32Array(0), segments: pieces(windows) });
   const segs = r.segments!;
+  const sil = await transcribe({ ...p, audio: new Float32Array(0), segments: pieces(gaps) });
 
-  let words: Word[] = [];
-  windows.forEach((w, i) => {
-    const next = toWords((segs[i]!.chunks ?? []) as Chunk[], from + w.start, w.end - w.start);
-    words = words.concat(dedupeSeam(words, next));
-  });
+  const words: Word[] = windows.flatMap((w, i) =>
+    toWords((segs[i]!.chunks ?? []) as Chunk[], from + w.start, w.end - w.start),
+  );
   const text = words.map((w) => w.text).join(' ');
   const gapOut = gaps.map((g, i) => ({
     at: [+(from + g.start).toFixed(1), +(from + g.end).toFixed(1)],
-    text: segs[windows.length + i]!.text.trim(),
+    text: sil.segments![i]!.text.trim(),
   }));
   const silenceSec = gaps.reduce((s, g) => s + g.end - g.start, 0);
   const inventedWords = gapOut.reduce((n, g) => n + g.text.split(/\s+/).filter(Boolean).length, 0);
@@ -91,6 +87,9 @@ export async function pipeline({ file, params }: SpikeContext) {
     wholePathMs: performance.now() - t0,
     text,
     words: words.length,
+    // Letters outside Latin and Devanagari: a short window whose language guess went wrong.
+    otherScriptLetters: (text.match(/[^\P{L}A-Za-z\u0900-\u097F]/gu) ?? []).length,
+    silenceInferMs: sil.inferMs,
     wer: p.refSrtText
       ? wordErrorRate(textBetween(parseSrt(p.refSrtText), from, p.toSec ?? Infinity), text)
       : null,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { packWindows, silenceGaps, toRegions } from './regions';
+import { joinRegions, silenceGaps, splitRegion, toRegions } from './regions';
 
 // 0.1 s frames; 1 = speech.
 const p = (s: string) => [...s].map(Number);
@@ -22,13 +22,27 @@ describe('toRegions', () => {
   });
 });
 
-describe('packWindows', () => {
+describe('joinRegions', () => {
   const r = (start: number, end: number) => ({ start, end });
-  it('packs neighbouring regions into one window up to maxSec', () => {
-    expect(packWindows([r(0, 5), r(6, 12), r(13, 40)], 28, 2)).toEqual([r(0, 12), r(13, 40)]);
+  it('joins neighbouring regions into one window up to maxSec', () => {
+    expect(joinRegions([r(0, 5), r(6, 12), r(13, 40)], 28)).toEqual([r(0, 12), r(13, 40)]);
   });
-  it('splits a region longer than maxSec into overlapping pieces', () => {
-    expect(packWindows([r(10, 70)], 28, 2)).toEqual([r(10, 38), r(36, 64), r(62, 70)]);
+  it('keeps a region longer than maxSec whole (the ASR pipeline chunks it with stride)', () => {
+    expect(joinRegions([r(0, 5), r(10, 70), r(71, 75)], 28)).toEqual([
+      r(0, 5),
+      r(10, 70),
+      r(71, 75),
+    ]);
+  });
+});
+
+describe('splitRegion', () => {
+  it('cuts a long stretch into back-to-back pieces of at most maxSec', () => {
+    expect(splitRegion({ start: 10, end: 70 }, 28)).toEqual([
+      { start: 10, end: 38 },
+      { start: 38, end: 66 },
+      { start: 66, end: 70 },
+    ]);
   });
 });
 

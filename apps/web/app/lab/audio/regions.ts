@@ -34,22 +34,25 @@ export function toRegions(probs: number[], frameSec: number, o = REGION_DEFAULTS
 }
 
 /**
- * Whisper sees ≤ 30 s at once: join neighbouring regions into windows of at most maxSec, and cut a
- * longer region into maxSec pieces that overlap by overlapSec (dedupeSeam removes the repeat).
+ * Joins neighbouring regions into windows of at most maxSec. A region longer than maxSec stays
+ * whole: the ASR pipeline chunks it with stride and merges the seams itself. Cutting it here
+ * (Spike B, 2026-12-14) left duplicated, garbled words at every cut.
  */
-export function packWindows(regions: Region[], maxSec: number, overlapSec: number): Region[] {
+export function joinRegions(regions: Region[], maxSec: number): Region[] {
   const out: Region[] = [];
   for (const r of regions) {
     const last = out.at(-1);
-    if (last && r.end - last.start <= maxSec) {
-      last.end = r.end;
-      continue;
-    }
-    for (let s = r.start; ; s += maxSec - overlapSec) {
-      out.push({ start: s, end: Math.min(r.end, s + maxSec) });
-      if (s + maxSec >= r.end) break;
-    }
+    if (last && r.end - last.start <= maxSec) last.end = r.end;
+    else out.push({ ...r });
   }
+  return out;
+}
+
+/** Back-to-back pieces of at most maxSec (for silence, where no words cross a cut). */
+export function splitRegion(r: Region, maxSec: number): Region[] {
+  const out: Region[] = [];
+  for (let s = r.start; s < r.end; s += maxSec)
+    out.push({ start: s, end: Math.min(r.end, s + maxSec) });
   return out;
 }
 

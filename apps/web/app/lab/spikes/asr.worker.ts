@@ -55,7 +55,7 @@ self.onmessage = async (e: MessageEvent<AsrRequest>) => {
       const segments: Out[] = [];
       for (const [i, audio] of m.segments.entries()) {
         const { text, chunks } = (await asr(audio, opts)) as Out;
-        segments.push({ text, chunks });
+        segments.push(chunks ? { text, chunks } : { text });
         // Wall-clock time lines this up with the nvidia-smi samples (per-chunk GPU memory).
         post({ type: 'segment', i, n: m.segments.length, wallMs: Date.now() });
       }

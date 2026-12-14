@@ -44,6 +44,7 @@ type Params = {
   dtype: string;
   times: number[];
   texts: string[];
+  loadOnly?: boolean;
 };
 
 const rows = (t: Tensor) => {
@@ -57,7 +58,6 @@ const rows = (t: Tensor) => {
 };
 
 export async function clip({ file, params }: SpikeContext) {
-  if (!file) throw new Error('clip needs a clip');
   const p = params as unknown as Params;
   const c = CANDIDATES[p.model];
   const opts = { revision: c.revision, device: p.device, dtype: p.dtype as never };
@@ -82,6 +82,11 @@ export async function clip({ file, params }: SpikeContext) {
   const tokenizer = await AutoTokenizer.from_pretrained(c.id, { revision: c.revision });
   const loadMs = performance.now() - t0;
   labEvent('loaded', { loadMs });
+  if (p.loadOnly) {
+    await Promise.all([vision.dispose(), text.dispose()]);
+    return { model: p.model, loadMs, loadOnly: true };
+  }
+  if (!file) throw new Error('clip needs a clip');
 
   try {
     const t1 = performance.now();

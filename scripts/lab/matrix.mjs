@@ -17,11 +17,15 @@ const tmp = join(out, `matrix-row-${basename(file, '.json')}.json`);
 
 let rows = m.rows.filter((r) => flag !== '--only' || JSON.stringify(r).includes(only));
 if (flag === '--prefetch') {
-  const key = (r) => JSON.stringify([r.modelId, r.revision, r.device, r.dtype]);
+  // Model caches are per profile, so a row's --profile is kept (and is part of the key).
+  const profile = (r) =>
+    r.runArgs?.slice(r.runArgs.indexOf('--profile'), r.runArgs.indexOf('--profile') + 2);
+  const key = (r) =>
+    JSON.stringify([r.modelId ?? r.model, r.revision, r.device, r.dtype, profile(r)]);
   rows = [...new Map(rows.map((r) => [key(r), r])).values()].map((r) => ({
     ...r,
     clip: undefined,
-    runArgs: undefined,
+    runArgs: r.runArgs?.includes('--profile') ? profile(r) : undefined,
     loadOnly: true,
   }));
 }

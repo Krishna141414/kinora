@@ -2,7 +2,8 @@
 // mode 'write': fills a lab-only Dexie DB shaped like DATABASE.md §2 and measures each table.
 // mode 'reopen' (run after a page reload, same profile): opens it, restores Orama, runs one query.
 // mode 'delete': removes the lab DB.
-// Text and vectors are synthetic at real counts (params); thumbnails and keyframes come from the clip.
+// Text and vectors are synthetic at given counts (params), or real when params carry `segments`
+// (timed transcript) and `frames` ({ t, emb } CLIP vectors); thumbnails and keyframes come from the clip.
 // eslint-disable-next-line no-restricted-imports -- lab-only DB; lib/db repositories don't exist until Phase 4
 import Dexie, { type Table } from 'dexie';
 import { create, insertMultiple, search } from '@orama/orama';
@@ -10,6 +11,7 @@ import { persist, restore } from '@orama/plugin-data-persistence';
 import { ALL_FORMATS, BlobSource, CanvasSink, Input } from 'mediabunny';
 import { pickDecodableTracks } from '../audio/stream';
 import { toPhoneticKey } from '../search/phonetic';
+import { buildWindows } from '../search/windows';
 import type { SpikeContext } from './index';
 
 const DB_NAME = 'kinora-lab-storage';
@@ -86,6 +88,9 @@ async function write({ file, params }: SpikeContext) {
   const framesKept = Number(params.framesKept ?? 900);
   const keyframes = Number(params.keyframes ?? 60);
   const times = params.times as number[];
+  const realSegs = params.segments as { start: number; end: number; text: string }[] | undefined;
+  const realFrames = params.frames as { t: number; emb: number[] }[] | undefined;
+  const clipDim = realFrames?.[0]?.emb.length ?? CLIP_DIM;
   const lectureId = 'lab-lecture';
   await Dexie.delete(DB_NAME);
   const db = openDb();
@@ -105,19 +110,20 @@ async function write({ file, params }: SpikeContext) {
   };
 
   // segments: speech every ~5 s plus screen (OCR) segments
-  const nSpeech = minutes * segPerMin;
+  const nSpeech = realSegs?.length ?? minutes * segPerMin;
   const segments: Row[] = [];
   for (let i = 0; i < nSpeech + screenSegs; i++) {
     const speech = i < nSpeech;
-    const text = sentence(speech ? 14 : 30);
-    const start = speech ? i * (60 / segPerMin) : rand() * minutes * 60;
+    const real = speech ? realSegs?.[i] : undefined;
+    const text = real?.text ?? sentence(speech ? 14 : 30);
+    const start = real?.start ?? (speech ? i * (60 / segPerMin) : rand() * minutes * 60);
     segments.push({
       id: `s${i}`,
       lectureId,
       source: speech ? 'speech' : 'screen',
       tag: speech ? 'said' : rand() < 0.5 ? 'code' : 'slide',
       start,
-      end: start + 5,
+      end: real?.end ?? start + 5,
       text,
       textPhonetic: text.split(' ').map(toPhoneticKey).join(' '),
       lang: 'mixed',
@@ -131,11 +137,13 @@ async function write({ file, params }: SpikeContext) {
   );
 
   // windows: 25 s, stride 12.5 s, 384-dim embeddings, Float32 and Int8 variants
-  const nWin = Math.ceil((minutes * 60) / 12.5);
+  // Real windows come from the real segments; their embeddings stay random (size is the same).
+  const realWins = realSegs && buildWindows(realSegs);
+  const nWin = realWins?.length ?? Math.ceil((minutes * 60) / 12.5);
   const windows: Row[] = [];
   const windowsInt8: Row[] = [];
   for (let i = 0; i < nWin; i++) {
-    const text = sentence(70);
+    const text = realWins?.[i]!.text ?? sentence(70);
     const embedding = unitVec(EMBED_DIM);
     const base = {
       id: `w${i}`,
@@ -170,27 +178,28 @@ async function write({ file, params }: SpikeContext) {
   const avg = (b: Blob[]) => b.reduce((s, x) => s + x.size, 0) / b.length;
   const frameRows: Row[] = [];
   let frameRaw = 0;
-  for (let i = 0; i < framesKept; i++) {
+  const nFrames = realFrames?.length ?? framesKept;
+  for (let i = 0; i < nFrames; i++) {
     const key = i < keyframes;
     const thumb = thumbs[i % thumbs.length]!;
     const full = key ? fulls[i % fulls.length] : undefined;
-    const ocrText = rand() < 0.6 ? sentence(40) : '';
+    const ocrText = !realFrames && rand() < 0.6 ? sentence(40) : ''; // real: OCR auto-skipped (camera)
     frameRows.push({
       id: `f${i}`,
       lectureId,
-      t: (i * minutes * 60) / framesKept,
+      t: realFrames?.[i]!.t ?? (i * minutes * 60) / framesKept,
       kind: key ? 'slide' : 'picture',
       hash: '0123456789abcdef',
       sharpness: rand(),
       ocrText,
       ocrLines: ocrText ? [{ text: ocrText, x: 0, y: 0, w: 100, h: 20, conf: 90 }] : [],
-      clipEmbedding: unitVec(CLIP_DIM),
+      clipEmbedding: realFrames ? Float32Array.from(realFrames[i]!.emb) : unitVec(clipDim),
       thumb,
       ...(full && { full }),
       slideGroupId: key ? `g${i}` : undefined,
       isSlideKeyframe: key ? 1 : 0,
     });
-    frameRaw += thumb.size + (full?.size ?? 0) + CLIP_DIM * 4 + ocrText.length * 2;
+    frameRaw += thumb.size + (full?.size ?? 0) + clipDim * 4 + ocrText.length * 2;
   }
   await put('frames (thumb + clip + ocr + keyframe jpeg)', 'frames', frameRows, frameRaw);
 
@@ -258,7 +267,7 @@ async function write({ file, params }: SpikeContext) {
   return {
     mode: 'write',
     minutes,
-    counts: { segments: segments.length, windows: nWin, frames: framesKept, keyframes },
+    counts: { segments: segments.length, windows: nWin, frames: nFrames, keyframes, clipDim },
     images: {
       grabMs,
       avgThumb320KB: avg(thumbs) / 1024,

@@ -192,7 +192,23 @@ Picked: grayscale + invert-if-dark at native size, no upscale. Remaining errors:
 |---|---|---|
 | IndexedDB per lecture hour | 14.5 MB | 12.0 MB |
 
-Budget (DATABASE §7) is 15–30 MB per hour: ✅. Biggest part is frames (8.9 MB: 320 px WebP thumbs 4.5 KB avg, 1280 JPEG keyframes 51 KB). Reopen → first search result: **46 ms** (open 29 ms + Orama restore 15 ms). Orama `binary` persistence crashes on a lecture-sized index ("Too deep objects in depth 101"), so **use `json`** (11.2 MB, persist 26 ms, restore 12 ms). Re-run with Task 5's real counts.
+Budget (DATABASE §7) is 15–30 MB per hour: ✅. Biggest part is frames (8.9 MB: 320 px WebP thumbs 4.5 KB avg, 1280 JPEG keyframes 51 KB). Reopen → first search result: **46 ms** (open 29 ms + Orama restore 15 ms). Orama `binary` persistence crashes on a lecture-sized index ("Too deep objects in depth 101"), so **use `json`** (11.2 MB, persist 26 ms, restore 12 ms).
+
+### Re-run with long-algo's real data (2026-12-14)
+Real 143 clean Apex segments (53:21), 256 windows built from them (25 s, 50 %; window vectors still random 384-dim, same size), 214 frames at 15 s with their **real SigLIP-B16 vectors (768-dim)**, no OCR (auto-skipped on camera video), no slide keyframes (camera lecture). NVIDIA adapter, no sample gaps.
+
+| Part | Rows | IndexedDB |
+|---|---|---|
+| segments | 143 | 0.18 MB |
+| windows (text + f32 vectors) | 256 | 0.78 MB |
+| int8 vectors only | 256 | 0.20 MB |
+| frames (320 px WebP thumb 4.9 KB avg + SigLIP vector) | 214 | 1.87 MB |
+| Orama snapshot (`json`, 10.7 MB as a string) | 1 | 3.15 MB |
+| **Total** | | **6.2 MB → 6.96 MB per lecture hour** |
+
+- **About half the synthetic estimate** (14.5 MB/h): real speech gives fewer, shorter segments (143 vs ~640), a camera lecture has no OCR text and no 1280 px keyframes, and frames are 214 instead of 900. A screen-recorded lecture with OCR and slide keyframes will land nearer the synthetic 12 MB/h. Both are within the DATABASE §7 budget (≤ 30 MB/h).
+- The Orama snapshot is now the biggest part (half the total). It compresses well in IndexedDB (10.7 MB string → 3.15 MB on disk).
+- **Reopen → first search result: 45 ms** (open 27 ms + Orama restore 17 ms); `binary` still crashes ("Too deep objects"), so `json` stays.
 
 ## Spike B — codecs (open row closed 2026-12-14)
 `VideoDecoder/AudioDecoder.isConfigSupported` + Mediabunny `canDecode`. No GPU numbers from Edge or Firefox.

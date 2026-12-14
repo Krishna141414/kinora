@@ -216,11 +216,12 @@ Every model is a registry entry: `{ id, task, hfId, revision (pinned commit), dt
 |---|---|---|
 | Speech → text | `onnx-community/whisper-base` | `onnx-community/whisper-small` or `onnx-community/whisper-large-v3-turbo` (pick by speed/quality on Krishna's laptop) |
 | Voice detection | Silero VAD (`onnx-community/silero-vad` via Transformers.js, or vad-web's bundled model) | same |
-| Text embeddings (multilingual) | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` **or** `Xenova/multilingual-e5-small` | **same model** (index compatibility) |
+| Text embeddings (multilingual) | `Xenova/multilingual-e5-small` (Spike D, 2026-12-14): WASM q8 118 MB | same model, WebGPU fp16 235 MB (index compatibility) |
 | Pictures (CLIP) | a small CLIP / MobileCLIP ONNX port | `Xenova/clip-vit-base-patch32` (or better if found) |
 | OCR | Tesseract.js `eng` (+`hin` if useful) | same |
 
 - **One embedding model for all tiers**, stored per lecture (`models.embed`). Changing it later = migration that re-embeds.
+- **e5 prefixes:** every window is embedded as `passage: <text>` and every query as `query: <text>`. The prefixes live in the model's registry entry and are applied by the one embed function in `packages/ml` (indexing, search and the Node eval runner all call it), never by callers.
 - Pin `revision` for every model so a changed upstream repo can't silently change behaviour.
 
 ### 6.2 Device tiers (`packages/ml/device`)
@@ -258,7 +259,7 @@ Every model is a registry entry: `{ id, task, hfId, revision (pinned commit), dt
 5. **Embeddings:** text query embedding (multilingual) + CLIP text embedding (for pictures).
 
 ### 7.2 Scoring
-- **Window score** = hybrid(BM25 over `text` + `textPhonetic`, typo tolerance 1) ⊕ cosine(query, window embedding), weights in `search/weights.ts`.
+- **Window ranking** = reciprocal-rank fusion (RRF, k = 60) of two lists: BM25 over `text` + `textPhonetic` (typo tolerance 1; query text + its phonetic key) and cosine(query, window embedding). Weights and k in `search/weights.ts`. Not Orama's `mode: 'hybrid'`: it min-max rescales each list per query, which dropped e5 Hit@3 from 0.94 to 0.65 in Spike D (`docs/spike-results.md`).
 - **Screen boost:** screen segments matching code/slide text add to their windows (× `codeBoost` when set).
 - **Picture score** per frame (z-scored CLIP); frames above the threshold add picture hits at their time.
 - Keyword + phonetic results return **immediately**; meaning results merge in when the embedding model is warm (no blocking spinner).
@@ -286,7 +287,7 @@ Initial rules (tuned with evals, final values logged in `docs/DECISIONS.md`):
 - **Best explanation first** (default): `w1·peak + w2·log(1+duration) + w3·coverage + w4·teach + w5·screenBacking + depthBonus` (EXPLAINED > EXAMPLE > SHOWN > MENTIONED).
 - **Time order**: by start.
 - Returns up to **20 moments**: `{id, start, end, jumpAt, depth, tags[], score, preview{text, highlights[]}, frameId?}`.
-- Optional reranker (multilingual cross-encoder) only if Spike D finds a small ONNX one that helps the evals; otherwise not used.
+- No reranker in V1 (Spike D: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` gained 1 of 17 queries but took 1.4–1.9 s per search on WASM).
 
 ### 7.6 Latency budget
 Index loaded → results in p50 < 150 ms, p95 < 300 ms (keyword stage < 50 ms). Search runs in `index.worker`; the UI debounces typing by ~120 ms.

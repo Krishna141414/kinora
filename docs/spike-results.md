@@ -273,3 +273,9 @@ Claude's labels from the transcript: GROUP BY "aggregate function" (EXPLAINED 0:
 - **long-algo, MiniLM:** the 4 EXPLAINED spans rank above the MENTIONED one ✅, but spans balloon to 5–9 min and the top span (15:50–24:22) is the straightforward algorithm, not divide and conquer.
 - **long-algo, e5:** the core 1D explanation (27:42–30:37) is labelled MENTIONED (coverage 0.38 < 0.5) and ranks 4th; the top moment (21:15–22:17) is off-topic.
 - `teachPerMin` doesn't separate: the highest value (6.5) is on a MENTIONED Q&A span, because `?`, "how" and "why" count as teaching cues in a Q&A-heavy lecture.
+
+### Picked (approved by Krishna 2026-12-14)
+- **e5-small on every device**, `query: ` / `passage: ` prefixes applied in one place.
+- **RRF (k = 60)** of keyword + phonetic BM25 and e5 vector rankings, not Orama's hybrid mode.
+- **No reranker in V1.**
+- **Depth labels:** improved method in Phase 2, re-checked on the Phase 3 labelled set; if it still doesn't separate, the measurable fallback (SHOWN = screen/picture only; MENTIONED = brief, low query-word coverage; EXPLAINED = long, high coverage, sustained score). Query-word coverage also drives "only mentioned". Phase 2 also tests GPU fp16 vectors against CPU q8 queries. Details: `docs/plans/v1-plan.md` Phase 2, DECISIONS 2026-12-14.

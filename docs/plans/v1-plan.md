@@ -54,6 +54,17 @@ Failure modes no single phase's "Done when" list fully covers, most likely to hu
 - Orama hybrid scoring doesn't combine well with the phonetic channel → keep weights in one config file; keyword-first then meaning merge as specified.
 - Medical/physio vocab quality → Krishna asks a physio student to check it; until then mark it "draft".
 
+**Added from Spike D (Krishna, 2026-12-14):**
+- **Ranking:** RRF (k = 60) of keyword + phonetic BM25 and e5 vector rankings, not Orama's hybrid mode. Every e5 call goes through one embed function that adds `query: ` / `passage: `; a unit test fails if a window or query is embedded without its prefix.
+- **Query-word coverage:** share of the query's content words (and their phonetic keys) found in a span. Used for "only mentioned" / "nothing matches" (Spike D's negative query "binary search tree deletion" matched real BST mentions in every method; "deletion" was never said) and for the MENTIONED label below.
+- **Depth labels, improved method:** cut spans at topic changes; decide depth from how far a window's score stands out within its own lecture (not from min-max rescaled scores); drop `?`, "how" and "why" as teach cues. Re-check on the Phase 3 labelled set.
+- **Depth labels, fallback** if the improved method still doesn't separate EXPLAINED from MENTIONED on the Phase 3 labelled set: switch to simpler, measurable labels.
+  - **SHOWN:** the match comes only from on-screen text (OCR) or a picture (CLIP).
+  - **MENTIONED:** a brief hit, few query words found (low query-word coverage), short span.
+  - **EXPLAINED:** a long span with high query-word coverage and a sustained score across consecutive windows.
+  - Thresholds are set on the Phase 3 labelled set and logged in DECISIONS. Krishna decides which method ships, from the numbers.
+- **Lecture Pack compatibility test:** windows embedded on the GPU (e5 fp16) searched with CPU query vectors (e5 q8), and the reverse, vs same-dtype runs. Hit@3 / MRR must stay within the eval gate's 3 points; if not, embed with one dtype everywhere.
+
 ## Phase 3 — `packages/ml` + early eval gate
 **Depends on:** Phases 1–2.
 **Goal:** registry, device tiers, self-hosted runtimes, download manager, the five workers, orchestrator with checkpoints/resume/device-lost fallback, `FakeMlProvider`, `/lab` end-to-end run. **Plus the early eval gate:** export test clips, ~15 labelled questions (`evals/questions-early.jsonl`), TypeScript runner, early `evals/baseline.json`, real `eval` / `eval:check`.

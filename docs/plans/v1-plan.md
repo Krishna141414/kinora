@@ -57,6 +57,7 @@ Failure modes no single phase's "Done when" list fully covers, most likely to hu
 ## Phase 3 — `packages/ml` + early eval gate
 **Depends on:** Phases 1–2.
 **Goal:** registry, device tiers, self-hosted runtimes, download manager, the five workers, orchestrator with checkpoints/resume/device-lost fallback, `FakeMlProvider`, `/lab` end-to-end run. **Plus the early eval gate:** export test clips, ~15 labelled questions (`evals/questions-early.jsonl`), TypeScript runner, early `evals/baseline.json`, real `eval` / `eval:check`.
+**First step (Krishna, 2026-12-14):** convert `Oriserve/Whisper-Hindi2Hinglish-Swift` (Apache-2.0, whisper-base fine-tune) to ONNX ourselves (Optimum export, fp32 + q8, same layout as onnx-community Whisper repos), check its output matches the community port `Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @ 5f3742e on the Phase 1 clips (same text, WER within 0.01 on long-algo 0–600 s), publish it under our own HF account, and pin that revision in the registry. The third-party port is never shipped.
 **Gate:** 10-min video end to end with live events; search mid-processing; cancel leaks nothing, resume works; no task > 200 ms; WASM path works; ML coverage ≥ 80%; `eval:check` passes against the early baseline.
 **Risks → fallbacks:**
 - Node can't run the same embedding model as the browser for evals → use Transformers.js in Node with the same registry entry; if a model only runs in the browser, export embeddings from `/lab` with the lecture data.

@@ -21,8 +21,8 @@
 | **siglip-b16 WebGPU fp16** | **0.689** | 0.267 | **0.622** | 53.5 | 11.1 | 2.1 s | 723–1057 MiB | 407 MB | Apache-2.0 |
 | mobileclip2-s2 WebGPU fp32 | — | — | — | — | — | — | — | ~400 MB | apple-amlr |
 
-- **Proposed pick (Krishna to confirm in Task 10):** SigLIP-B16 fp16 on WebGPU. It is best on raw cosine (+5 hits out of 45 vs clip-b32) and on the bank margin, costs +11 ms/frame (≈ 3 s more per lecture hour at 240 frames) and +104 MB download.
-- **WASM fallback:** clip-b32 q8 (153 MB, 141 ms/frame ≈ 34 s per lecture hour at 240 frames). SigLIP on WASM wasn't in the matrix.
+- **Picked (approved by Krishna 2026-12-14):** SigLIP-B16 fp16 on WebGPU. It is best on raw cosine (+5 hits out of 45 vs clip-b32) and on the bank margin, costs +11 ms/frame (≈ 3 s more per lecture hour at 240 frames) and +104 MB download.
+- **WASM:** SigLIP-B16 q8 too (see the CPU check below).
 - **Scoring:** the per-lecture z-score is worst for every model, so don't use it. Raw cosine and the bank margin are close, and the bank margin also gives a "nothing matches" cut-off, so use it.
 - **Caveat:** 9 queries over 95 frames is a small sample (the gap is 5 hits). The Phase 17 eval set re-checks this with more picture queries. Both models are English-only on the text side, so Hinglish picture queries need the query translated or matched against the English description bank (Spike D follow-up).
 
@@ -34,9 +34,9 @@ Krishna's rule: SigLIP on WASM under ~300 ms/frame → SigLIP everywhere; otherw
 | siglip-b16 WASM q8 | **522** | 150 | 0.475 | 0.64 | 0.20 | 210 MB |
 | clip-b32 WASM q8 | **160** | 11.5 | 0.400 | 0.64 | 0.20 | 153 MB |
 
-- **Outcome: SigLIP on WASM is too slow (522 ms/frame), so clip-b32 q8 stays the CPU fallback.** Every frame vector stores its CLIP model id. When a Lecture Pack's frame vectors come from a different model than this device runs, picture search either re-embeds the frames (if the video is linked) or shows "Picture search needs re-processing on this device" (if not). Text search is unaffected (one embedding model on all tiers).
+- **Outcome (Krishna, 2026-12-14): SigLIP-B16 everywhere** (WebGPU fp16, WASM q8). SigLIP on WASM misses the ~300 ms/frame bar (522 ms), but Krishna changed the rule: ~1.5 extra min per lecture hour is small next to CPU transcription, CPU accuracy is equal, and one model keeps every Pack compatible. Frame vectors still store their model id (future-proofing); no re-embed / mismatch flow in V1. clip-b32 is not used.
 - On the CPU the accuracy gap mostly disappears: equal on screen recordings (0.64), and SigLIP's overall lead (0.475 vs 0.400) comes from the mixed queries. Camera footage scores low for both (0.20). With only 3 queries over 10 frames, that number says little beyond "pictures in a filmed lecture are hard".
-- For scale: at 240 frames per lecture hour, SigLIP on WASM is ~125 s per hour vs ~38 s for clip-b32, while CPU transcription (Swift WASM) is 10–30 min per hour. If Krishna prefers one CLIP model everywhere (no model-id check, Packs always compatible), SigLIP on WASM would cost ~1.5 extra minutes per lecture hour on CPU-only laptops. Under the agreed rule it fails the bar, so the fallback stands unless he changes the rule.
+- For scale: at 240 frames per lecture hour, SigLIP on WASM is ~125 s per hour vs ~38 s for clip-b32, while CPU transcription (Swift WASM) is 10–30 min per hour.
 
 ## Spike A — transcription
 
@@ -78,12 +78,12 @@ Whole path for a 10-minute slice (decode + load + transcribe): Swift GPU 69 s, b
 
 **Rule: never force `hi`. Use auto language detection.** Forcing `hi` broke 3 of 5 models.
 
-### Proposed (Krishna to confirm in Task 10)
+### Picked (approved by Krishna 2026-12-14)
 - **Accurate tier: Apex** (WebGPU q4f16, 577 MB). Best Hinglish by far, English WER 0.127, ~4.5× faster than real time.
 - **Fast tier + CPU fallback: Swift** (WebGPU fp32 281 MB, ~10–17× faster than real time; WASM q8 102 MB, RTF 0.16–0.49). Same family as Apex (Roman Hinglish out), so search behaves the same on both tiers. On WASM it beats whisper-base on English too (WER 0.147 vs 0.165), and base can't do Hinglish.
 - **Dropped:** whisper-small (no better than base on English WER, translates Hinglish, too slow on WASM); zero-stt (slow even on GPU, 940 MB); whisper-base (translates Hinglish).
-- **Open question for Krishna:** turbo has the best English WER (0.079 vs Apex 0.127) but translates Hinglish. Offer it only as an "English-only lecture" option, or skip it? Recommendation: skip in V1. One less model, and a wrong pick silently loses the Hinglish words.
-- **Supply-chain note:** the Swift ONNX port is from a small third-party account. The revision is pinned. Before Phase 3, consider re-exporting `Oriserve/Whisper-Hindi2Hinglish-Swift` to ONNX ourselves (or verifying the port's weights).
+- **No turbo / "English-only" mode in V1** (Krishna): turbo has the best English WER (0.079) but translates Hinglish; language stays on auto always.
+- **Supply chain:** the Swift ONNX port is from a small third-party account. Phase 3 starts by exporting `Oriserve/Whisper-Hindi2Hinglish-Swift` to ONNX ourselves and checking it matches the port (`docs/plans/v1-plan.md` Phase 3); the third-party port is never shipped.
 - `transformers.js` 4.3.2 ignores Whisper `prompt_ids`, so subject-word prompting isn't available (Spike E uses post-correction instead).
 - Metric bug fixed during the spike: the Devanagari share left vowel signs (Unicode marks) out of the denominator, so it read 1.46. Shares above were recomputed from the stored text.
 

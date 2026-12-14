@@ -26,6 +26,18 @@
 - **Scoring:** the per-lecture z-score is worst for every model, so don't use it. Raw cosine and the bank margin are close, and the bank margin also gives a "nothing matches" cut-off, so use it.
 - **Caveat:** 9 queries over 95 frames is a small sample (the gap is 5 hits). The Phase 17 eval set re-checks this with more picture queries. Both models are English-only on the text side, so Hinglish picture queries need the query translated or matched against the English description bank (Spike D follow-up).
 
+### CPU fallback check: SigLIP-B16 vs clip-b32, both WASM q8 (2026-12-14)
+Krishna's rule: SigLIP on WASM under ~300 ms/frame → SigLIP everywhere; otherwise clip-b32 q8 stays the CPU fallback. Same session, 4 screen clips + long-algo 0–600 s (camera footage, 10 labelled frames).
+
+| Config | ms/frame | ms/query | P@5 raw, all (52 frames, 8 queries) | screen only (42 / 5) | camera only (10 / 3) | Download |
+|---|---|---|---|---|---|---|
+| siglip-b16 WASM q8 | **522** | 150 | 0.475 | 0.64 | 0.20 | 210 MB |
+| clip-b32 WASM q8 | **160** | 11.5 | 0.400 | 0.64 | 0.20 | 153 MB |
+
+- **Outcome: SigLIP on WASM is too slow (522 ms/frame), so clip-b32 q8 stays the CPU fallback.** Every frame vector stores its CLIP model id. When a Lecture Pack's frame vectors come from a different model than this device runs, picture search either re-embeds the frames (if the video is linked) or shows "Picture search needs re-processing on this device" (if not). Text search is unaffected (one embedding model on all tiers).
+- On the CPU the accuracy gap mostly disappears: equal on screen recordings (0.64), and SigLIP's overall lead (0.475 vs 0.400) comes from the mixed queries. Camera footage scores low for both (0.20). With only 3 queries over 10 frames, that number says little beyond "pictures in a filmed lecture are hard".
+- For scale: at 240 frames per lecture hour, SigLIP on WASM is ~125 s per hour vs ~38 s for clip-b32, while CPU transcription (Swift WASM) is 10–30 min per hour. If Krishna prefers one CLIP model everywhere (no model-id check, Packs always compatible), SigLIP on WASM would cost ~1.5 extra minutes per lecture hour on CPU-only laptops. Under the agreed rule it fails the bar, so the fallback stands unless he changes the rule.
+
 ## Spike A — transcription
 
 Warm cache, one fresh Chrome per row. RTF = transcribe time ÷ audio length (lower is faster; 1.0 = real time). WER only on long-algo 0–600 s against `long-algo.srt` (the short clips have no reference transcript). Rule (Krishna, 2026-12-14): a WASM row slower than the CPU-fallback bar (~1.5× faster than real time, RTF ≤ ~0.67) is marked **too slow** and its 10-minute row skipped.

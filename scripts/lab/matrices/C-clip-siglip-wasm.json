@@ -1,0 +1,67 @@
+{
+  "spike": "clip",
+  "defaults": {
+    "texts": [
+      "a code editor with source code",
+      "a presentation slide with a title",
+      "a tree diagram",
+      "a person writing on a chalkboard",
+      "a chalkboard with handwritten math",
+      "students sitting in a lecture hall",
+      "an array of boxes drawn on a board",
+      "a mostly empty white web page",
+      "a title card with a university logo",
+      "a slide with a code snippet",
+      "a photo of a dog",
+      "a beach at sunset",
+      "a plate of food",
+      "a city street with cars",
+      "a forest",
+      "a cat sleeping",
+      "a football match",
+      "a mountain landscape",
+      "a bowl of fruit",
+      "an airplane in the sky",
+      "a group of people at a party",
+      "a bicycle"
+    ],
+    "queries": 10
+  },
+  "rows": [
+    {
+      "clip": "GROUP BY.mp4",
+      "model": "siglip-b16",
+      "device": "wasm",
+      "dtype": "q8",
+      "times": [0, 58, 78, 110, 130],
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "model": "siglip-b16",
+      "device": "wasm",
+      "dtype": "q8",
+      "times": [0, 66, 90],
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "clip": "CODECLIP.mp4",
+      "model": "siglip-b16",
+      "device": "wasm",
+      "dtype": "q8",
+      "times": [
+        0, 16, 18, 32, 52, 56, 58, 62, 76, 86, 94, 96, 108, 128, 148, 160, 176, 190, 192, 198, 200,
+        212, 214, 234, 242, 244, 248, 268, 288
+      ],
+      "runArgs": ["--profile", "kinora-lab-b"]
+    },
+    {
+      "clip": "Recursion Recording.mp4",
+      "model": "siglip-b16",
+      "device": "wasm",
+      "dtype": "q8",
+      "times": [0, 14, 38, 62, 82],
+      "runArgs": ["--profile", "kinora-lab-b"]
+    }
+  ]
+}

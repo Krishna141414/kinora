@@ -26,6 +26,22 @@
 - **Scoring:** the per-lecture z-score is worst for every model, so don't use it. Raw cosine and the bank margin are close, and the bank margin also gives a "nothing matches" cut-off, so use it.
 - **Caveat:** 9 queries over 95 frames is a small sample (the gap is 5 hits). The Phase 17 eval set re-checks this with more picture queries. Both models are English-only on the text side, so Hinglish picture queries need the query translated or matched against the English description bank (Spike D follow-up).
 
+## Spike A — transcription (in progress)
+
+Rule (Krishna, 2026-12-14): a WASM (CPU) row slower than the CPU-fallback bar gets its short-clip numbers recorded, is marked **too slow for CPU fallback**, and its 10-minute long-algo row is skipped. WebGPU rows all run as planned.
+
+### GROUP BY.mp4 (English, 2:53), warm cache
+| Config | Device | Load | Transcribe | RTF | Whole path (decode + load + transcribe) | Download |
+|---|---|---|---|---|---|---|
+| whisper-base fp32 enc / q4 dec | WebGPU | 5.7 s | 13.1 s | 0.075 | 19.4 s | 199 MB |
+| whisper-base fp16 enc / q4 dec | WebGPU | 3.9 s | 11.7 s | 0.067 | 16.2 s | 160 MB |
+| whisper-base q8 | WASM | 3.7 s | 45.5 s | 0.263 | 49.8 s | 76 MB |
+| whisper-small fp16 enc / q4 dec | WebGPU | 5.7 s | 29.2 s | 0.168 | 35.6 s | 393 MB |
+| whisper-small q8 | WASM | 8.1 s | 432.7 s | **2.50** | 441.5 s | 240 MB |
+
+- **whisper-small on WASM: too slow for CPU fallback.** 7.2 min for 2:53 of audio (2.5× slower than real time), so a 1-hour lecture would take ~2.5 hours. Its long-algo 0–600 s row (row 28) was skipped. There's no WER for it: the short clips have no reference transcript, and WER is measured only on long-algo against `long-algo.srt`.
+- whisper-base on WASM runs ~4× faster than real time (RTF 0.26), so it stays the CPU-fallback candidate and keeps its long-algo row.
+
 ## Spike B — decode, VAD, fallbacks
 
 ### Decode

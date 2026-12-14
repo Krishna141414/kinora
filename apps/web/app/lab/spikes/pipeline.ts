@@ -17,6 +17,8 @@ type Params = Omit<AsrRequest, 'audio' | 'segments'> & {
   fromSec?: number;
   toSec?: number;
   refSrtText?: string;
+  /** false skips the silence test (the long run only needs the transcript). */
+  silenceTest?: boolean;
 };
 type Chunk = { timestamp: [number, number | null]; text: string };
 
@@ -61,17 +63,29 @@ export async function pipeline({ file, params }: SpikeContext) {
   const pieces = (rs: typeof windows) => rs.map((w) => slice(audio, w.start, w.end));
   const r = await transcribe({ ...p, audio: new Float32Array(0), segments: pieces(windows) });
   const segs = r.segments!;
-  const sil = await transcribe({ ...p, audio: new Float32Array(0), segments: pieces(gaps) });
+  const sil =
+    p.silenceTest === false
+      ? { inferMs: 0, segments: [] }
+      : await transcribe({ ...p, audio: new Float32Array(0), segments: pieces(gaps) });
+  const testedGaps = p.silenceTest === false ? [] : gaps;
 
   const words: Word[] = windows.flatMap((w, i) =>
     toWords((segs[i]!.chunks ?? []) as Chunk[], from + w.start, w.end - w.start),
   );
   const text = words.map((w) => w.text).join(' ');
-  const gapOut = gaps.map((g, i) => ({
+  // Timed segments for Tasks 6 and 9 (spans, moments, storage counts).
+  const segments = windows.flatMap((w, i) =>
+    ((segs[i]!.chunks ?? []) as Chunk[]).map(({ timestamp: [s, e], text: t }) => ({
+      start: +(from + w.start + s).toFixed(2),
+      end: +(from + w.start + (e ?? w.end - w.start)).toFixed(2),
+      text: t.trim(),
+    })),
+  );
+  const gapOut = testedGaps.map((g, i) => ({
     at: [+(from + g.start).toFixed(1), +(from + g.end).toFixed(1)],
     text: sil.segments![i]!.text.trim(),
   }));
-  const silenceSec = gaps.reduce((s, g) => s + g.end - g.start, 0);
+  const silenceSec = testedGaps.reduce((s, g) => s + g.end - g.start, 0);
   const inventedWords = gapOut.reduce((n, g) => n + g.text.split(/\s+/).filter(Boolean).length, 0);
 
   return {
@@ -86,6 +100,7 @@ export async function pipeline({ file, params }: SpikeContext) {
     rtf: r.inferMs / 1000 / audioSec,
     wholePathMs: performance.now() - t0,
     text,
+    segments,
     words: words.length,
     // Letters outside Latin and Devanagari: a short window whose language guess went wrong.
     otherScriptLetters: (text.match(/[^\P{L}A-Za-z\u0900-\u097F]/gu) ?? []).length,
@@ -94,7 +109,7 @@ export async function pipeline({ file, params }: SpikeContext) {
       ? wordErrorRate(textBetween(parseSrt(p.refSrtText), from, p.toSec ?? Infinity), text)
       : null,
     silence: {
-      gaps: gaps.length,
+      gaps: testedGaps.length,
       seconds: silenceSec,
       inventedWords,
       gapsWithText: gapOut.filter((g) => g.text).length,

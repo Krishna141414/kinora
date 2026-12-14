@@ -41,7 +41,7 @@ Raw results live in `evals/private/spikes/` (gitignored). The working ledger, wi
 | Model prefetch (`prefetch-all.mjs`, run by Krishna) | ✅ 2026-12-14: all ASR (10/10), CLIP (3/3) and embedding (4/4) configs cached. MobileCLIP2 had failed all 3 passes because of a doubled `onnx/onnx/` path in our spike code; fixed and re-fetched by Claude (249 s) |
 | Timed CLIP comparison (20 rows) | ✅ 2026-12-14, 15/15 rows OK for clip-b32 + SigLIP, 5/5 MobileCLIP2 rows failed (dropped). Results in `docs/spike-results.md` |
 | Spike A matrix `node scripts/lab/matrix.mjs scripts/lab/matrices/A.json` (31 rows, long-algo 0–600 s only) | ⏳ started 2026-12-14. Log: `evals/private/spikes/A.log` |
-| SigLIP-B16 WASM q8 check `scripts/lab/matrices/C-clip-siglip-wasm.json` (4 short clips) | ⏸ queued after Spike A (`--prefetch` first, ~210 MB). < ~300 ms/frame → SigLIP everywhere; else clip-b32 q8 fallback + model id stored per frame vector (DECISIONS 2026-12-14) |
+| SigLIP-B16 vs clip-b32, both WASM q8, `scripts/lab/matrices/C-clip-siglip-wasm.json` (4 short clips + long-algo 0–600 s, 10 labelled frames) | ⏸ queued after Spike A (`--prefetch` first, ~210 MB). < ~300 ms/frame → SigLIP everywhere; else clip-b32 q8 fallback + model id stored per frame vector (DECISIONS 2026-12-14) |
 | Playwright Firefox 162 install | ✅ finished 2026-12-13 |
 | MIT 9.04 lecture 1 `.mp4` + `.srt` (archive.org, curl) | ✅ finished 2026-12-13 (274 MB) |
 

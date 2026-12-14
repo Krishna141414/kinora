@@ -15,6 +15,7 @@ type Params = Omit<AsrRequest, 'audio'> & {
 type AsrResult = {
   text: string;
   chunks?: unknown[];
+  segments?: { text: string; chunks?: unknown[] }[];
   loadMs: number;
   inferMs: number;
   downloadBytes: Record<string, number>;
@@ -31,7 +32,7 @@ export function transcribe(req: AsrRequest): Promise<AsrResult> {
       else labEvent(type, data);
     };
     worker.onerror = (e) => reject(new Error(e.message));
-    worker.postMessage(req, [req.audio.buffer]);
+    worker.postMessage(req, [req.audio.buffer, ...(req.segments ?? []).map((s) => s.buffer)]);
   }).finally(() => worker.terminate());
 }
 

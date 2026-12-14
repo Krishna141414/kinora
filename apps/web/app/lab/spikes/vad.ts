@@ -10,12 +10,12 @@ const SILERO = {
   id: 'onnx-community/silero-vad',
   revision: 'e71cae966052b992a7eca6b17738916ce0eca4ec',
 };
-const FRAME = 512; // Silero v5 at 16 kHz: 32 ms frames
+export const FRAME = 512; // Silero v5 at 16 kHz: 32 ms frames
 
 type Params = { vad: 'silero' | 'vadweb'; fromSec?: number; toSec?: number };
 
 // Each candidate reports its load time separately (first run includes ORT wasm + model download).
-async function sileroProbs(audio: Float32Array): Promise<number[]> {
+export async function sileroProbs(audio: Float32Array): Promise<number[]> {
   const t0 = performance.now();
   const model = await AutoModel.from_pretrained(SILERO.id, {
     revision: SILERO.revision,
@@ -40,7 +40,7 @@ async function sileroProbs(audio: Float32Array): Promise<number[]> {
   }
 }
 
-async function vadWebProbs(audio: Float32Array): Promise<number[]> {
+export async function vadWebProbs(audio: Float32Array): Promise<number[]> {
   const t0 = performance.now();
   const { NonRealTimeVAD } = await import('@ricky0123/vad-web');
   // Lab only: assets from jsDelivr. vad-web brings its own nested onnxruntime-web (1.31.1) and

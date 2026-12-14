@@ -7,6 +7,7 @@ export const spikes: Record<string, () => Promise<Spike>> = {
   'gpu-burn': async () => (await import('./gpu')).gpuBurn,
   asr: async () => (await import('./asr')).asr,
   vad: async () => (await import('./vad')).vad,
+  pipeline: async () => (await import('./pipeline')).pipeline,
   tracks: async () => (await import('./tracks')).tracks,
   codecs: async () => (await import('./codecs')).codecs,
   frames: async () => (await import('./frames')).frames,

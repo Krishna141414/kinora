@@ -32,3 +32,32 @@ export function toRegions(probs: number[], frameSec: number, o = REGION_DEFAULTS
       end: Math.min(total, r.end + o.padSec),
     }));
 }
+
+/**
+ * Whisper sees ≤ 30 s at once: join neighbouring regions into windows of at most maxSec, and cut a
+ * longer region into maxSec pieces that overlap by overlapSec (dedupeSeam removes the repeat).
+ */
+export function packWindows(regions: Region[], maxSec: number, overlapSec: number): Region[] {
+  const out: Region[] = [];
+  for (const r of regions) {
+    const last = out.at(-1);
+    if (last && r.end - last.start <= maxSec) {
+      last.end = r.end;
+      continue;
+    }
+    for (let s = r.start; ; s += maxSec - overlapSec) {
+      out.push({ start: s, end: Math.min(r.end, s + maxSec) });
+      if (s + maxSec >= r.end) break;
+    }
+  }
+  return out;
+}
+
+/** The non-speech stretches of [0, totalSec] at least minSec long. */
+export function silenceGaps(regions: Region[], totalSec: number, minSec: number): Region[] {
+  const edges = [0, ...regions.flatMap((r) => [r.start, r.end]), totalSec];
+  const gaps: Region[] = [];
+  for (let i = 0; i < edges.length; i += 2)
+    if (edges[i + 1]! - edges[i]! >= minSec) gaps.push({ start: edges[i]!, end: edges[i + 1]! });
+  return gaps;
+}

@@ -13,6 +13,8 @@ export type AsrRequest = {
   /** Download and load only (cache warm-up), no transcription. */
   loadOnly?: boolean;
   audio: Float32Array;
+  /** Pipeline mode: transcribe each piece with the one loaded model (VAD windows, silence gaps). */
+  segments?: Float32Array[];
 };
 
 type Progress = { status: string; file?: string; loaded?: number; total?: number };
@@ -40,17 +42,32 @@ self.onmessage = async (e: MessageEvent<AsrRequest>) => {
       post({ type: 'result', text: '', loadMs, inferMs: 0, downloadBytes: files });
       return;
     }
-    const t1 = performance.now();
-    const out = await asr(m.audio, {
+    const opts = {
       chunk_length_s: 30,
       stride_length_s: 5,
       return_timestamps: m.timestamps,
       task: 'transcribe',
       ...(m.language && { language: m.language }),
-    });
+    };
+    type Out = { text: string; chunks?: unknown[] };
+    const t1 = performance.now();
+    if (m.segments) {
+      const segments: Out[] = [];
+      for (const [i, audio] of m.segments.entries()) {
+        const { text, chunks } = (await asr(audio, opts)) as Out;
+        segments.push({ text, chunks });
+        // Wall-clock time lines this up with the nvidia-smi samples (per-chunk GPU memory).
+        post({ type: 'segment', i, n: m.segments.length, wallMs: Date.now() });
+      }
+      const inferMs = performance.now() - t1;
+      await asr.dispose();
+      post({ type: 'result', text: '', segments, loadMs, inferMs, downloadBytes: files });
+      return;
+    }
+    const out = (await asr(m.audio, opts)) as Out;
     const inferMs = performance.now() - t1;
     await asr.dispose();
-    const { text, chunks } = out as { text: string; chunks?: unknown[] };
+    const { text, chunks } = out;
     post({ type: 'result', text, chunks, loadMs, inferMs, downloadBytes: files });
   } catch (err) {
     post({

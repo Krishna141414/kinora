@@ -27,7 +27,7 @@
 - **Caveat:** 9 queries over 95 frames is a small sample (the gap is 5 hits). The Phase 17 eval set re-checks this with more picture queries. Both models are English-only on the text side, so Hinglish picture queries need the query translated or matched against the English description bank (Spike D follow-up).
 
 ### CPU fallback check: SigLIP-B16 vs clip-b32, both WASM q8 (2026-12-14)
-Krishna's rule: SigLIP on WASM under ~300 ms/frame → SigLIP everywhere; otherwise clip-b32 q8 stays the CPU fallback. Same session, 4 screen clips + long-algo 0–600 s (camera footage, 10 labelled frames).
+Krishna's original rule: SigLIP on WASM under ~300 ms/frame → SigLIP everywhere; otherwise clip-b32 q8 stays the CPU fallback. Same session, 4 screen clips + long-algo 0–600 s (camera footage, 10 labelled frames).
 
 | Config | ms/frame | ms/query | P@5 raw, all (52 frames, 8 queries) | screen only (42 / 5) | camera only (10 / 3) | Download |
 |---|---|---|---|---|---|---|

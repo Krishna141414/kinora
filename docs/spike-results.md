@@ -101,15 +101,15 @@ Charger in, ASUS Turbo, laptop left alone. All 4 runs: NVIDIA adapter, no sample
 | **GPU memory** | 1278 MiB after window 1, 1384 at window 64, 1350 at window 127: **flat, no leak** → Run 2 (dispose every N) not needed |
 | Chrome private memory | 3.3–3.6 GB flat during transcription. A 5.3–5.7 GB peak only when the lab's silence test loaded Apex a second time |
 | **WER, full file** | **0.234** (sub 718, del 376, ins 545) |
-| WER after an offline loop/junk filter | **0.181** |
+| WER after an offline loop/junk filter | **0.180** |
 
-WER per 10 minutes (raw → filtered): 0–10 0.144 → 0.140 · 10–20 0.171 → 0.163 · 20–30 **0.302** → 0.260 · 30–40 0.203 → 0.158 · 40–50 **0.385** → 0.187 · 50–53 0.120 → 0.140.
+WER per 10 minutes (raw → filtered): 0–10 0.144 → 0.140 · 10–20 0.171 → 0.162 · 20–30 **0.302** → 0.260 · 30–40 0.203 → 0.158 · 40–50 **0.385** → 0.187 · 50–53 0.120 → 0.120.
 
 - **The WER rise is repetition loops, not drift.** Near-repeated 6-grams per 10 min: 31 / 130 / 39 / 243 in the 10–50 min slices; e.g. "I am." repeated ~70 times at ~45 min. 545 insertions.
 - **Wrong-language windows:** 13 non-Latin runs (Russian "в в в…", "в поряд" ×5, Chinese at ~26 min), 145 letters.
 - **Silence:** 563 s in 190 gaps; Apex emitted 240 junk tokens there ("nan" 120, "hah" 38, "Alright." 3).
 - The filter used offline (drop `nan`/`hah`/`h` tokens and non-Latin/Devanagari words; collapse any 1–4-word phrase repeated > 3 times in a row) recovers most of it. **Phase 3 must ship that filter** and should also try decoder settings against loops (repetition penalty / no-repeat n-gram, and re-decoding a window whose output compresses too well) plus one language detection per lecture.
-- **Gap (Claude):** the pipeline spike returned only the joined text, not timed segments, so Run 1 can't feed Task 6's full-length moments. Fixed in `6e2c268` (`segments` with absolute times, optional silence test). A transcript-only rerun (`long-transcript.json`, ~13 min) is Krishna's call.
+- **Transcript rerun (Krishna's "rerun", same Turbo setup):** the first run didn't save timed segments (fixed in `6e2c268`), so Run 1 was repeated transcript-only. Valid (NVIDIA, no gaps); **identical text** (7258 words, WER 0.234), RTF 0.262, GPU peak 1543 MiB, Chrome ≤ 4.4 GB. 318 segments, but 83 had reversed or out-of-order timestamps, all on junk (runs of commas/dots, "nan", "в в в"). After the junk filter: **143 clean segments, 6661 words, 0 timestamp problems**, saved as `evals/private/spikes/long/run1-segments.json` for Tasks 6 and 9. **Phase 3: filter junk before using timestamps, and clamp end ≥ start.**
 
 ### Run 3: vision, fixed 15 s sampling (camera footage), 214 frames
 | Step | Per frame | Per lecture hour (240 frames) | Notes |

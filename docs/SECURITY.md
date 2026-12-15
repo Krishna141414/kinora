@@ -74,7 +74,7 @@ Strict-Transport-Security: max-age=63072000; includeSubDomains
 
 ### 3.3 COOP/COEP decision
 Cross-origin isolation (needed for multi-threaded WASM / `SharedArrayBuffer`) is **off by default**: COEP can break the YouTube embed, and WebGPU doesn't need it. Only if Spike A shows a big WASM-tier gain, enable `COEP: credentialless` on processing routes only, then re-test YouTube mode. Log the decision.
-**Phase 1 result (2026-12-15):** 5.1× faster CPU transcription when isolated (Swift WASM RTF 0.489 → 0.095), so the gain is big: planned for `/app/**` in Phase 14, pending Krishna's OK (DECISIONS).
+**Phase 1 result (2026-12-15):** 5.1× faster CPU transcription when isolated (Swift WASM RTF 0.489 → 0.095), so the gain is big. **Approved by Krishna (2026-12-15):** `COOP: same-origin` + `COEP` on `/app/**` only, added in Phase 14; off for YouTube mode and the landing page. The header is `COEP: credentialless`; `COEP: require-corp` is only the fallback if `credentialless` causes a problem. Phase 14 tests that Hugging Face model downloads, the self-hosted runtime files and Vercel Analytics still load with the headers on (DECISIONS, `docs/plans/v1-plan.md` Phase 14).
 
 ---
 

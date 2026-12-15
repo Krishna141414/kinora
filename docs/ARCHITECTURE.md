@@ -149,8 +149,9 @@ Settings, Report a problem, keyboard help, Slides gallery and Revision sheet are
 
 ### 5.3 Transcription — ASR (`asr.worker`)
 - Whisper via Transformers.js, `task: 'transcribe'` (never translate), `return_timestamps: true`, 30 s chunks with stride.
-- Language: Auto / English / Hindi-Hinglish. For Hindi/Hinglish force `language: 'hi'`. Detect Urdu script (U+0600–U+06FF) in output → warn and suggest forcing Hindi.
-- **Subject words:** if Transformers.js supports Whisper prompting (`prompt_ids` / initial prompt) **(verify in Spike E)**, pass the subject's terms (≤ ~200 tokens). Otherwise **post-correct**: for each transcript token, compare its phonetic key with subject terms' keys; replace on a confident match (edit distance ≤ 1 on keys, length ≥ 4). Either way, keep the original text for undo.
+- Language: always auto, never forced to `hi` (it made 3 of 5 models loop in Spike A). Detect it **once per lecture** on the first ~60 s of speech and pass it to every window only if it is `en`. Output in other scripts (Urdu, Cyrillic, Chinese misfires) is removed by the junk filter. (DECISIONS 2026-12-14, 2026-12-15)
+- **Repeat/junk filter** after every window: drop `nan`/`hah`/non-Latin-non-Devanagari runs, collapse 1–4-word phrases repeated > 3× in a row, clamp end ≥ start. VAD gating keeps silence away from the ASR.
+- **Subject words:** Transformers.js 4.3.2 ignores Whisper `prompt_ids` (Spike E), so **post-correct** with the strict rule: terms < 4 letters never; the heard word must also be ≥ 4 letters; multi-word terms match an n-gram within 1 phonetic-key edit; single words only on an exact key match and only if the heard word appears < 3× in the transcript. Keep the original text for undo. (DECISIONS 2026-12-14, 2026-12-15)
 - Emits segments live: `{start, end, text, lang}`; lines merged/split to ≤ ~15 s at sentence ends (`packages/core/segment`).
 - ETA from the measured real-time factor.
 

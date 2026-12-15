@@ -233,6 +233,6 @@ Each depends on Phase 5 plus the phases named; each gate includes Hallmark audit
 ## Cross-phase risks to watch every phase
 - **Context and scope creep:** one phase per branch; anything new goes to `docs/v2-ideas.md` unless Krishna approves it.
 - **YouTube page drift:** any phase that touches the content script re-checks one real lecture by hand (Load unpacked) before its PR merges.
-- **Dependency drift:** exact pins; Dependabot security updates only (Phase 19); Next/Transformers.js upgrades only between phases with a decision logged.
+- **Dependency drift:** exact pins; Dependabot security updates only (Phase 18); Next/Transformers.js upgrades only between phases with a decision logged.
 - **Vercel builds on Node 24, CI on Node 26:** if a build differs, reproduce on 24 locally before changing code.
 - **Vitest flake (Phase 0):** solved in Phase 1 (lowercase drive letter → two Vitest instances; `npm test` goes through `scripts/vitest.mjs`). Always run tests with `npm test`, not bare `npx vitest`, on Windows.

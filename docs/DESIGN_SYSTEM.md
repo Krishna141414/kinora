@@ -10,6 +10,8 @@
 > 7. **GSAP skills** (+ Lenis) — landing page only: scroll-scrub demo, clip-path reveal, script morph.
 > 8. **Impeccable** + **SlopScan** + **Design Auditor** — review at the end; **Vercel web-design-guidelines** — final polish.
 >
+> **Applies to both surfaces:** the website and the Chrome extension (side panel, and the UI on top of YouTube). Extension specifics: §8.5.
+>
 > **Ponytail is OFF for everything in this file.** No compromise on a single line of frontend design code: glass, colour, texture, motion and polish always win over shorter code.
 
 ---
@@ -41,7 +43,7 @@ No 3D anywhere. No Claymorphism, Maximalism, neon, rainbow gradients or dark-Saa
 
 ## 3. Colour — "Iris & Lumen"
 
-All accents share similar softness/brightness so nothing shouts. **Every colour is a CSS variable in `apps/web/styles/tokens.css`. No hex values inside components — ever.**
+All accents share similar softness/brightness so nothing shouts. **Every colour is a CSS variable in `packages/ui/styles/tokens.css` (shared by the website and the extension). No hex values inside components — ever.**
 
 ### 3.1 Core tokens
 | Token | Light | Dark | Use |
@@ -102,9 +104,9 @@ Dark: ink/midnight 16.5 · muted/surface 6.8 · midnight/iris 6.25 · iris/surfa
 ## 4. Typography
 | Role | Font | Notes |
 |---|---|---|
-| UI + headings | **Geist Sans** (`next/font`) | |
+| UI + headings | **Geist Sans** (website: `next/font`; extension: bundled font files) | |
 | Timestamps, code, OCR text | **Geist Mono** | `font-variant-numeric: tabular-nums` on all times |
-| Hindi / Devanagari | **Noto Sans Devanagari** (`next/font`) | in the font stack after Geist so mixed lines render right |
+| Hindi / Devanagari | **Noto Sans Devanagari** (same loading as above) | in the font stack after Geist so mixed lines render right |
 | Wordmark | Geist SemiBold (600) | §9 |
 
 | Style | Size / line-height / tracking / weight |
@@ -130,7 +132,7 @@ Max line length for reading: ~70 characters.
 
 ## 6. Liquid Glass
 
-### 6.1 Recipe (`apps/web/styles/glass.css`)
+### 6.1 Recipe (`packages/ui/styles/glass.css`)
 ```css
 .glass {
   background: color-mix(in oklab, var(--surface) 58%, transparent);
@@ -173,7 +175,7 @@ Max line length for reading: ~70 characters.
 - `prefers-contrast: more` and `forced-colors: active` are covered by the screenshot tests (`docs/TESTING.md` §6.1), next to reduced transparency.
 
 ### 6.2 Where glass is used (and only here)
-Pill navigation bar · `Ctrl+K` finder bar · player controls pill (over-video variant) · Play all pill · moment hover preview · popovers, menus, tooltips · toasts · theme toggle · iOS-style segmented controls (language, sort, subject) · Report and Settings sheets' headers · landing hero frame and bento cards over the glow.
+Pill navigation bar · `Ctrl+K` finder bar · player controls pill (over-video variant) · Play all pill · moment hover preview · popovers, menus, tooltips · toasts · theme toggle · iOS-style segmented controls (language, sort, subject) · Report and Settings sheets' headers · landing hero frame and bento cards over the glow · **on YouTube (extension):** the mini bar on the video, dot tooltips and toasts (over-video variant, §8.5).
 
 ### 6.3 Never glass
 Transcript, All Moments list, Topic Index list, revision sheet, privacy page text, forms with long content, anything printed.
@@ -188,7 +190,7 @@ Transcript, All Moments list, Topic Index list, revision sheet, privacy page tex
 
 ## 7. Motion
 
-### 7.1 Tokens (`apps/web/styles/motion.ts`)
+### 7.1 Tokens (`packages/ui/styles/motion.ts`)
 | Token | Value | Use |
 |---|---|---|
 | `ease.out` | `cubic-bezier(0.22, 1, 0.36, 1)` | entrances |
@@ -234,13 +236,13 @@ Transcript, All Moments list, Topic Index list, revision sheet, privacy page tex
 │            faint gaps = silence, ░ = still processing)│ [▶ Play all]                      │ │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
-- Panel tabs: **Moments** (search results; opens automatically on search) · **Transcript** · **Topics** · **Slides**. YouTube lectures hide Slides and show a note.
+- Panel tabs: **Moments** (search results; opens automatically on search) · **Transcript** · **Topics** · **Slides**. YouTube lectures hide Slides and show a note. The panel itself is the shared `packages/ui` panel; in the extension it has **Moments · Topics · Sheet** (§8.5).
 - Panel width: **400 px** at 1024–1279 · **440 px** at 1280–1439 · **480 px** from 1440. Tablet: player on top, panel below.
 
 ### 8.2 The 13 features — look + motion
 | # | Feature | Look | Motion |
 |---|---|---|---|
-| 1 | **All Moments** | Solid list of moment cards: time range (mono), depth label + duration bar, tag chips, 2-line preview with matched words highlighted, slide/code thumbnail on the right when present | Cards cascade in (`stagger.list`); highlighter sweep on matches; hover lifts 2 px + glass preview of the frame |
+| 1 | **All Moments** | Solid list of moment cards (website panel and extension side panel): time range (mono), depth label + duration bar, tag chips, 2-line preview with matched words highlighted, slide/code thumbnail on the right when present | Cards cascade in (`stagger.list`); highlighter sweep on matches; hover lifts 2 px + glass preview of the frame |
 | 2 | **Play all** | Glass pill over the player: "2 of 7 · GROUP BY" with ‹ › ■ and a segmented progress bar (one segment per moment) | Played parts glow Lumen on the timeline; 180 ms crossfade between moments; pill morphs from the Play all button (`layoutId`) |
 | 3 | **Ctrl+F feel** | Glass finder bar with "3 of 7" and ‹ › | Lumen dots pop onto the timeline (`spring.snappy`, staggered); N/P pulses the target dot; counter rolls |
 | 4 | **Topic Index** | Textbook-index typography: label + page-like time list, A–Z rail on the right, each topic with a mini sparkline of where it occurs | Panel opens with clip-path reveal (§10.3, Motion version); tapping a topic morphs into its All Moments list |
@@ -270,6 +272,23 @@ Transcript, All Moments list, Topic Index list, revision sheet, privacy page tex
 ### 8.4 States (every screen has all of them)
 Loading (skeletons in the shape of real content, no spinners where avoidable) · Empty (helpful, with the next action) · Error (plain words + fix + Report) · Partial (search while processing) · Offline (Packs and saved lectures still work).
 
+
+### 8.5 The extension (same look, two new places)
+The extension uses everything in this file: Iris & Lumen (Lumen only for found moments, D1), Geist + Noto Sans Devanagari, the logo and its flip-card loader, dark mode, the high-contrast / forced-colours solid glass (D5), accessibility, copy voice, and the **whole §8.2 "13 features — look + motion" table** (highlighter sweep on matched words, moment cards cascading in, dots popping onto the timeline, Play all transitions, label chips). In-app motion stays on **Motion**; GSAP and Lenis stay on the landing page only.
+
+**Side panel** (Chrome's panel next to YouTube, user-resizable ~320–500 px)
+- The shared panel: search box, Moments · Topics · Sheet, N/P, "1 of 3", Play all, Fix a word, settings, onboarding and the model-download screen (logo loading motion, size, time left, "separate from the website's download").
+- Layout works from **320 px** up (one column; time + label + tags wrap to two lines under 360 px); the website keeps its D2 widths (400/440/480 px).
+- Nothing sits behind the side panel, so it uses **solid / tinted surface tokens**; glass tokens only where something real is behind them (the finder over a scrolled list, popovers, toasts). Never glass on the moments list (§6.3).
+- Theme: follows the Kinora setting (system by default), set before first paint like the website (§13).
+
+**On YouTube's page** (content script, inside a **Shadow DOM** so YouTube's CSS and ours never clash; fonts and tokens loaded inside the shadow root)
+- **Dots on YouTube's own progress bar:** Lumen dots at each moment's start (`spring.snappy` pop, staggered), the active dot pulses on N/P; sized to stay clickable on YouTube's thin bar and its hover-expanded state.
+- **Mini bar** on the video: a glass over-video pill (`.glass--over-video`) with "1 of 3", ‹ ›, Play all; hides with YouTube's controls when the mouse rests; never covers captions or YouTube's own buttons.
+- **Dot tooltips** (time, depth label, two-word preview) and **toasts** ("Ready · 2h 04m searchable", "Listening…"): glass, over-video variant.
+- Works in default, theater and fullscreen; respects reduced motion and reduced transparency (and YouTube's dark theme makes no difference: over-video glass is dark in both).
+- Max one Kinora glass element visible on the video at once (plus a tooltip), on top of YouTube's own UI.
+
 ---
 
 ## 9. Logo — "a K made of flip-cards, one of them lit"
@@ -294,7 +313,7 @@ Design reference (Krishna's canvas): `https://claude.ai/artifact/36Er8zU4YoVJK4d
 `kinora` lowercase, Geist SemiBold (600), tracking −0.055em, ink colour. The **i** uses a dotless ı with a round Lumen dot (diameter 0.17em, top ≈ 0.03em — fine-tune optically); light mode adds a thin `--iris-deep` ring (0.022em) so yellow reads on white; dark mode uses a soft Lumen glow instead. Lockup: mark height ≈ 1.45× wordmark cap height, gap 0.14em.
 
 ### 9.3 App / extension icon
-Rounded square (radius 23%) with an Iris vertical gradient (lighter top-left → Iris → slightly deeper bottom-right), inner top shine 1 px; white mark with Lumen lit card. Midnight variant for dark contexts. Sizes: 16, 32, 48, 64, 128, 180 (Apple touch), 192, 512, favicon.ico, OG image 1200×630.
+Rounded square (radius 23%) with an Iris vertical gradient (lighter top-left → Iris → slightly deeper bottom-right), inner top shine 1 px; white mark with Lumen lit card. Midnight variant for dark contexts. Sizes: 16, 32, 48, 64, 128, 180 (Apple touch), 192, 512, favicon.ico, OG image 1200×630. **Extension:** toolbar/store icons 16, 32, 48, 128 (small variant at 16 and 32), Web Store promo tiles, all from `npm run brand:export`.
 
 ### 9.4 Motion
 - **Loading (in app):** lower leg + trail swing down to ~82°/92°/102° and back like flip-book pages (`ease.inOut`, ~1.2 s per cycle, trail delayed 70/140 ms). The lit card is hidden under the lower leg while loading.
@@ -303,7 +322,7 @@ Rounded square (radius 23%) with an Iris vertical gradient (lighter top-left →
 - The axle never moves.
 
 ### 9.5 Swap rule (the logo may change later)
-- The logo is drawn **only** in `components/brand/KinoraMark.tsx` (props: `variant: 'light'|'dark'|'onIris'|'small'`, `state: 'idle'|'loading'|'found'`, `size`) and `KinoraLogo.tsx` (mark + wordmark), plus static exports in `public/brand/`.
+- The logo is drawn **only** in `packages/ui/src/brand/KinoraMark.tsx` (props: `variant: 'light'|'dark'|'onIris'|'small'`, `state: 'idle'|'loading'|'found'`, `size`) and `KinoraLogo.tsx` (mark + wordmark), plus static exports in `apps/web/public/brand/` and the extension icons.
 - Nothing else may draw or import logo SVG paths. Changing the logo = editing those files + regenerating `public/brand/*` (script `npm run brand:export`).
 
 ---
@@ -371,7 +390,7 @@ No rainbow/neon gradients · no glow-everything dark SaaS look · no glass on re
 
 ## 16. Per-screen review checklist (before a UI phase is "done")
 - [ ] UI UX Pro Max direction followed; Hallmark audit clean
-- [ ] Desktop 1440 · laptop 1280 · phone 390 screenshots, light + dark + reduced transparency
+- [ ] Desktop 1440 · laptop 1280 · phone 390 screenshots, light + dark + reduced transparency; extension panel at 320 and 480 px; YouTube overlay in default, theater and fullscreen
 - [ ] Tokens only (grep finds no hex in `components/`)
 - [ ] Contrast checked by Color Expert (incl. glass over glow/video)
 - [ ] Loading / empty / error / partial states present

@@ -20,3 +20,4 @@ All notable changes to Kinora are listed here. Format: [Keep a Changelog](https:
 - Secrets check also runs in CI over every tracked file (`check-secrets.mjs --all`), reads UTF-16 files, and blocks more env/key/media names.
 - Dexie may only be imported inside `apps/web/lib/db/**`; the no-colour-literal rule also covers `apps/web/app/**` and `lab()`/`lch()`/`hwb()`/`color()`/`color-mix()`.
 - V1 roadmap (`docs/plans/v1-plan.md`) and an early eval gate planned for Phase 3, so `npm run eval:check` guards search changes from Phase 4.
+- Phase 1 tech spikes in a dev-only `/lab` (not in the production build): a Chrome driver with an NVIDIA-only GPU check and GPU/RAM safety stops, and spikes for speech models, decoding and voice detection, frames/OCR/picture search, Hinglish search, subject words, PDFs and storage. Results, the model registry and every choice are in `docs/spike-results.md` and `docs/DECISIONS.md`.

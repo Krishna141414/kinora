@@ -93,6 +93,8 @@ Warm cache, one fresh Chrome per row. RTF = transcribe time ÷ audio length (low
 | Swift WebGPU fp32 | **0.058** | 0.071 | 0.096 | 0.150 |
 | Swift WASM q8 | 0.170 | 0.158 | 0.489 | 0.147 |
 
+**COOP/COEP (cross-origin isolation → multi-threaded WASM), 2026-12-15:** Swift WASM q8 on long-algo 0–600 s, same profile: RTF **0.489** normal vs **0.095** isolated (293 s → 57 s), **5.1× faster**, WER identical (0.147). SECURITY §3.3's condition is met (DECISIONS 2026-12-15).
+
 Whole path for a 10-minute slice (decode + load + transcribe): Swift GPU 69 s, base GPU 62 s, Apex 143 s, turbo 153 s, Swift WASM 304 s, base WASM 186 s.
 
 ### Hinglish (GROUP BY HINGLISH, judged by reading the output; side-by-side in `evals/private/spikes/hinglish-side-by-side.md`)

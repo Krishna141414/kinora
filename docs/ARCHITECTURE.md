@@ -211,14 +211,14 @@ Settings, Report a problem, keyboard help, Slides gallery and Revision sheet are
 ### 6.1 Model registry (`packages/ml/registry`)
 Every model is a registry entry: `{ id, task, hfId, revision (pinned commit), dtype, device, sizeMB, tier, licence, notes }`. Nothing else in the code names a model. V3's Hinglish Whisper = one new entry.
 
-**Candidates — confirm ids, ONNX/Transformers.js support, sizes, licences in Phase 1 (verify):**
-| Job | Fast tier | Accurate tier |
+**Chosen in Phase 1** (revisions, sizes and licences: `docs/spike-results.md` → Model registry):
+| Job | Fast tier (+ CPU fallback) | Accurate tier |
 |---|---|---|
-| Speech → text | `onnx-community/whisper-base` | `onnx-community/whisper-small` or `onnx-community/whisper-large-v3-turbo` (pick by speed/quality on Krishna's laptop) |
-| Voice detection | Silero VAD (`onnx-community/silero-vad` via Transformers.js, or vad-web's bundled model) | same |
-| Text embeddings (multilingual) | `Xenova/multilingual-e5-small` (Spike D, 2026-12-14): WASM q8 118 MB | same model, WebGPU fp16 235 MB (index compatibility) |
-| Pictures (CLIP) | a small CLIP / MobileCLIP ONNX port | `Xenova/clip-vit-base-patch32` (or better if found) |
-| OCR | Tesseract.js `eng` (+`hin` if useful) | same |
+| Speech → text | Hindi2Hinglish-**Swift** (our own ONNX export of `Oriserve/Whisper-Hindi2Hinglish-Swift`, Phase 3): WebGPU fp32, WASM q8 | `onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX`, WebGPU q4f16. Language always auto |
+| Voice detection | Silero v5 (`onnx-community/silero-vad` via Transformers.js) | same |
+| Text embeddings (multilingual) | `Xenova/multilingual-e5-small`: WASM q8 118 MB | same model, WebGPU fp16 235 MB (index compatibility) |
+| Pictures (CLIP) | `Xenova/siglip-base-patch16-224`: WASM q8 210 MB | same model, WebGPU fp16 407 MB |
+| OCR | Tesseract.js `eng` (LSTM, best_int), skipped per lecture when 8 spread samples are < ~10 % readable | same |
 
 - **One embedding model for all tiers**, stored per lecture (`models.embed`). Changing it later = migration that re-embeds.
 - **e5 prefixes:** every window is embedded as `passage: <text>` and every query as `query: <text>`. The prefixes live in the model's registry entry and are applied by the one embed function in `packages/ml` (indexing, search and the Node eval runner all call it), never by callers.

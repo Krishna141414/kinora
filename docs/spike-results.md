@@ -18,7 +18,7 @@
 | G storage | Dexie + Orama `json` snapshot | real 6.96 MB per lecture hour; reopen 45 ms | `binary` snapshot crashes on a lecture-sized index |
 
 ### Model registry (seeds `packages/ml/registry`, ARCHITECTURE §6.1)
-Every revision is a pinned commit. Sizes are the ONNX + tokenizer files for that dtype.
+Every revision is a pinned commit. Sizes are the ONNX + tokenizer files for that dtype, in MiB as the lab measured them (Hugging Face lists bytes: Apex's two ONNX files are 600.8 MB = 573 MiB).
 
 | id | task | hfId @ revision | device · dtype | size | tier | licence |
 |---|---|---|---|---|---|---|

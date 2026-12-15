@@ -101,10 +101,10 @@ No Hinglish WER exists yet: Phase 1 measured WER only on English (long-algo) and
 **Risks → fallbacks:**
 - Roman ↔ Devanagari is lossy (research #11) → small override list for frequent words; test against a licensed transliteration pair set.
 - Orama hybrid scoring doesn't combine well with the phonetic channel → keep weights in one config file; keyword-first then meaning merge as specified.
-- Medical/physio vocab quality → Krishna asks a physio student to check it; until then mark it "draft".
+- Medical/physio vocab quality → built from a trusted public source, **MeSH (NLM)**, with the MeSH version, the source credit and the licence in the file; marked `"status": "sourced"`. No outside reviewer (Krishna, 2026-12-15).
 
 **Added from Spike D (Krishna, 2026-12-14):**
-- **Ranking:** RRF (k = 60) of keyword + phonetic BM25 and e5 vector rankings, not Orama's hybrid mode. Every e5 call goes through one embed function that adds `query: ` / `passage: `; a unit test fails if a window or query is embedded without its prefix.
+- **Ranking:** RRF (k = 60) of keyword + phonetic BM25 and e5 vector rankings, not Orama's hybrid mode. Every e5 call goes through one embed function that adds `query: ` / `passage: ` (its unit test moved to Phase 3, where that function lives in `packages/ml`; Krishna, 2026-12-15).
 - **Query-word coverage:** share of the query's content words (and their phonetic keys) found in a span. Used for "only mentioned" / "nothing matches" (Spike D's negative query "binary search tree deletion" matched real BST mentions in every method; "deletion" was never said) and for the MENTIONED label below.
 - **Depth labels, improved method:** cut spans at topic changes; decide depth from how far a window's score stands out within its own lecture (not from min-max rescaled scores); drop `?`, "how" and "why" as teach cues. Re-check on the Phase 3 labelled set.
 - **Depth labels, fallback** if the improved method still doesn't separate EXPLAINED from MENTIONED on the Phase 3 labelled set: switch to simpler, measurable labels.
@@ -112,7 +112,7 @@ No Hinglish WER exists yet: Phase 1 measured WER only on English (long-algo) and
   - **MENTIONED:** a brief hit, few query words found (low query-word coverage), short span.
   - **EXPLAINED:** a long span with high query-word coverage and a sustained score across consecutive windows.
   - Thresholds are set on the Phase 3 labelled set and logged in DECISIONS. Krishna decides which method ships, from the numbers.
-- **Lecture Pack compatibility test:** windows embedded on the GPU (e5 fp16) searched with CPU query vectors (e5 q8), and the reverse, vs same-dtype runs. Hit@3 / MRR must stay within the eval gate's 3 points; if not, embed with one dtype everywhere.
+- ~~Lecture Pack compatibility test~~ → **moved to Phase 3** (needs the real e5 model; Krishna, 2026-12-15).
 
 **Added from Spike E (Krishna, 2026-12-15):**
 - **Subject words, port tweak:** besides the strict rule (term ≥ 4 letters, single words on an exact key match and < 3× in the transcript, multi-word within 1 edit), the **heard word must also be ≥ 4 letters**. It stops "few" → fovea (same phonetic key `fav`), the one wrong change in both the medical lecture and long-algo. Test it on the SQL clips, long-algo and MIT 9.04 and record the wrong-change count again. Spike E's two other proposals (plurals count as correct; a one-word term may match two heard words) are not approved yet: measure them in the same test and bring the numbers to Krishna.
@@ -122,6 +122,9 @@ No Hinglish WER exists yet: Phase 1 measured WER only on English (long-algo) and
 **Goal:** registry, device tiers, self-hosted runtimes, download manager, the five workers, orchestrator with checkpoints/resume/device-lost fallback, `FakeMlProvider`, `/lab` end-to-end run. **Plus the early eval gate:** export test clips, ~15 labelled questions (`evals/questions-early.jsonl`), TypeScript runner, early `evals/baseline.json`, real `eval` / `eval:check`.
 **First step (Krishna, 2026-12-14):** convert `Oriserve/Whisper-Hindi2Hinglish-Swift` (Apache-2.0, whisper-base fine-tune) to ONNX ourselves (Optimum export, fp32 + q8, same layout as onnx-community Whisper repos), check its output matches the community port `Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @ 5f3742e on the Phase 1 clips (same text, WER within 0.01 on long-algo 0–600 s), publish it under our own HF account, and pin that revision in the registry. The third-party port is never shipped.
 **Default model check (Krishna, 2026-12-15):** before fixing which tier is the default on GPU laptops, compare **term recall** (share of spoken technical terms written correctly, after subject-word correction) next to WER for Apex and Swift on English technical lectures: the SQL clips, long-algo and MIT 9.04 (10–20 min). On the medical lecture Apex's term recall was much lower than Swift's (0.19 vs up to 0.63; "ratna" for retina) even though Apex has the better English WER. Add one English-science query (e.g. "retina") to the early eval set to see whether search still finds Apex's spelling. Krishna picks the default from both numbers.
+**Moved from Phase 2 (Krishna, 2026-12-15):** both need the real e5 model and the one embed function, which live here, not in `packages/core`.
+- **e5 prefix test:** a unit test fails if a window or query is embedded without its `passage: ` / `query: ` prefix.
+- **Lecture Pack compatibility test:** windows embedded on the GPU (e5 fp16) searched with CPU query vectors (e5 q8), and the reverse, vs same-dtype runs. Hit@3 / MRR must stay within the eval gate's 3 points; if not, embed with one dtype everywhere. The GPU half needs Turbo + charger.
 **Gate:** 10-min video end to end with live events; search mid-processing; cancel leaks nothing, resume works; no task > 200 ms; WASM path works; ML coverage ≥ 80%; `eval:check` passes against the early baseline.
 **Risks → fallbacks:**
 - Node can't run the same embedding model as the browser for evals → use Transformers.js in Node with the same registry entry; if a model only runs in the browser, export embeddings from `/lab` with the lecture data.

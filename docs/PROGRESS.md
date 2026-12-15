@@ -11,7 +11,7 @@
 | 3 | Archive `BUILD_PROMPT.md` → `docs/history/BUILD_PROMPT_pre-replan.md`; replan doc → `docs/history/` | ✅ |
 | 4 | Research → `docs/research.md` "Extension replan research" (E1–E10) | ✅ Context7 (WXT, Chrome APIs) + web search; Last30days not run (the questions were API facts, not trends) |
 | 5 | Update every doc (PRD, ARCHITECTURE, DESIGN_SYSTEM, DATABASE, SECURITY, TESTING, CODE_STYLE, CLAUDE.md, BUILD_PROMPT, v1-plan, DECISIONS, PROGRESS, CHANGELOG, README) | ✅ + `apps/extension/README.md`, placeholder script phases |
-| 6 | Self-check (no "V1 = website only" / "extension = V2"; 13 features, Phase 1 picks, Quality plan, effects intact) | ⏳ |
+| 6 | Self-check (no "V1 = website only" / "extension = V2"; 13 features, Phase 1 picks, Quality plan, effects intact) | ✅ greps clean; fixed 6 stale phase numbers + "YouTube mode" → "YouTube paste mode"; secrets check, lint, typecheck, 106 tests pass |
 | 7 | Commit, PR, stop and show Krishna | ⏳ |
 | 8 | After approval: squash-merge, rebase `feat/phase-2-core` | waits for Krishna |
 

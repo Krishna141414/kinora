@@ -7,7 +7,7 @@
 | Step | What | Status |
 |---|---|---|
 | 0 | PR #3 production check | ✅ 2026-12-15: Vercel production deploy of `f0f8148` READY (`dpl_8Tew1roRECWJGjvBGzquxFXhahDn`); `usekinora.vercel.app/` 200, `/lab` and `/lab/print-test` 404 |
-| 1 | Plan (brainstorm → design → `docs/plans/phase-2.md`) | ⏳ |
+| 1 | Plan: Krishna's answers recorded (depth switch, local subject-word re-test, MeSH medical list, Pack dtype + prefix tests → Phase 3; DECISIONS 2026-12-15); design `docs/plans/phase-2-design.md` written | ⏳ design waits for Krishna's approval, then `docs/plans/phase-2.md` |
 
 ### Before Phase 2 (2026-12-15)
 Phase 1 done. Docs PR #3 added the Quality plan and logged Krishna's PR #2 review decisions.

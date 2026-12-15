@@ -1,7 +1,7 @@
 # PROGRESS — Kinora
 
 ## Now
-**Between Phase 1 and Phase 2 (2026-12-15).** Phase 1 is done. A small docs PR on `docs/quality-plan` adds the Quality plan and logs Krishna's PR #2 review decisions. **Phase 2 has not started**: it waits for this PR to merge and for Krishna's "next".
+**Between Phase 1 and Phase 2 (2026-12-15).** Phase 1 is done. A small docs PR on `docs/quality-plan` adds the Quality plan and logs Krishna's PR #2 review decisions. **Phase 2 has not started**: it waits for Krishna's "next".
 
 ### After the Phase 1 merge (2026-12-15)
 - ✅ PR #2 (https://github.com/Krishna141414/kinora/pull/2), reviewed and approved by Krishna, squash-merged into `main` as `da79287`. Branch `feat/phase-1-spikes` deleted (local and remote).
@@ -9,7 +9,7 @@
 - ✅ GStack upgraded 1.110.3.0 → 1.111.7.0 (no migrations needed). Anonymous usage data stays off (`telemetry: off`).
 - ✅ Krishna's review decisions logged (DECISIONS 2026-12-15): COOP/COEP on `/app/**` in Phase 14; the heard subject word must be ≥ 4 letters (Phase 2 port); Phase 3 compares term recall, not just WER, before picking the default speech model.
 - ✅ Quality plan added to `docs/plans/v1-plan.md` (transcript accuracy, depth labels, first-run download size, slow-device testing, Hinglish WER), with Phase 2, 3, 14, 17 and 18 entries. Specs that disagreed with the decisions were updated: ARCHITECTURE §5.3 (language once per lecture, junk filter, strict subject-word rule), PRD F-15 (no label when confidence is low), SECURITY §3.3 (COOP/COEP approved).
-- ⏳ Docs PR #3 (https://github.com/Krishna141414/kinora/pull/3): CI and Vercel preview green (`/` 200); waiting for Krishna's merge OK.
+- ✅ Docs PR #3 (https://github.com/Krishna141414/kinora/pull/3): CI and Vercel preview green (`/` 200); approved and squash-merged by Krishna's OK (2026-12-15). Before the merge, two of Krishna's updates were added: COEP is `credentialless` first with `require-corp` only as the fallback; for the open Fast → Apex re-transcription question, Krishna's lean is a one-tap "Improve transcript" option (no silent re-run) that never overwrites Fix-a-word corrections.
 
 ### Phase 1 (Tech spikes): 2026-12-13 → 2026-12-15, done
 Ran on `feat/phase-1-spikes`. Order: Vitest flake (45 min cap) → spikes A–G in `/lab`. Phase 0: PR #1 (https://github.com/Krishna141414/kinora/pull/1). Repo https://github.com/Krishna141414/kinora.

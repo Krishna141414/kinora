@@ -62,7 +62,7 @@ Everything at once is ~1.5 GB on a GPU laptop (Swift 281 + e5 235 + SigLIP 407 +
 | Fix | Phase |
 |---|---|
 | **Fast tier first:** Swift + Silero + e5 + OCR data (~525 MB on GPU, ~230 MB on CPU), so transcription and search start quickly | 3 (download manager order), 6 (download screen) |
-| **SigLIP and the Accurate tier (Apex) download later, in the background.** Picture search turns on once SigLIP is in, for frames already kept. Whether a lecture that started on Fast is re-transcribed with Apex later, and whether the user is asked, is decided in the Phase 3 plan with Krishna | 3, 6 |
+| **SigLIP and the Accurate tier (Apex) download later, in the background.** Picture search turns on once SigLIP is in, for frames already kept. Whether a lecture that started on Fast is re-transcribed with Apex later stays **open for the Phase 3 plan**. Krishna's lean (2026-12-15): after the Phase 3 model comparison, prefer a one-tap **"Improve transcript"** option over a silent re-run, and **never overwrite Fix-a-word corrections** | 3, 6 |
 | **Progress screen with size and time left** (from the measured download speed), per model and in total | 6 |
 | **Resumable downloads:** finished files stay in the cache and are never fetched again; after a reload or a dropped connection, only unfinished files restart. Phase 3 checks whether a half-finished file can resume with HTTP Range requests from the Hugging Face CDN | 3 |
 | **Search while processing** from the first minutes: windows are indexed as soon as they're transcribed | 3 (orchestrator), 7 (UI) |
@@ -165,7 +165,7 @@ Each depends on Phase 5 plus the phases named; each gate includes Hallmark audit
 **Depends on:** Phases 6–13 (all flows exist to test under CSP).
 **Goal:** privacy page, Report dialog (sanitised), Vercel Analytics with opt-out, CSP + headers with build-time hashes, audits, "no content leaves" e2e.
 **Gate:** zero CSP errors in every flow on a preview; audits clean; Report URL contains nothing private.
-**COOP/COEP (approved by Krishna, 2026-12-15):** `COOP: same-origin` + `COEP: require-corp` on `/app/**` only, never on YouTube mode or the landing page (Phase 1: CPU transcription 5.1× faster when isolated). With the headers on, test on a preview that these still load: Hugging Face model downloads (`huggingface.co`, `*.hf.co`), the self-hosted ONNX Runtime and Tesseract files, and Vercel Analytics. If anything breaks, switch to `COEP: credentialless` and test again. Check `crossOriginIsolated === true` in Chrome; Firefox/Safari without `credentialless` run single-threaded, as today.
+**COOP/COEP (approved by Krishna, 2026-12-15):** `COOP: same-origin` + `COEP: credentialless` on `/app/**` only (Phase 1's original plan), never on YouTube mode or the landing page (Phase 1: CPU transcription 5.1× faster when isolated). With the headers on, test on a preview that these still load: Hugging Face model downloads (`huggingface.co`, `*.hf.co`), the self-hosted ONNX Runtime and Tesseract files, and Vercel Analytics. `COEP: require-corp` is only the fallback, if `credentialless` causes a problem; test again after switching. Check `crossOriginIsolated === true` in Chrome; Firefox/Safari without `credentialless` run single-threaded, as today.
 **Risks → fallbacks:** CSP breaks model downloads or the YouTube embed → exact hosts from Spike A; COOP/COEP off on YouTube mode (DECISIONS 2026-12-15); test every flow on the preview, not just locally.
 
 ## Phase 15 — Landing, the 4 effects, sample lecture (Ponytail OFF)

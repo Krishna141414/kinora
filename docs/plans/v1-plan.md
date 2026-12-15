@@ -32,6 +32,55 @@ Failure modes no single phase's "Done when" list fully covers, most likely to hu
 4. **Browser storage running out or being cleared** mid-processing or mid-import: no half-written lecture or Pack, and a clear message. Pinned in Phase 4 (quota-error tests on batched writes and Pack import, using fake-indexeddb) and Phase 6 (space check before processing).
 5. **Hostile or broken input** (corrupt MP4, unsupported codec, malicious Pack, a 5 MB pasted transcript with odd formats): a clear error state with a Report button, never a blank screen, frozen tab or partial data. Pinned in Phase 2 (parser fixtures, linear time), Phase 4 (attack fixtures) and Phase 7 (error states).
 
+## Quality plan (known weak spots from Phase 1)
+Approved by Krishna on 2026-12-15 (DECISIONS). Each weak spot Phase 1 measured is mapped to the phase that fixes or measures it. Numbers come from `docs/spike-results.md`.
+
+### 1. Transcript accuracy
+Phase 1 showed: loops and junk tokens took long-algo's WER from 0.180 to 0.234; Swift invents thousands of words in silence; short windows sometimes come out in another script; Apex writes science words in a Hindi-flavoured spelling ("ratna" for retina).
+
+| Fix | Phase |
+|---|---|
+| **Repeat/junk filter:** drop `nan`/`hah`/non-Latin-non-Devanagari runs, collapse 1–4-word phrases repeated > 3× in a row, clamp end ≥ start, VAD gating so silence never reaches the ASR. Also try decoder settings (repetition penalty, no-repeat n-gram, re-decode a window whose output compresses too well) | 3 |
+| **Language detected once per lecture** on a longer stretch (the first ~60 s of speech), passed to every window only if it is `en`. Never force `hi`: it made 3 of 5 models loop in Spike A. Other-script output is dropped by the junk filter | 3 |
+| **Strict subject words** (DECISIONS 2026-12-14) **plus the heard word ≥ 4 letters** (DECISIONS 2026-12-15). Every change kept for undo | 2 (rule), 3 (wired into ASR) |
+| **Fix a word** (feature 13): the user fixes what the rules can't (SUM heard as "some", Apex's "ratna") | 11 |
+| **Own fine-tuned Hinglish Whisper** on Hugging Face | V3 |
+
+### 2. Depth labels
+Spike D: the prototype didn't separate EXPLAINED from MENTIONED reliably (two hand-labelled topics).
+
+| Fix | Phase |
+|---|---|
+| Improved method (topic-segment boundaries, within-lecture score standing, no `?`/how/why cues), with the approved measurable fallback labels (SHOWN / MENTIONED / EXPLAINED rules) | 2 |
+| Depth accuracy measured on the early labelled set; Krishna picks the method from the numbers | 3 |
+| Depth accuracy on the full set, with a confusion matrix, published as measured | 17 |
+| **Low label confidence → show the moment with no label**, never a wrong one. The moment still appears in All Moments and Play all; only the chip is left out. The confidence cut-off is set on the Phase 3 set and logged in DECISIONS; the unlabelled card state is designed with the moment card | 2 (confidence score), 3 (cut-off), 8 (UI) |
+
+### 3. First-run download size
+Everything at once is ~1.5 GB on a GPU laptop (Swift 281 + e5 235 + SigLIP 407 + Apex 577 MB, plus VAD and OCR), ~440 MB on CPU only.
+
+| Fix | Phase |
+|---|---|
+| **Fast tier first:** Swift + Silero + e5 + OCR data (~525 MB on GPU, ~230 MB on CPU), so transcription and search start quickly | 3 (download manager order), 6 (download screen) |
+| **SigLIP and the Accurate tier (Apex) download later, in the background.** Picture search turns on once SigLIP is in, for frames already kept. Whether a lecture that started on Fast is re-transcribed with Apex later, and whether the user is asked, is decided in the Phase 3 plan with Krishna | 3, 6 |
+| **Progress screen with size and time left** (from the measured download speed), per model and in total | 6 |
+| **Resumable downloads:** finished files stay in the cache and are never fetched again; after a reload or a dropped connection, only unfinished files restart. Phase 3 checks whether a half-finished file can resume with HTTP Range requests from the Hugging Face CDN | 3 |
+| **Search while processing** from the first minutes: windows are indexed as soon as they're transcribed | 3 (orchestrator), 7 (UI) |
+
+### 4. Pre-launch real-user testing
+All Phase 1 numbers come from one fast laptop (RTX 5060, 24 threads, fast network).
+
+| Fix | Phase |
+|---|---|
+| Run the main flows (first visit + model download, add a video, process, search, Play all, reopen, Pack import) with Chrome DevTools **"Slow 4G"** network and **4–6× CPU throttling**, plus one **WASM-only (WebGPU off)** run. Record the timings (download time, time to first search result, processing RTF, search latency) in `docs/feedback-v1.md` next to the normal-laptop numbers | 18 (manual matrix) |
+
+### 5. Hinglish accuracy
+No Hinglish WER exists yet: Phase 1 measured WER only on English (long-algo) and judged Hinglish output by reading it, because there is no Hinglish reference transcript.
+
+| Fix | Phase |
+|---|---|
+| Krishna corrects one Hinglish transcript (~20 min of video) by hand; the eval reports a **real Hinglish WER** for Fast and Accurate, used in the README. The reference stays in `evals/private/` | 17 |
+
 ---
 
 ## Phase 1 — Tech spikes
@@ -65,10 +114,14 @@ Failure modes no single phase's "Done when" list fully covers, most likely to hu
   - Thresholds are set on the Phase 3 labelled set and logged in DECISIONS. Krishna decides which method ships, from the numbers.
 - **Lecture Pack compatibility test:** windows embedded on the GPU (e5 fp16) searched with CPU query vectors (e5 q8), and the reverse, vs same-dtype runs. Hit@3 / MRR must stay within the eval gate's 3 points; if not, embed with one dtype everywhere.
 
+**Added from Spike E (Krishna, 2026-12-15):**
+- **Subject words, port tweak:** besides the strict rule (term ≥ 4 letters, single words on an exact key match and < 3× in the transcript, multi-word within 1 edit), the **heard word must also be ≥ 4 letters**. It stops "few" → fovea (same phonetic key `fav`), the one wrong change in both the medical lecture and long-algo. Test it on the SQL clips, long-algo and MIT 9.04 and record the wrong-change count again. Spike E's two other proposals (plurals count as correct; a one-word term may match two heard words) are not approved yet: measure them in the same test and bring the numbers to Krishna.
+
 ## Phase 3 — `packages/ml` + early eval gate
 **Depends on:** Phases 1–2.
 **Goal:** registry, device tiers, self-hosted runtimes, download manager, the five workers, orchestrator with checkpoints/resume/device-lost fallback, `FakeMlProvider`, `/lab` end-to-end run. **Plus the early eval gate:** export test clips, ~15 labelled questions (`evals/questions-early.jsonl`), TypeScript runner, early `evals/baseline.json`, real `eval` / `eval:check`.
 **First step (Krishna, 2026-12-14):** convert `Oriserve/Whisper-Hindi2Hinglish-Swift` (Apache-2.0, whisper-base fine-tune) to ONNX ourselves (Optimum export, fp32 + q8, same layout as onnx-community Whisper repos), check its output matches the community port `Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @ 5f3742e on the Phase 1 clips (same text, WER within 0.01 on long-algo 0–600 s), publish it under our own HF account, and pin that revision in the registry. The third-party port is never shipped.
+**Default model check (Krishna, 2026-12-15):** before fixing which tier is the default on GPU laptops, compare **term recall** (share of spoken technical terms written correctly, after subject-word correction) next to WER for Apex and Swift on English technical lectures: the SQL clips, long-algo and MIT 9.04 (10–20 min). On the medical lecture Apex's term recall was much lower than Swift's (0.19 vs up to 0.63; "ratna" for retina) even though Apex has the better English WER. Add one English-science query (e.g. "retina") to the early eval set to see whether search still finds Apex's spelling. Krishna picks the default from both numbers.
 **Gate:** 10-min video end to end with live events; search mid-processing; cancel leaks nothing, resume works; no task > 200 ms; WASM path works; ML coverage ≥ 80%; `eval:check` passes against the early baseline.
 **Risks → fallbacks:**
 - Node can't run the same embedding model as the browser for evals → use Transformers.js in Node with the same registry entry; if a model only runs in the browser, export embeddings from `/lab` with the lecture data.
@@ -112,7 +165,8 @@ Each depends on Phase 5 plus the phases named; each gate includes Hallmark audit
 **Depends on:** Phases 6–13 (all flows exist to test under CSP).
 **Goal:** privacy page, Report dialog (sanitised), Vercel Analytics with opt-out, CSP + headers with build-time hashes, audits, "no content leaves" e2e.
 **Gate:** zero CSP errors in every flow on a preview; audits clean; Report URL contains nothing private.
-**Risks → fallbacks:** CSP breaks model downloads or the YouTube embed → exact hosts from Spike A; COOP/COEP stays off (DECISIONS); test every flow on the preview, not just locally.
+**COOP/COEP (approved by Krishna, 2026-12-15):** `COOP: same-origin` + `COEP: require-corp` on `/app/**` only, never on YouTube mode or the landing page (Phase 1: CPU transcription 5.1× faster when isolated). With the headers on, test on a preview that these still load: Hugging Face model downloads (`huggingface.co`, `*.hf.co`), the self-hosted ONNX Runtime and Tesseract files, and Vercel Analytics. If anything breaks, switch to `COEP: credentialless` and test again. Check `crossOriginIsolated === true` in Chrome; Firefox/Safari without `credentialless` run single-threaded, as today.
+**Risks → fallbacks:** CSP breaks model downloads or the YouTube embed → exact hosts from Spike A; COOP/COEP off on YouTube mode (DECISIONS 2026-12-15); test every flow on the preview, not just locally.
 
 ## Phase 15 — Landing, the 4 effects, sample lecture (Ponytail OFF)
 **Depends on:** Phases 5, 8 (real components in the live frame), 14 (headers).
@@ -129,12 +183,13 @@ Each depends on Phase 5 plus the phases named; each gate includes Hallmark audit
 ## Phase 17 — Evals (full set)
 **Depends on:** Phases 8–12 (all search channels), Krishna's labelling (~2 hours for ~70 questions).
 **Goal:** extend the Phase 3 runner to the full set, `report.py`, ablation A–F, WER, speed per tier; replace the early baseline; un-hide the landing proof with real numbers.
-**Gate:** `evals/reports/v1.0.md` complete; real numbers on the site, never rounded up.
+**Hinglish WER (Krishna, 2026-12-15):** Krishna corrects one Hinglish transcript by hand (~20 min of video) as the reference; the report gives a real Hinglish WER for Fast and Accurate, and the README uses it. The reference stays in `evals/private/`.
+**Gate:** `evals/reports/v1.0.md` complete, with the Hinglish WER; real numbers on the site, never rounded up.
 **Risks → fallbacks:** sample lecture (L1) still undecided → run on L2–L4 first, as BUILD_PROMPT allows; numbers lower than hoped → publish them honestly and list fixes in `docs/v2-ideas.md`.
 
 ## Phase 18 — Polish, audits, real-world testing
 **Depends on:** Phase 17.
-**Goal:** Impeccable + SlopScan + Design Auditor, Vercel guidelines, keyboard and screen-reader pass, manual matrix (incl. forced Fast/WASM and a 3-hour lecture), 3–5 real users, GStack `/qa`, Reality Checker against every PRD acceptance criterion.
+**Goal:** Impeccable + SlopScan + Design Auditor, Vercel guidelines, keyboard and screen-reader pass, manual matrix (incl. forced Fast/WASM and a 3-hour lecture, plus the main flows under DevTools "Slow 4G" + 4–6× CPU throttling and one WASM-only run, timings recorded; Quality plan §4), 3–5 real users, GStack `/qa`, Reality Checker against every PRD acceptance criterion.
 **Gate:** every PRD V1 feature verified one by one; audits clean; feedback collected and key fixes merged.
 **Risks → fallbacks:** real users find a core flow confusing → fix before ship even if it costs a week; push nice-to-haves to `docs/v2-ideas.md`.
 

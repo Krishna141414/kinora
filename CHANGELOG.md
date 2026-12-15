@@ -4,6 +4,10 @@ All notable changes to Kinora are listed here. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Changed
+- V1 plan gets a Quality plan: each weak spot found in Phase 1 (transcript accuracy, depth labels, first-run download size, testing on slow devices, Hinglish accuracy) now has a phase that fixes or measures it.
+- Specs updated to match the Phase 1 decisions: the speech language is detected once per lecture and never forced to Hindi; subject-word correction uses the strict rule (the heard word must also be at least 4 letters); a moment whose depth label isn't confident is shown with no label; cross-origin isolation is planned for the processing routes only.
+
 ### Security
 - Internal packages are linked with `file:` paths, not `*`: the public npm scope `@kinora` belongs to someone else, so a non-workspace install could otherwise pull their package.
 

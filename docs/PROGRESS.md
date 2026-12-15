@@ -1,9 +1,18 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase 1 (Tech spikes): started 2026-12-13** on `feat/phase-1-spikes`. Order: Vitest flake (45 min cap) → spikes A–G in `/lab`.
-Phase 0 is done: PR #1 squash-merged into `main`; production at https://usekinora.vercel.app (alias `kinora-lake.vercel.app`).
-Repo https://github.com/Krishna141414/kinora · PR https://github.com/Krishna141414/kinora/pull/1
+**Between Phase 1 and Phase 2 (2026-12-15).** Phase 1 is done. A small docs PR on `docs/quality-plan` adds the Quality plan and logs Krishna's PR #2 review decisions. **Phase 2 has not started**: it waits for this PR to merge and for Krishna's "next".
+
+### After the Phase 1 merge (2026-12-15)
+- ✅ PR #2 (https://github.com/Krishna141414/kinora/pull/2), reviewed and approved by Krishna, squash-merged into `main` as `da79287`. Branch `feat/phase-1-spikes` deleted (local and remote).
+- ✅ Production deploy checked: Vercel build of `da79287` READY in ~28 s, aliased to `usekinora.vercel.app` and `kinora-lake.vercel.app`. `/` returns 200 with title "Kinora"; `/lab` and `/lab/print-test` return 404, so no lab code ships.
+- ✅ GStack upgraded 1.110.3.0 → 1.111.7.0 (no migrations needed). Anonymous usage data stays off (`telemetry: off`).
+- ✅ Krishna's review decisions logged (DECISIONS 2026-12-15): COOP/COEP on `/app/**` in Phase 14; the heard subject word must be ≥ 4 letters (Phase 2 port); Phase 3 compares term recall, not just WER, before picking the default speech model.
+- ✅ Quality plan added to `docs/plans/v1-plan.md` (transcript accuracy, depth labels, first-run download size, slow-device testing, Hinglish WER), with Phase 2, 3, 14, 17 and 18 entries. Specs that disagreed with the decisions were updated: ARCHITECTURE §5.3 (language once per lecture, junk filter, strict subject-word rule), PRD F-15 (no label when confidence is low), SECURITY §3.3 (COOP/COEP approved).
+- ⏳ Docs PR for the above: open, waiting for Krishna's merge OK.
+
+### Phase 1 (Tech spikes): 2026-12-13 → 2026-12-15, done
+Ran on `feat/phase-1-spikes`. Order: Vitest flake (45 min cap) → spikes A–G in `/lab`. Phase 0: PR #1 (https://github.com/Krishna141414/kinora/pull/1). Repo https://github.com/Krishna141414/kinora.
 
 ### After the Phase 0 merge (done by Krishna, 2026-12-11 → 12-13)
 - GStack upgraded to 1.110.3.0.
@@ -16,8 +25,8 @@ Repo https://github.com/Krishna141414/kinora · PR https://github.com/Krishna141
 | 1 | PROGRESS update (post-merge steps, clips) | ✅ 2026-12-13 |
 | 2 | Vitest flake (45 min cap) | ✅ 2026-12-13, solved in ~10 min. Root cause: a lowercase drive letter in the working directory (VS Code opens the folder as `d:\…`) made Vitest load its runner twice. Reproduced 10/10 with a `d:\` cwd, 0/10 with `D:\`. Fix: `npm test` runs `scripts/vitest.mjs`, which upper-cases the drive letter first; now 0/10 either way, and from PowerShell. Raw `npx vitest` from a `d:\` terminal still hits it: use `npm test` |
 | 3 | Plan: `docs/plans/phase-1-design.md` (how the spikes run, Krishna's GPU rules) + `docs/plans/phase-1.md` (10 tasks) | ✅ 2026-12-13, approved by Krishna |
-| 4 | Spikes A–G in `/lab` (plan Tasks 2–9) | ⏳ partly done, see the table below |
-| 5 | `spike-results.md`, DECISIONS, CHANGELOG, SECURITY hosts, review, PR (plan Task 10) | ⏳ after the spikes |
+| 4 | Spikes A–G in `/lab` (plan Tasks 2–9) | ✅ 2026-12-15, see the table below |
+| 5 | `spike-results.md`, DECISIONS, CHANGELOG, SECURITY hosts, review, PR (plan Task 10) | ✅ 2026-12-15, PR #2 merged |
 
 ### Phase 1 spike status (updated 2026-12-14, Spikes D + E done)
 Raw results live in `evals/private/spikes/` (gitignored). The working ledger, with every ruling and finding, is `.superpowers/sdd/phase-1/progress.md` (also gitignored, so the key numbers are copied here).
@@ -33,12 +42,12 @@ Raw results live in `evals/private/spikes/` (gitignored). The working ledger, wi
 | 7 Spike E, subject words | ✅ 2026-12-14. Prompting unavailable (Transformers.js 4.3.2 ignores `prompt_ids`) → strict post-correction: multi-word ≤ 1 edit, single words exact key + < 3× in transcript, terms ≥ 4 letters | Plan rule: 52 wrong rewrites in SQL clips, 125 in long-algo. Strict rule: 6 right ("group buy"), 0 wrong in both. Apex term recall 0.68 → 0.76 EN, 0.67 → 0.75 Hinglish; Swift 0.75–0.88. SUM-as-"some" (14×) left to the phonetic search key + Fix a word. Medical terms (2026-12-15, MIT 9.04): 0–10 min has no terms (0 changes); 10–20 min recall Apex 0.13 → 0.19 (writes "ratna", "core tax"), Swift 0.50–0.56 → 0.56–0.63; 1 wrong "few" → fovea per transcript (+1 in long-algo). Rule tweaks proposed for Phase 2 |
 | 8 Spike F, Slides PDF + Devanagari print | ✅ | Chrome print-to-PDF: Devanagari shaping + text layer correct. pdf-lib + fontkit: looks right but text layer in visual order, so images-only PDFs. Slides PDF: 20 pages in 0.7 s, 872 KB, no network. fontkit is lab-only; ask Krishna before it goes into the real feature |
 | 9 Spike G, storage | ✅ re-run 2026-12-14 with long-algo's real data | **Real: 6.96 MB per lecture hour** (143 real segments, 256 windows, 214 frames with real 768-dim SigLIP vectors, no OCR/keyframes; Orama snapshot is half of it). Synthetic estimate was 12–15 MB/h (budget ≤ 30). Reopen → first result 45–46 ms. Orama `binary` snapshot crashes on a lecture-sized index ("Too deep objects"), so use `json` |
-| 10 Results, decisions, PR | ⏳ 2026-12-15, PR #2 open, CI + preview green; waiting for Krishna's merge OK | registry, CSP hosts, COOP/COEP 5.1×, privacy + secrets clean, build has no `/lab` |
+| 10 Results, decisions, PR | ✅ 2026-12-15, PR #2 reviewed by Krishna and squash-merged (`da79287`) | registry, CSP hosts, COOP/COEP 5.1×, privacy + secrets clean, build has no `/lab` |
 
-### Next (as of 2026-12-14, stopped here on Krishna's request: usage limit)
+### Phase 1 log (2026-12-14 → 12-15)
 Tasks 1–9 done, Spike G re-run done, strict subject-word rule confirmed (DECISIONS). Nothing is running.
 1. ✅ 2026-12-15 Medical subject words done (see `spike-results.md` Spike E → Medical terms).
-2. ⏳ **Task 10** (2026-12-15): ✅ summary + model registry in `spike-results.md`; ✅ ARCHITECTURE §6.1 table; ✅ SECURITY §3.1 hosts (`huggingface.co` + `*.hf.co`, no jsDelivr); ✅ COOP/COEP measured (isolated WASM 5.1× faster → §3.3 condition met, **needs Krishna's OK**); ✅ DECISIONS (COOP/COEP, CSP, Transformers.js pin, licences, frames/OCR, storage, PDFs, junk filter); ✅ CHANGELOG; ✅ privacy grep (40 transcript phrases, 0 hits) + secrets check (124 files clean); ✅ lint, typecheck, 106 tests, build (`out/` has only `/` and `/_not-found`, no lab code or ML libraries, 845 KB). `.gitattributes` already had `* text=auto eol=lf` since Phase 0 (the warnings came from Claude's edit scripts writing CRLF); nothing to change. ✅ GStack `/review` (inline, 0 critical, 1 informational auto-fixed: registry sizes are MiB; 4 gate hunks justified; outside voice not installed). ✅ PR #2 open (https://github.com/Krishna141414/kinora/pull/2); CI green. First Vercel preview failed type-check (`vitest` missing: Vercel installs only `apps/web`, like Phase 0's `typescript`) → `vitest` declared in `apps/web` devDependencies. ✅ Preview green: `/` 200, `/lab` 404. **Waiting for Krishna** to review the PR summary (and OK the COOP/COEP plan) before the squash-merge.
+2. ✅ **Task 10** (2026-12-15): ✅ summary + model registry in `spike-results.md`; ✅ ARCHITECTURE §6.1 table; ✅ SECURITY §3.1 hosts (`huggingface.co` + `*.hf.co`, no jsDelivr); ✅ COOP/COEP measured (isolated WASM 5.1× faster → §3.3 condition met, **needs Krishna's OK**); ✅ DECISIONS (COOP/COEP, CSP, Transformers.js pin, licences, frames/OCR, storage, PDFs, junk filter); ✅ CHANGELOG; ✅ privacy grep (40 transcript phrases, 0 hits) + secrets check (124 files clean); ✅ lint, typecheck, 106 tests, build (`out/` has only `/` and `/_not-found`, no lab code or ML libraries, 845 KB). `.gitattributes` already had `* text=auto eol=lf` since Phase 0 (the warnings came from Claude's edit scripts writing CRLF); nothing to change. ✅ GStack `/review` (inline, 0 critical, 1 informational auto-fixed: registry sizes are MiB; 4 gate hunks justified; outside voice not installed). ✅ PR #2 open (https://github.com/Krishna141414/kinora/pull/2); CI green. First Vercel preview failed type-check (`vitest` missing: Vercel installs only `apps/web`, like Phase 0's `typescript`) → `vitest` declared in `apps/web` devDependencies. ✅ Preview green: `/` 200, `/lab` 404. Krishna reviewed the PR, approved the COOP/COEP plan and the merge (2026-12-15).
 
 ### Background jobs (as of 2026-12-14)
 | Job | State |

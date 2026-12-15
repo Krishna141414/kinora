@@ -95,6 +95,7 @@ Legend: ★ = one of the **13 upgrade features** chosen on Dec 9. Every feature 
   - **EXAMPLE** — a worked example (code on screen, "maan lo", "for example", query/answer pattern)
   - **SHOWN** — on screen (code, slide or picture) but not said
   - **MENTIONED** — a passing mention (one short window, then the topic changes)
+  - **No label** — when the label's confidence is low, the moment is still listed (and played by Play all) but shows no depth chip. A missing label is better than a wrong one.
 - Sort: **Best explanation first** (default) or **Time order**. Shows duration of each moment, a preview with matched words highlighted, tag chips (said / code / slide / picture).
 - AC: for multi-moment eval questions, Recall@10 meets the baseline; depth labels match Krishna's labels on the eval set at a recorded accuracy; "GROUP BY" in a SQL lecture puts the real explanations above passing mentions.
 

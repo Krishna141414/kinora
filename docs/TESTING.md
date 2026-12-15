@@ -193,7 +193,7 @@ Lighthouse CI on the preview URL for `/` and `/privacy`: Performance ≥ 90, Acc
 |---|---|
 | Browsers | Chrome, Edge (full) · Firefox (Windows WebGPU / fallback) · Safari 26 (if a Mac/iPhone is available) |
 | Devices | Krishna's laptop (Accurate) · forced Fast + WASM · a normal college/lab laptop if possible · Android phone · iPhone if available |
-| Content | 3-hour lecture · Hinglish podcast via YouTube mode · SQL tutorial (GROUP BY) · medical lecture with diagrams · silent-heavy lecture |
+| Content | 3-hour lecture · Hinglish podcast on YouTube via the extension (captions + Listen mode) and via website paste mode · SQL tutorial (GROUP BY) · medical lecture with diagrams · silent-heavy lecture |
 | Sharing | Pack laptop → phone (WhatsApp transfer) → search works; extension Pack → website |
 | Extension on real YouTube | Chrome, Edge, Brave · manual captions, auto Hindi captions, no captions (Listen mode) · a 2-hour lecture · theater/fullscreen · SPA navigation through a playlist · Load unpacked from the release build |
 | Settings | dark/light/system, reduce motion, reduce transparency, analytics opt-out |

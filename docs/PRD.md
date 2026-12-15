@@ -281,7 +281,7 @@ Only real measured numbers appear on the site and README. Never rounded up.
 | OCR misreads code | Best-effort label, change detection, larger-font guidance, Copy code never claims exact |
 | CLIP doesn't understand Hinglish queries | Picture search uses the English-capable text side; Hinglish words mapped through Subject words / abbreviations; limitation stated in the UI help |
 | Storage quota on big lectures | Store only thumbnails + slide frames, not video; show usage; `navigator.storage.persist()` |
-| Browser differences (WebGPU) | WASM fallback, clear notices, test matrix in Phase 18 |
+| Browser differences (WebGPU) | WASM fallback, clear notices, test matrix in Phase 16 |
 | Pack files from strangers | Strict validation, size limits, no code, text rendered as text (`docs/SECURITY.md` §5) |
 | YouTube terms | Never download videos or audio. The extension reads the captions YouTube already loads and transcribes audio on the device while the user watches; nothing is stored as media; Packs from YouTube hold index + video id only. Website: official player + pasted transcripts. Note in `docs/SECURITY.md` §10 |
 | **YouTube page changes break caption reading or the dots** | Captions are read behind one small adapter with clear errors and the fallback chain (player captions → transcript panel → Listen mode); YouTube already requires a token on caption URLs, so we never re-fetch them (`docs/research.md` E1); a fake-YouTube e2e fixture + a manual check on real YouTube before every release |

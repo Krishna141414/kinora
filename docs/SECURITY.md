@@ -1,7 +1,7 @@
 # SECURITY — Kinora
 
 > **Skills for this file**
-> - **Cloudflare security-audit** — CSP, headers, privacy and permissions review (Phase 14 and before every release).
+> - **Cloudflare security-audit** — CSP, headers, privacy and permissions review (Phase 13 and before every release).
 > - **AI-Generated Code Security Auditor** agent — reviews risky code: Pack import, transcript parsing, file handling, Report builder, anything rendering user/third-party text.
 > - **GStack `/review`** — every PR, with this file as the checklist.
 > - **Context7** — current Next.js static-export + CSP guidance, Vercel headers, Transformers.js/ORT/Tesseract self-hosting options, Chrome MV3 rules (manifest CSP, permissions, offscreen, tabCapture) and WXT.
@@ -75,8 +75,8 @@ Strict-Transport-Security: max-age=63072000; includeSubDomains
 
 ### 3.3 COOP/COEP decision
 (Website. The extension sets its own isolation through manifest keys, §10.)
-Cross-origin isolation (needed for multi-threaded WASM / `SharedArrayBuffer`) is **off by default**: COEP can break the YouTube embed, and WebGPU doesn't need it. Only if Spike A shows a big WASM-tier gain, enable `COEP: credentialless` on processing routes only, then re-test YouTube mode. Log the decision.
-**Phase 1 result (2026-12-15):** 5.1× faster CPU transcription when isolated (Swift WASM RTF 0.489 → 0.095), so the gain is big. **Approved by Krishna (2026-12-15):** `COOP: same-origin` + `COEP` on `/app/**` only, added in Phase 13 (was Phase 14 before the 2026-12-15 replan); off for YouTube paste mode and the landing page. The header is `COEP: credentialless`; `COEP: require-corp` is only the fallback if `credentialless` causes a problem. Phase 13 tests that Hugging Face model downloads, the self-hosted runtime files and Vercel Analytics still load with the headers on (DECISIONS, `docs/plans/v1-plan.md` Phase 14).
+Cross-origin isolation (needed for multi-threaded WASM / `SharedArrayBuffer`) is **off by default**: COEP can break the YouTube embed, and WebGPU doesn't need it. Only if Spike A shows a big WASM-tier gain, enable `COEP: credentialless` on processing routes only, then re-test YouTube paste mode. Log the decision.
+**Phase 1 result (2026-12-15):** 5.1× faster CPU transcription when isolated (Swift WASM RTF 0.489 → 0.095), so the gain is big. **Approved by Krishna (2026-12-15):** `COOP: same-origin` + `COEP` on `/app/**` only, added in Phase 13 (was Phase 14 before the 2026-12-15 replan); off for YouTube paste mode and the landing page. The header is `COEP: credentialless`; `COEP: require-corp` is only the fallback if `credentialless` causes a problem. Phase 13 tests that Hugging Face model downloads, the self-hosted runtime files and Vercel Analytics still load with the headers on (DECISIONS, `docs/plans/v1-plan.md` Phase 13).
 
 ---
 

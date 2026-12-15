@@ -257,12 +257,12 @@ Transcript, All Moments list, Topic Index list, revision sheet, privacy page tex
 | 13 | **Fix a word** | Inline edit with a soft Iris-tint underline; "Fix all 12" button | Word settles with `spring.snappy`; glass toast "Search updated" with Undo |
 
 ### 8.3 Other screens
-- **Landing** — §10 effects; sections: Hero (headline, sub, 2 CTAs, live product frame in glass over the glow) → Scroll-scrub demo → "What it can find" bento (speech · code on screen · slides · pictures · Hinglish with script morph · YouTube · your recordings · All Moments) → Privacy ("Your video never leaves your laptop") → Proof (real eval numbers; hidden until Phase 17) → FAQ → Final CTA → Footer (Privacy · GitHub · Report a problem · made by Krishna).
+- **Landing** — §10 effects; sections: Hero (headline, sub, 2 CTAs, live product frame in glass over the glow) → Scroll-scrub demo → "What it can find" bento (speech · code on screen · slides · pictures · Hinglish with script morph · YouTube · your recordings · All Moments) → Privacy ("Your video never leaves your laptop") → Proof (real eval numbers; hidden until Phase 15) → FAQ → Final CTA → Footer (Privacy · GitHub · Report a problem · made by Krishna).
 - **Library (`/app`)** — bento grid of lecture cards (thumbnail, title, duration, status chip: Processing 42% / Paused · Resume / Ready / Error), storage used, "Add a video" card first. Empty state: big drop zone + "Paste a YouTube link" + "Open a Lecture Pack" + "Try the sample" (when ready).
 - **Before processing sheet** — title, language (segmented: Auto / English / Hindi-Hinglish), **Subject words**, toggles "Read text on screen" and "Understand pictures", "Notify me when done", "Keep laptop awake", tier line ("Your laptop: Strong — Accurate mode · change").
 - **Model download** — what/why/size, progress, retry; calm illustration of the logo flipping (logo loading motion).
 - **Processing view** — stage list (Extracting audio → Skipping silence → Transcribing → Reading the screen → Understanding pictures → Building search) with done/active/waiting states; live transcript; the search bar is already usable (feature 10).
-- **YouTube mode** — link field → player preview → transcript paste panel with a 3-step visual guide → "Make it searchable".
+- **YouTube paste mode** (website fallback; on YouTube itself the extension is used) — link field → player preview → transcript paste panel with a 3-step visual guide → "Make it searchable".
 - **Settings sheet** — Appearance (theme, reduce motion, reduce transparency), Performance (tier), Defaults (language, subject), Privacy ("Don't count my visits", Remove downloaded models, Clear all data), About (version, licence, GitHub).
 - **Report a problem dialog** — what will be sent (readable list), "Open on GitHub" / "Copy details".
 - **Privacy page** — plain words, generous type, no glass.

@@ -7,7 +7,7 @@
 > - **Chrome extension skill** — the MV3 extension (`apps/extension`), from Phase X (install needs Krishna's OK).
 > - **Addy Osmani agent skills** — performance budgets, workers, memory.
 > - **Matt Pocock skills** — types, discriminated unions, zod at boundaries.
-> - **Diagram Design** — turn §1 into the README architecture diagram (Phase 19).
+> - **Diagram Design** — turn §1 into the README architecture diagram (Phase 18).
 >
 > Anything marked **(verify)** must be confirmed with Context7 / Hugging Face MCP / a spike before relying on it. Record the result in `docs/DECISIONS.md`.
 
@@ -398,7 +398,7 @@ Same Dexie schema (`packages/db`) in the extension's origin; YouTube lectures ar
 ## 12. Phone mode
 - Phone = `(pointer: coarse)` and width < 768 px, or `navigator.userAgentData?.mobile`.
 - Layout switches to the phone layouts in `docs/DESIGN_SYSTEM.md` §8.3.
-- Processing own files is **blocked** with the friendly Pack message. Allowed: Library, Packs, YouTube mode, sample, search, Play all, Topic Index, revision sheet.
+- Processing own files is **blocked** with the friendly Pack message. Allowed: Library, Packs, YouTube paste mode, sample, search, Play all, Topic Index, revision sheet.
 - Embedding model download asked first; keyword + phonetic search work without it.
 
 ---

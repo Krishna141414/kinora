@@ -1,7 +1,16 @@
 # PROGRESS — Kinora
 
 ## Now
-**Between Phase 1 and Phase 2 (2026-12-15).** Phase 1 is done. A small docs PR on `docs/quality-plan` adds the Quality plan and logs Krishna's PR #2 review decisions. **Phase 2 has not started**: it waits for Krishna's "next".
+**Phase 2 (`packages/core`) started 2026-12-15** on `feat/phase-2-core`, Ponytail Full. Step 1 (plan) in progress: brainstorm → design → `docs/plans/phase-2.md`, waiting for Krishna's approval before any code.
+
+### Phase 2 steps
+| Step | What | Status |
+|---|---|---|
+| 0 | PR #3 production check | ✅ 2026-12-15: Vercel production deploy of `f0f8148` READY (`dpl_8Tew1roRECWJGjvBGzquxFXhahDn`); `usekinora.vercel.app/` 200, `/lab` and `/lab/print-test` 404 |
+| 1 | Plan (brainstorm → design → `docs/plans/phase-2.md`) | ⏳ |
+
+### Before Phase 2 (2026-12-15)
+Phase 1 done. Docs PR #3 added the Quality plan and logged Krishna's PR #2 review decisions.
 
 ### After the Phase 1 merge (2026-12-15)
 - ✅ PR #2 (https://github.com/Krishna141414/kinora/pull/2), reviewed and approved by Krishna, squash-merged into `main` as `da79287`. Branch `feat/phase-1-spikes` deleted (local and remote).

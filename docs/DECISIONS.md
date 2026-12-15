@@ -89,7 +89,7 @@ Every real decision: date, what, why, alternatives. Newest at the bottom of each
 
 ## Replan: extension first (2026-12-15)
 
-Phase numbers in the rows above are the pre-replan ones (old → new: 6–7 → 9 and 6, 8 → 6 and 10, 11 → 6 and 10, 12 → 11, 14 → 13, 15 → 12, 16 → 14, 17 → 15, 18 → 16, 19 → 18). The old plan is kept in `docs/history/BUILD_PROMPT_pre-replan.md`.
+Phase numbers in the rows above are the pre-replan ones (old → new, full map in BUILD_PROMPT §3: 3–5 unchanged · 6–7 → 9 + 6 · 8 → 6 + 10 · 9 → 6 · 10–11 → 6 + 10 · 12 → 11 · 13 → 6 + 10 · 14 → 12 + 13 · 15 → 12 · 16 → 14 · 17 → 15 · 18 → 16 · 19 → 18). The old plan is kept in `docs/history/BUILD_PROMPT_pre-replan.md`.
 
 | Date | Decision | Why | Alternatives |
 |---|---|---|---|

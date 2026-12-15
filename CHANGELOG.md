@@ -5,6 +5,10 @@ All notable changes to Kinora are listed here. Format: [Keep a Changelog](https:
 ## [Unreleased]
 
 ### Changed
+- Replanned V1 (approved 2026-12-15): V1 is now the Chrome extension on YouTube plus the website, shipped together. V2 becomes the AI layer (chat, summary, notes, flashcards, quiz); V3 adds an own Hinglish speech model, playlist search, offline use and Firefox. Every spec was updated; the old plan is archived in `docs/history/`.
+- New phase map: extension spikes (Phase X) after the core engine, one shared panel (`packages/ui`) used by both the extension and the website, shared storage code (`packages/db`), then the extension, the website, landing, trust, tests, evals, polish, Chrome Web Store and ship (Phases 3–18).
+- The website's planned "Capture mode" (sharing a tab to transcribe it) is dropped: the extension's Listen mode does the same job.
+- Placeholder scripts point at the new phases (`test:smoke` 14, `eval:report` 15, `build:sample` 12).
 - V1 plan gets a Quality plan: each weak spot found in Phase 1 (transcript accuracy, depth labels, first-run download size, testing on slow devices, Hinglish accuracy) now has a phase that fixes or measures it.
 - Specs updated to match the Phase 1 decisions: the speech language is detected once per lecture and never forced to Hindi; subject-word correction uses the strict rule (the heard word must also be at least 4 letters); a moment whose depth label isn't confident is shown with no label; cross-origin isolation is planned for the processing routes only.
 

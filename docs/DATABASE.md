@@ -6,13 +6,15 @@
 > - **Superpowers** TDD — every repository function and every migration is written test-first (fake-indexeddb).
 >
 > Global Skill Roles say "Supabase MCP" for databases — **not for Kinora.** There is no server database. Everything lives in the user's browser (IndexedDB via Dexie).
+>
+> **Two origins, one schema.** The website (`usekinora.vercel.app`) and the Chrome extension (`chrome-extension://<id>`) each have their own `kinora` database, built from the same code in `packages/db`. They never sync; a Lecture Pack moves a lecture between them (§6).
 
 ---
 
 ## 1. Principles
 1. **The video is never stored.** Only what's needed to search it: text, embeddings, small images, the index.
 2. **Saved data is sacred.** Schema changes only through new Dexie versions with upgrade functions and tests. Never rename/delete in place.
-3. **One write path.** Components never touch Dexie; they call repositories in `apps/web/lib/db/repos/*`.
+3. **One write path.** Components never touch Dexie; they call repositories in `packages/db/src/repos/*` (through the host app's services; `packages/ui` never imports `packages/db`).
 4. **Progressive saving.** Processing writes as it goes, so a closed tab can resume.
 5. **Everything deletable.** Per lecture, all data, and downloaded models — each with one button.
 
@@ -46,14 +48,17 @@ db.version(1).stores({
 | `id` | string (ULID) | |
 | `title` | string | |
 | `sourceType` | `'file' \| 'youtube' \| 'sample' \| 'pack'` | |
-| `youtubeId?` | string | validated 11-char id |
+| `youtubeId?` | string | validated 11-char id; required when `sourceType` is `youtube`. **In the extension, YouTube lectures are looked up by this id** (at most one lecture per video id per origin, enforced by the repository's upsert) |
+| `transcriptSource` | `'asr' \| 'captions' \| 'listen' \| 'paste'` | `asr` = own file through Whisper; `captions` = YouTube captions (extension); `listen` = Listen mode; `paste` = website paste mode |
+| `captionTrack?` | `{ lang, kind: 'manual' \| 'auto', translated: boolean, label }` | which YouTube track was read (`transcriptSource: 'captions'`) |
+| `listenedRanges?` | `[start, end][]` (s) | video time already heard in Listen mode (drives "Searching 12m of 58m so far") |
 | `file?` | `{ name, size, lastModified, type, durationSec, fingerprint }` | fingerprint = SHA-256 of first 4 MB + size |
 | `durationSec` | number | |
 | `language` | `'auto' \| 'en' \| 'hi'` | |
 | `subject` | `'general' \| 'sql' \| 'dsa' \| 'webdev' \| 'ml-ai' \| 'medical-physio'` | |
 | `customTerms` | string[] | user's subject words |
 | `tier` | `'fast' \| 'accurate'` | tier used |
-| `models` | `{ asr, vad, embed, clip?, ocr }` each `{ id, revision }` | needed for re-index/compat |
+| `models` | `{ asr?, vad?, embed, clip?, ocr? }` each `{ id, revision }` | needed for re-index/compat; caption and paste lectures have no `asr`/`vad`/`ocr` |
 | `features` | `{ screenText: boolean, pictures: boolean }` | |
 | `status` | `'queued' \| 'processing' \| 'paused' \| 'ready' \| 'error'` | |
 | `progress` | `{ stage, processedSec, totalSec }` | |
@@ -62,7 +67,7 @@ db.version(1).stores({
 | `pack?` | `{ importedAt, packFormat, appVersion }` | if imported |
 | `createdAt`, `updatedAt` | number (ms) | |
 
-**segments** — `id, lectureId, source ('speech'|'screen'), tag ('said'|'code'|'slide'), start, end, text, textPhonetic, lang ('en'|'hi'|'mixed'), frameId?, confidence?, edited?`
+**segments** — `id, lectureId, source ('speech'|'screen'), tag ('said'|'code'|'slide'), start, end, text, textPhonetic, lang ('en'|'hi'|'mixed'), frameId?, confidence?, edited?` (caption cues become `speech` segments)
 
 **windows** — `id, lectureId, start, end, segmentIds[], text, textPhonetic, embedding (Float32Array), topicSegmentId`
 
@@ -80,16 +85,16 @@ db.version(1).stores({
 
 **vocab** — `id, name, terms[], abbreviations { short: string[] }` (user lists only; built-in lists ship as JSON in `packages/core/vocab/`)
 
-**fileHandles** — `lectureId, handle (FileSystemFileHandle)` (Chrome/Edge only)
+**fileHandles** — `lectureId, handle (FileSystemFileHandle)` (website, Chrome/Edge only; unused in the extension)
 
 **settings** — `key, value`. Keys:
-`theme ('system'|'light'|'dark')`, `reduceTransparency ('system'|'on'|'off')`, `reduceMotion ('system'|'on'|'off')`, `tierOverride (null|'fast'|'accurate')`, `defaultLanguage`, `defaultSubject`, `notifyWhenDone`, `keepAwake`, `analyticsOptOut`, `mobileModelConsent`, `onboardingSeen`, `momentsSort ('best'|'time')`.
+`theme ('system'|'light'|'dark')`, `reduceTransparency ('system'|'on'|'off')`, `reduceMotion ('system'|'on'|'off')`, `tierOverride (null|'fast'|'accurate')`, `defaultLanguage`, `defaultSubject`, `notifyWhenDone`, `keepAwake`, `analyticsOptOut` (website), `mobileModelConsent` (website), `onboardingSeen`, `momentsSort ('best'|'time')`. Extension-only keys (preferred caption language, show dots on the progress bar, Listen mode tips seen) are fixed in Phase 7; `settings` is key/value, so adding keys needs no migration.
 Dexie is the main record for every setting. `theme` is also kept in `localStorage` by `next-themes`, and `reduceMotion` / `reduceTransparency` are copied to `localStorage` for a pre-paint read (DESIGN_SYSTEM §13). On load, Dexie wins if the two disagree.
 
 ---
 
-## 3. Repositories (`apps/web/lib/db/repos/`)
-`lectures.ts` create/get/list/rename/updateStatus/updateProgress/delete (cascades in one transaction across every table) · `segments.ts` appendMany/getRange/update · `windows.ts` appendMany/updateEmbeddings · `frames.ts` appendMany/getSlides/getThumb · `topics.ts` replaceForLecture · `indexes.ts` saveSnapshot/load · `checkpoints.ts` save/get/clear · `corrections.ts` apply/undo/list · `vocab.ts` · `handles.ts` save/get/verifyPermission · `settings.ts` get/set/subscribe · `storage.ts` estimate/persist/clearAll.
+## 3. Repositories (`packages/db/src/repos/`)
+`lectures.ts` create/get/getByYoutubeId/upsertYoutube/list/rename/updateStatus/updateProgress/delete (cascades in one transaction across every table) · `segments.ts` appendMany/getRange/update · `windows.ts` appendMany/updateEmbeddings · `frames.ts` appendMany/getSlides/getThumb · `topics.ts` replaceForLecture · `indexes.ts` saveSnapshot/load · `checkpoints.ts` save/get/clear · `corrections.ts` apply/undo/list · `vocab.ts` · `handles.ts` save/get/verifyPermission · `settings.ts` get/set/subscribe · `storage.ts` estimate/persist/clearAll.
 
 All writes during processing are **batched** (e.g. every 50 segments / 20 frames) inside transactions.
 
@@ -100,6 +105,7 @@ All writes during processing are **batched** (e.g. every 50 segments / 20 frames
 2. Otherwise: ask the user to pick the file once.
 3. Verify `name + size + lastModified` (fast); if any differ, verify `fingerprint`. Mismatch → `E_RELINK_MISMATCH`.
 4. Lectures without the video still open: search, moments, transcript, topics, slides, revision sheet all work; only playback asks for the file.
+5. YouTube lectures need no re-linking: the extension finds them by video id when that video is open; the website plays them in the embed.
 
 ---
 
@@ -141,6 +147,7 @@ corrections.json
   "lecture": {
     "title": "…", "sourceType": "file|youtube|sample",
     "youtubeId": "…", "file": { "name": "…", "size": 0, "durationSec": 0, "fingerprint": "…" },
+    "transcriptSource": "asr|captions|listen|paste", "captionTrack": { "lang": "hi", "kind": "auto", "translated": false, "label": "…" },
     "language": "hi", "subject": "sql", "customTerms": []
   },
   "models": { "embed": {"id":"…","revision":"…"}, "clip": {"id":"…","revision":"…"} },
@@ -150,7 +157,9 @@ corrections.json
 }
 ```
 
-**Export:** user picks options (include thumbnails / slide images) → size shown before saving → `Lecture title.kinora`.
+**YouTube Packs = index + video id only, never media.** When `sourceType` is `youtube`: `youtubeId` required, no `file`, and **no `thumbs/` or `slides/` entries** (the import rejects them). Text and vectors from frames (OCR text, CLIP vectors, if spike X5 ships screen search on YouTube) are index data and may be included. A file Pack has `file` and no `youtubeId`. Enforced by the manifest's zod schema.
+
+**Export:** user picks options (include thumbnails / slide images; file lectures only) → size shown before saving → `Lecture title.kinora`. Works the same in the extension's side panel and on the website.
 
 **Import (worker):**
 1. Size checks (file ≤ 300 MB; total uncompressed ≤ 400 MB; ≤ 5,000 entries; ratio guard against zip bombs).
@@ -159,7 +168,7 @@ corrections.json
 4. Compatibility: `packFormat` ≤ current (older formats upgraded by converters in `packages/core/pack/upgrade`). Embed model mismatch → keep text, re-embed with the current model (warn). CLIP mismatch → picture search off for that lecture until re-processed with the video.
 5. Write all rows in one transaction with **new IDs** (never trust incoming IDs).
 6. **Rebuild the Orama index** from the data in `index.worker` (never deserialize an index from a Pack).
-7. Re-link: YouTube → ready to play; file → ask to pick the same file (verify as §4).
+7. Re-link: YouTube → ready (extension: open `youtube.com/watch?v=<id>`; website: the embed); file → ask to pick the same file (verify as §4). If a YouTube lecture with the same video id already exists in this origin, ask before replacing it.
 
 **Versioning rule:** any change to the Pack layout bumps `packFormat` and adds an upgrade converter + a fixture Pack of the old format to the tests. Old Packs must open forever.
 
@@ -191,6 +200,6 @@ corrections.json
 ---
 
 ## 9. Eval data (not in IndexedDB)
-- `/lab` → "Export lecture data" writes `evals/lectures/<L>.json` (segments, windows, frames meta, topics, settings, models).
+- `/lab` → "Export lecture data" writes `evals/lectures/<L>.json` (segments, windows, frames meta, topics, settings, models). The extension's dev build has the same export for YouTube caption lectures (Phase X / 8); their text is third-party, so it goes to `evals/private/` only.
 - Own lectures → `evals/lectures/`. Third-party → `evals/private/` (gitignored).
 - Format = the Pack JSON shapes (same zod schemas), so the eval runner reuses `packages/core` loaders.

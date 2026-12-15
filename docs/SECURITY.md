@@ -44,7 +44,7 @@ style-src 'self' 'unsafe-inline';
 img-src 'self' data: blob: https://i.ytimg.com;
 media-src 'self' blob:;
 font-src 'self';
-connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co;
+connect-src 'self' https://huggingface.co https://*.hf.co;
 frame-src https://www.youtube-nocookie.com https://www.youtube.com;
 worker-src 'self' blob:;
 object-src 'none';
@@ -57,7 +57,8 @@ Notes:
 - `'wasm-unsafe-eval'` is required for WASM (ONNX Runtime, Tesseract). **No** `'unsafe-eval'`.
 - Next.js static export emits inline scripts. Generate **SHA-256 hashes** of them at build (post-build script writes them into the CSP in `vercel.json`) **(verify approach with Context7)**. Only if that proves impossible, fall back to `'unsafe-inline'` for `script-src` — log it in `docs/DECISIONS.md` and keep everything else strict.
 - `style-src 'unsafe-inline'` is accepted (Motion/inline styles); styles can't exfiltrate data with this CSP.
-- Hugging Face file hosts change (LFS/CDN/Xet storage). Find the real hosts in Spike A from the Network panel and list them exactly; avoid broad wildcards where possible.
+- Hugging Face file hosts change (LFS/CDN/Xet storage). **Phase 1 result:** every model download in every spike went to `huggingface.co` (API + redirects) and `us.aws.cdn.hf.co` (files). The CDN host is region-dependent, so `https://*.hf.co` stays (it also covers Xet bridge hosts); `*.huggingface.co` was never seen and is dropped. Re-check on the Vercel preview with the CSP in Report-Only before enforcing (Phase 3).
+- **`cdn.jsdelivr.net` is not allowed.** Transformers.js 4.3.2 loads ONNX Runtime's WASM files from it by default, and Tesseract.js 7 loads its worker, core and language data from it. Phase 3 self-hosts all of them (`env.backends.onnx.wasm.wasmPaths`, Tesseract `workerPath`/`corePath`/`langPath`) under `'self'`.
 - Vercel Web Analytics loads from the same origin (`/_vercel/insights/…`) → covered by `'self'` **(verify)**.
 
 ### 3.2 Other headers
@@ -73,6 +74,7 @@ Strict-Transport-Security: max-age=63072000; includeSubDomains
 
 ### 3.3 COOP/COEP decision
 Cross-origin isolation (needed for multi-threaded WASM / `SharedArrayBuffer`) is **off by default**: COEP can break the YouTube embed, and WebGPU doesn't need it. Only if Spike A shows a big WASM-tier gain, enable `COEP: credentialless` on processing routes only, then re-test YouTube mode. Log the decision.
+**Phase 1 result (2026-12-15):** 5.1× faster CPU transcription when isolated (Swift WASM RTF 0.489 → 0.095), so the gain is big: planned for `/app/**` in Phase 14, pending Krishna's OK (DECISIONS).
 
 ---
 

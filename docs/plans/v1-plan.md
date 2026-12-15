@@ -54,9 +54,21 @@ Failure modes no single phase's "Done when" list fully covers, most likely to hu
 - Orama hybrid scoring doesn't combine well with the phonetic channel → keep weights in one config file; keyword-first then meaning merge as specified.
 - Medical/physio vocab quality → Krishna asks a physio student to check it; until then mark it "draft".
 
+**Added from Spike D (Krishna, 2026-12-14):**
+- **Ranking:** RRF (k = 60) of keyword + phonetic BM25 and e5 vector rankings, not Orama's hybrid mode. Every e5 call goes through one embed function that adds `query: ` / `passage: `; a unit test fails if a window or query is embedded without its prefix.
+- **Query-word coverage:** share of the query's content words (and their phonetic keys) found in a span. Used for "only mentioned" / "nothing matches" (Spike D's negative query "binary search tree deletion" matched real BST mentions in every method; "deletion" was never said) and for the MENTIONED label below.
+- **Depth labels, improved method:** cut spans at topic changes; decide depth from how far a window's score stands out within its own lecture (not from min-max rescaled scores); drop `?`, "how" and "why" as teach cues. Re-check on the Phase 3 labelled set.
+- **Depth labels, fallback** if the improved method still doesn't separate EXPLAINED from MENTIONED on the Phase 3 labelled set: switch to simpler, measurable labels.
+  - **SHOWN:** the match comes only from on-screen text (OCR) or a picture (CLIP).
+  - **MENTIONED:** a brief hit, few query words found (low query-word coverage), short span.
+  - **EXPLAINED:** a long span with high query-word coverage and a sustained score across consecutive windows.
+  - Thresholds are set on the Phase 3 labelled set and logged in DECISIONS. Krishna decides which method ships, from the numbers.
+- **Lecture Pack compatibility test:** windows embedded on the GPU (e5 fp16) searched with CPU query vectors (e5 q8), and the reverse, vs same-dtype runs. Hit@3 / MRR must stay within the eval gate's 3 points; if not, embed with one dtype everywhere.
+
 ## Phase 3 — `packages/ml` + early eval gate
 **Depends on:** Phases 1–2.
 **Goal:** registry, device tiers, self-hosted runtimes, download manager, the five workers, orchestrator with checkpoints/resume/device-lost fallback, `FakeMlProvider`, `/lab` end-to-end run. **Plus the early eval gate:** export test clips, ~15 labelled questions (`evals/questions-early.jsonl`), TypeScript runner, early `evals/baseline.json`, real `eval` / `eval:check`.
+**First step (Krishna, 2026-12-14):** convert `Oriserve/Whisper-Hindi2Hinglish-Swift` (Apache-2.0, whisper-base fine-tune) to ONNX ourselves (Optimum export, fp32 + q8, same layout as onnx-community Whisper repos), check its output matches the community port `Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @ 5f3742e on the Phase 1 clips (same text, WER within 0.01 on long-algo 0–600 s), publish it under our own HF account, and pin that revision in the registry. The third-party port is never shipped.
 **Gate:** 10-min video end to end with live events; search mid-processing; cancel leaks nothing, resume works; no task > 200 ms; WASM path works; ML coverage ≥ 80%; `eval:check` passes against the early baseline.
 **Risks → fallbacks:**
 - Node can't run the same embedding model as the browser for evals → use Transformers.js in Node with the same registry entry; if a model only runs in the browser, export embeddings from `/lab` with the lecture data.
@@ -138,4 +150,4 @@ Each depends on Phase 5 plus the phases named; each gate includes Hallmark audit
 - **Context and scope creep:** one phase per branch; anything new goes to `docs/v2-ideas.md` unless Krishna approves it.
 - **Dependency drift:** exact pins; Dependabot security updates only (Phase 19); Next/Transformers.js upgrades only between phases with a decision logged.
 - **Vercel builds on Node 24, CI on Node 26:** if a build differs, reproduce on 24 locally before changing code.
-- **Vitest flake seen once in Phase 0:** if it repeats in CI, find the cause before Phase 1 continues (Krishna's instruction).
+- **Vitest flake (Phase 0):** solved in Phase 1 (lowercase drive letter → two Vitest instances; `npm test` goes through `scripts/vitest.mjs`). Always run tests with `npm test`, not bare `npx vitest`, on Windows.

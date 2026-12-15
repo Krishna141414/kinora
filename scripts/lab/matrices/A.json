@@ -1,0 +1,419 @@
+{
+  "spike": "asr",
+  "defaults": {
+    "timestamps": true
+  },
+  "rows": [
+    {
+      "clip": "GROUP BY.mp4",
+      "config": "base-gpu32",
+      "modelId": "onnx-community/whisper-base",
+      "revision": "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "q4"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY.mp4",
+      "config": "base-gpu16",
+      "modelId": "onnx-community/whisper-base",
+      "revision": "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp16",
+        "decoder_model_merged": "q4"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY.mp4",
+      "config": "base-wasm",
+      "modelId": "onnx-community/whisper-base",
+      "revision": "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+      "device": "wasm",
+      "dtype": "q8",
+      "language": null
+    },
+    {
+      "clip": "GROUP BY.mp4",
+      "config": "small-gpu16",
+      "modelId": "onnx-community/whisper-small",
+      "revision": "36050c46d777d46dc4b5f43f6d90574fc38f8732",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp16",
+        "decoder_model_merged": "q4"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY.mp4",
+      "config": "small-wasm",
+      "modelId": "onnx-community/whisper-small",
+      "revision": "36050c46d777d46dc4b5f43f6d90574fc38f8732",
+      "device": "wasm",
+      "dtype": "q8",
+      "language": null
+    },
+    {
+      "clip": "GROUP BY.mp4",
+      "config": "turbo-q4f16",
+      "modelId": "onnx-community/whisper-large-v3-turbo",
+      "revision": "360ebcde2559d60bb474678be3c1de9ef347d01a",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY.mp4",
+      "config": "apex-q4f16",
+      "modelId": "onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX",
+      "revision": "805e4515dcbd6a289b64b73c6b5e69130610f8ab",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY.mp4",
+      "config": "zero-gpu16",
+      "modelId": "onnx-community/zero-stt-hinglish-ONNX",
+      "revision": "81aea8d6a7b02e739522a23cd95428519f0535de",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY.mp4",
+      "config": "swift-gpu32",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "fp32"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY.mp4",
+      "config": "swift-wasm",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "wasm",
+      "dtype": "q8",
+      "language": null
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "base-gpu32",
+      "modelId": "onnx-community/whisper-base",
+      "revision": "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "q4"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "base-gpu32",
+      "modelId": "onnx-community/whisper-base",
+      "revision": "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "q4"
+      },
+      "language": "hi"
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "base-gpu32",
+      "modelId": "onnx-community/whisper-base",
+      "revision": "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "q4"
+      },
+      "language": "en"
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "small-gpu16",
+      "modelId": "onnx-community/whisper-small",
+      "revision": "36050c46d777d46dc4b5f43f6d90574fc38f8732",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp16",
+        "decoder_model_merged": "q4"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "small-gpu16",
+      "modelId": "onnx-community/whisper-small",
+      "revision": "36050c46d777d46dc4b5f43f6d90574fc38f8732",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp16",
+        "decoder_model_merged": "q4"
+      },
+      "language": "hi"
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "small-gpu16",
+      "modelId": "onnx-community/whisper-small",
+      "revision": "36050c46d777d46dc4b5f43f6d90574fc38f8732",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp16",
+        "decoder_model_merged": "q4"
+      },
+      "language": "en"
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "apex-q4f16",
+      "modelId": "onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX",
+      "revision": "805e4515dcbd6a289b64b73c6b5e69130610f8ab",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "apex-q4f16",
+      "modelId": "onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX",
+      "revision": "805e4515dcbd6a289b64b73c6b5e69130610f8ab",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": "hi"
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "zero-gpu16",
+      "modelId": "onnx-community/zero-stt-hinglish-ONNX",
+      "revision": "81aea8d6a7b02e739522a23cd95428519f0535de",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "zero-gpu16",
+      "modelId": "onnx-community/zero-stt-hinglish-ONNX",
+      "revision": "81aea8d6a7b02e739522a23cd95428519f0535de",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": "hi"
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "swift-gpu32",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "fp32"
+      },
+      "language": null
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "swift-gpu32",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "fp32"
+      },
+      "language": "hi"
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "swift-wasm",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "wasm",
+      "dtype": "q8",
+      "language": null
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "swift-wasm",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "wasm",
+      "dtype": "q8",
+      "language": "hi"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "base-gpu32",
+      "modelId": "onnx-community/whisper-base",
+      "revision": "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "q4"
+      },
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "base-wasm",
+      "modelId": "onnx-community/whisper-base",
+      "revision": "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+      "device": "wasm",
+      "dtype": "q8",
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "small-gpu16",
+      "modelId": "onnx-community/whisper-small",
+      "revision": "36050c46d777d46dc4b5f43f6d90574fc38f8732",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp16",
+        "decoder_model_merged": "q4"
+      },
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "small-wasm",
+      "modelId": "onnx-community/whisper-small",
+      "revision": "36050c46d777d46dc4b5f43f6d90574fc38f8732",
+      "device": "wasm",
+      "dtype": "q8",
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "turbo-q4f16",
+      "modelId": "onnx-community/whisper-large-v3-turbo",
+      "revision": "360ebcde2559d60bb474678be3c1de9ef347d01a",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "apex-q4f16",
+      "modelId": "onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX",
+      "revision": "805e4515dcbd6a289b64b73c6b5e69130610f8ab",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "zero-gpu16",
+      "modelId": "onnx-community/zero-stt-hinglish-ONNX",
+      "revision": "81aea8d6a7b02e739522a23cd95428519f0535de",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "swift-gpu32",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "fp32"
+      },
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "config": "swift-wasm",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "wasm",
+      "dtype": "q8",
+      "language": null,
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt"
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "turbo-q4f16",
+      "modelId": "onnx-community/whisper-large-v3-turbo",
+      "revision": "360ebcde2559d60bb474678be3c1de9ef347d01a",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "language": null
+    }
+  ]
+}

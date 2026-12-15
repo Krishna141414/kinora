@@ -168,7 +168,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 4. **Segmenting + windows:** merge/split ASR output ≤ 15 s at sentence ends; 25 s windows, 50% overlap, `segmentIds` kept, `textPhonetic` filled.
 5. **Vocab:** `packages/core/vocab/{general,sql,dsa,webdev,ml-ai,medical-physio}.json` — each with 80–200 terms + an abbreviations map (e.g. ACL, PCL, ROM, MMT, TENS, DBMS, SQL, DDL, DML, CTE, BFS, DFS, DP, API, DOM, CNN, RNN, LLM, RAG…) + `cues.json` (teach/example cues, EN + Hinglish). Loader + validation; post-correction function (phonetic match, conservative). **Ask Krishna to get the medical/physio list checked by a physio student if possible.**
 6. **Topics:** topic segmentation (ARCHITECTURE §5.8) + Topic Index builder (§5.9) with stopword lists (EN + Hinglish).
-7. **Search:** query pipeline (§7.1), Orama schema + hybrid query + weights file, code detection + screen boost, picture-score merge interface, keyword-first then meaning results.
+7. **Search:** query pipeline (§7.1), Orama schema + RRF fusion of the keyword/phonetic and vector rankings (not Orama's hybrid mode; see DECISIONS 2026-12-14) + weights file, code detection + screen boost, picture-score merge interface, keyword-first then meaning results.
 8. **Moments:** hits → merge → extend within topic segment → cap → dedupe → jump point → features → depth labels → both sorts (§7.3–7.5). All thresholds/weights in one config file.
 9. **Exporters:** `.txt`, `.srt`, `.vtt`, revision-sheet Markdown (escaped).
 10. **Pack:** manifest + file schemas, binary layouts, checksum helpers, upgrade-converter scaffold (for `packFormat` > 1 later).

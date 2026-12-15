@@ -1,0 +1,51 @@
+{
+  "spike": "pipeline",
+  "defaults": {
+    "timestamps": true,
+    "language": null
+  },
+  "rows": [
+    {
+      "clip": "long-algo.mp4",
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt",
+      "config": "apex-q4f16",
+      "modelId": "onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX",
+      "revision": "805e4515dcbd6a289b64b73c6b5e69130610f8ab",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "vad": "silero"
+    },
+    {
+      "clip": "long-algo.mp4",
+      "fromSec": 0,
+      "toSec": 600,
+      "refSrt": "long-algo.srt",
+      "config": "swift-gpu32",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "fp32"
+      },
+      "vad": "silero"
+    },
+    {
+      "clip": "GROUP BY HINGLISH.mp4",
+      "config": "apex-q4f16",
+      "modelId": "onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX",
+      "revision": "805e4515dcbd6a289b64b73c6b5e69130610f8ab",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "vad": "silero"
+    }
+  ]
+}

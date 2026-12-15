@@ -15,7 +15,7 @@
     "build": "npm run build -w @kinora/web",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "vitest run",
+    "test": "node scripts/vitest.mjs run",
     "format": "prettier --write .",
     "test:e2e": "node scripts/not-yet.mjs test:e2e 5",
     "test:smoke": "node scripts/not-yet.mjs test:smoke 16",
@@ -23,9 +23,11 @@
     "eval:report": "node scripts/not-yet.mjs eval:report 17",
     "eval:check": "node scripts/not-yet.mjs eval:check 3",
     "brand:export": "node scripts/not-yet.mjs brand:export 5",
-    "build:sample": "node scripts/not-yet.mjs build:sample 15"
+    "build:sample": "node scripts/not-yet.mjs build:sample 15",
+    "lab": "node scripts/lab/run.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "eslint": "10.16.0",
     "eslint-config-next": "16.5.1",
     "prettier": "3.10.2",

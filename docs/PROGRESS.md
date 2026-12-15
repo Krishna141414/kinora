@@ -1,8 +1,71 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase 0 (Setup, research, plan): done.** PR #1 reviewed (GStack `/review`), fixed and squash-merged into `main`; production at https://usekinora.vercel.app (alias `kinora-lake.vercel.app`). **Next: Phase 1 (tech spikes), after Krishna says "next".** First job in Phase 1: chase the Vitest flake (Open issues).
+**Phase 1 (Tech spikes): started 2026-12-13** on `feat/phase-1-spikes`. Order: Vitest flake (45 min cap) → spikes A–G in `/lab`.
+Phase 0 is done: PR #1 squash-merged into `main`; production at https://usekinora.vercel.app (alias `kinora-lake.vercel.app`).
 Repo https://github.com/Krishna141414/kinora · PR https://github.com/Krishna141414/kinora/pull/1
+
+### After the Phase 0 merge (done by Krishna, 2026-12-11 → 12-13)
+- GStack upgraded to 1.110.3.0.
+- Branch `chore/phase-0-setup` deleted.
+- GitHub "Automatically delete head branches" turned on.
+
+### Phase 1 steps
+| Step | What | Status |
+|---|---|---|
+| 1 | PROGRESS update (post-merge steps, clips) | ✅ 2026-12-13 |
+| 2 | Vitest flake (45 min cap) | ✅ 2026-12-13, solved in ~10 min. Root cause: a lowercase drive letter in the working directory (VS Code opens the folder as `d:\…`) made Vitest load its runner twice. Reproduced 10/10 with a `d:\` cwd, 0/10 with `D:\`. Fix: `npm test` runs `scripts/vitest.mjs`, which upper-cases the drive letter first; now 0/10 either way, and from PowerShell. Raw `npx vitest` from a `d:\` terminal still hits it: use `npm test` |
+| 3 | Plan: `docs/plans/phase-1-design.md` (how the spikes run, Krishna's GPU rules) + `docs/plans/phase-1.md` (10 tasks) | ✅ 2026-12-13, approved by Krishna |
+| 4 | Spikes A–G in `/lab` (plan Tasks 2–9) | ⏳ partly done, see the table below |
+| 5 | `spike-results.md`, DECISIONS, CHANGELOG, SECURITY hosts, review, PR (plan Task 10) | ⏳ after the spikes |
+
+### Phase 1 spike status (updated 2026-12-14, Spikes D + E done)
+Raw results live in `evals/private/spikes/` (gitignored). The working ledger, with every ruling and finding, is `.superpowers/sdd/phase-1/progress.md` (also gitignored, so the key numbers are copied here).
+
+| Task / spike | Status | Numbers so far |
+|---|---|---|
+| 1 Lab harness (`/lab`, `scripts/lab/run.mjs`, `matrix.mjs`, NVIDIA guard, GPU/RAM safety stop) | ✅ | Guard sees RTX 5060 Laptop (WebGPU vendor `nvidia`, `blackwell`, shader-f16 yes) |
+| 2 Spike A, speech models (WER, speed, Hinglish) | ✅ 2026-12-14, picks approved by Krishna | **Apex** accurate tier (WebGPU q4f16 577 MB, RTF 0.22, EN WER 0.127, clean Roman Hinglish); **Swift** fast tier + CPU fallback (GPU RTF 0.06–0.10 281 MB; WASM q8 RTF 0.16–0.49 102 MB, EN WER 0.147). Plain Whisper/turbo translate Hinglish into English; forcing `hi` loops in 3 of 5 models → always auto language. whisper-small WASM too slow (RTF 2.5, 10-min row skipped). No turbo / English-only mode in V1. Own Swift ONNX export is Phase 3's first step |
+| 3 Spike B, decode, VAD, codecs | ✅ 2026-12-14 | Streaming decode 257 ms/audio-min. **VAD: Silero** (vad-web uninstalled). Pipeline dry run 0–600 s: Apex+Silero RTF 0.17, WER 0.144; Swift+Silero RTF 0.04, WER 0.135; no GPU memory growth over 24 windows. Silence test: Apex 1 junk token per gap, **Swift loops on silence (3342 words in 69 s)** → VAD gating + junk filter mandatory. Codecs: Firefox no HEVC |
+| 4 Spike C, frames, OCR, CLIP | ✅ 2026-12-14. CLIP: **SigLIP-B16 everywhere**, approved (GPU P@5 0.69 vs clip-b32 0.58; WASM q8 522 ms/frame); MobileCLIP2 dropped (inference fails on fixed text length) | Frame check 11–19 ms. Change detection (hamming 8, MAD 12, 20 s gap, 2 s step): Recursion 5/5 slides exact; camera lecture keeps too many (1582/h), so camera video uses fixed 15 s sampling. OCR (Tesseract eng): grayscale + invert dark themes at native size → code/slide tag accuracy 0.60 → 0.71, CODECLIP 1016 → 660 ms/frame; upscale 1.5× worse (0.57, 2× slower). OCR useless on the 480p camera lecture (readable 2 %) |
+| 5 Long-run session (53 min, memory, RTF) | ✅ 2026-12-14 (Turbo, charger) | Apex+Silero RTF 0.224, **GPU memory flat over 127 windows (no leak, Run 2 skipped)**, Chrome 3.3–3.6 GB flat. Full-file WER 0.234 → 0.180 with a loop/junk filter (loops at 20–30 and 40–50 min; Russian/Chinese misfires). Vision at 15 s: SigLIP 24 ms/frame, OCR 98 ms/frame but 3 % readable → skip OCR on camera video. Transcript rerun done (identical text; 143 clean timed segments in `evals/private/spikes/long/run1-segments.json`). OCR: automatic per-lecture skip (8 spread samples, < ~10 % readable) noted for Phase 3 |
+| 6 Spike D, Hinglish search, spans | ✅ 2026-12-14. Krishna approved: **e5-small everywhere** (with `query: `/`passage: ` prefixes in one place), **RRF** instead of Orama hybrid, **no reranker**; depth-label fix + measurable fallback labels, query-word coverage and an fp16-vs-q8 Pack test moved to Phase 2 (`docs/plans/v1-plan.md`) | Hit@3 over 17 queries: keyword 0.65, +phonetic 0.71, **e5-small vector 0.94**, MiniLM vector 0.65, Orama hybrid+phon 0.82, RRF(e5 vector, kw+phon) 0.94, e5 + cross-encoder rerank 1.00 but 1.4–1.9 s/query on WASM. Orama's min-max hybrid hurts e5 (0.65). OCR-only `memo_cache` found. Negative: 0/10 methods return nothing (lecture really mentions BSTs) → Phase 2 needs a term-coverage "only mentioned" signal. Embedding 6–7 ms/window GPU, 148 WASM |
+| 7 Spike E, subject words | ✅ 2026-12-14. Prompting unavailable (Transformers.js 4.3.2 ignores `prompt_ids`) → strict post-correction: multi-word ≤ 1 edit, single words exact key + < 3× in transcript, terms ≥ 4 letters | Plan rule: 52 wrong rewrites in SQL clips, 125 in long-algo. Strict rule: 6 right ("group buy"), 0 wrong in both. Apex term recall 0.68 → 0.76 EN, 0.67 → 0.75 Hinglish; Swift 0.75–0.88. SUM-as-"some" (14×) left to the phonetic search key + Fix a word. Medical terms (2026-12-15, MIT 9.04): 0–10 min has no terms (0 changes); 10–20 min recall Apex 0.13 → 0.19 (writes "ratna", "core tax"), Swift 0.50–0.56 → 0.56–0.63; 1 wrong "few" → fovea per transcript (+1 in long-algo). Rule tweaks proposed for Phase 2 |
+| 8 Spike F, Slides PDF + Devanagari print | ✅ | Chrome print-to-PDF: Devanagari shaping + text layer correct. pdf-lib + fontkit: looks right but text layer in visual order, so images-only PDFs. Slides PDF: 20 pages in 0.7 s, 872 KB, no network. fontkit is lab-only; ask Krishna before it goes into the real feature |
+| 9 Spike G, storage | ✅ re-run 2026-12-14 with long-algo's real data | **Real: 6.96 MB per lecture hour** (143 real segments, 256 windows, 214 frames with real 768-dim SigLIP vectors, no OCR/keyframes; Orama snapshot is half of it). Synthetic estimate was 12–15 MB/h (budget ≤ 30). Reopen → first result 45–46 ms. Orama `binary` snapshot crashes on a lecture-sized index ("Too deep objects"), so use `json` |
+| 10 Results, decisions, PR | ⏳ 2026-12-15, PR #2 open, CI + preview green; waiting for Krishna's merge OK | registry, CSP hosts, COOP/COEP 5.1×, privacy + secrets clean, build has no `/lab` |
+
+### Next (as of 2026-12-14, stopped here on Krishna's request: usage limit)
+Tasks 1–9 done, Spike G re-run done, strict subject-word rule confirmed (DECISIONS). Nothing is running.
+1. ✅ 2026-12-15 Medical subject words done (see `spike-results.md` Spike E → Medical terms).
+2. ⏳ **Task 10** (2026-12-15): ✅ summary + model registry in `spike-results.md`; ✅ ARCHITECTURE §6.1 table; ✅ SECURITY §3.1 hosts (`huggingface.co` + `*.hf.co`, no jsDelivr); ✅ COOP/COEP measured (isolated WASM 5.1× faster → §3.3 condition met, **needs Krishna's OK**); ✅ DECISIONS (COOP/COEP, CSP, Transformers.js pin, licences, frames/OCR, storage, PDFs, junk filter); ✅ CHANGELOG; ✅ privacy grep (40 transcript phrases, 0 hits) + secrets check (124 files clean); ✅ lint, typecheck, 106 tests, build (`out/` has only `/` and `/_not-found`, no lab code or ML libraries, 845 KB). `.gitattributes` already had `* text=auto eol=lf` since Phase 0 (the warnings came from Claude's edit scripts writing CRLF); nothing to change. ✅ GStack `/review` (inline, 0 critical, 1 informational auto-fixed: registry sizes are MiB; 4 gate hunks justified; outside voice not installed). ✅ PR #2 open (https://github.com/Krishna141414/kinora/pull/2); CI green. First Vercel preview failed type-check (`vitest` missing: Vercel installs only `apps/web`, like Phase 0's `typescript`) → `vitest` declared in `apps/web` devDependencies. ✅ Preview green: `/` 200, `/lab` 404. **Waiting for Krishna** to review the PR summary (and OK the COOP/COEP plan) before the squash-merge.
+
+### Background jobs (as of 2026-12-14)
+| Job | State |
+|---|---|
+| Model prefetch (`prefetch-all.mjs`, run by Krishna) | ✅ 2026-12-14: all ASR (10/10), CLIP (3/3) and embedding (4/4) configs cached. MobileCLIP2 had failed all 3 passes because of a doubled `onnx/onnx/` path in our spike code; fixed and re-fetched by Claude (249 s) |
+| Timed CLIP comparison (20 rows) | ✅ 2026-12-14, 15/15 rows OK for clip-b32 + SigLIP, 5/5 MobileCLIP2 rows failed (dropped). Results in `docs/spike-results.md` |
+| Spike A matrix (`A.json`, 31 rows + 3 gap rows: Swift on long-algo, turbo on Hinglish) | ✅ 2026-12-14, all rows OK except row 28 skipped (whisper-small WASM too slow, Krishna's rule) |
+| CLIP CPU check (SigLIP-B16 vs clip-b32, both WASM q8, 4 short clips + long-algo 0–600 s) | ✅ 2026-12-14: SigLIP 522 ms/frame vs clip-b32 160. Krishna then chose **SigLIP-B16 everywhere** (one model, Packs always compatible; model id stored, no mismatch flow in V1) |
+| Task 3 leftovers: pipeline dry run + silence test (`B-pipeline.json`) | ✅ 2026-12-14 (first run discarded: test bugs, fixed in `b3a796f`) |
+| Playwright Firefox 162 install | ✅ finished 2026-12-13 |
+| MIT 9.04 lecture 1 `.mp4` + `.srt` (archive.org, curl) | ✅ finished 2026-12-13 (274 MB) |
+
+**Downloads finished.** Spike A, CLIP and embeddings run from the cached lab profiles.
+
+**Model licences so far:** whisper-* apache-2.0 · zero-stt-hinglish openrail · Silero VAD MIT · clip-vit-base-patch32 MIT · MobileCLIP2 **apple-amlr (likely can't ship if V2 is paid)** · SigLIP base apache-2.0 (Xenova card has no tag) · MiniLM-L12 / e5-small: check the base model cards in Task 6.
+
+### Phase 1 test clips (`D:\kinora-test-clips\`, never copied into the repo)
+| Clip | Content | Length | Video | Audio | Size |
+|---|---|---|---|---|---|
+| `GROUP BY.mp4` | SQL GROUP BY, English | 2:53 | H.264 1920×1194, 30 fps | AAC 48 kHz stereo | 202 MB |
+| `GROUP BY HINGLISH.mp4` | same topic, Hinglish | 2:35 | H.264 1916×1198, 30 fps | AAC 48 kHz stereo | 180 MB |
+| `CODECLIP.mp4` | code on screen | 5:02 | H.264 1918×1198, 30 fps | AAC 48 kHz stereo | 353 MB |
+| `Recursion Recording.mp4` | Google Slides lecture | 1:41 | H.264 1848×1138, 30 fps | AAC 48 kHz stereo | 108 MB |
+| `long-algo.mp4` | MIT 6.006 Lecture 1 | 53:21 | H.264 480×270, 29.97 fps (+ a 2nd `mp4v` video track Mediabunny can't decode) | AAC 48 kHz stereo | 116 MB |
+| `long-algo.srt` | reference transcript for WER | ends 53:21, 1030 cues | — | — | 71 KB |
+
+Probed with Mediabunny 1.66.7 in Node. All MP4. The "60-minute file" is 53 min, close enough for the memory test. Reference transcripts go only in `evals/private/`.
 
 ## Phase 0 steps (BUILD_PROMPT §Phase 0)
 
@@ -32,12 +95,11 @@ Repo https://github.com/Krishna141414/kinora · PR https://github.com/Krishna141
 - Visual screenshot baselines must be made on Linux in CI. Add an "update snapshots" CI job in Phase 5.
 - Check Vercel's supported Node versions in step 8. If 26 isn't offered, Vercel builds with the newest it has, and CI stays on 26 (`.nvmrc`). `package.json` has no `engines` field on purpose, so Vercel won't refuse to build.
 - Vercel may need its GitHub app authorised once (Krishna clicks).
-- Krishna is gathering Phase 1 test clips: 2 min English, 2 min Hinglish, 2 min VS Code (font 18+), 2 min slides/diagrams, one 60-min file.
+- Phase 1 test clips arrived (table under "Now").
 - Phase 5 (from the PR #1 review): start the `@theme` block with `--color-*: initial;` so Tailwind's built-in palette (`bg-blue-500`, `bg-white`) can't bypass the tokens; switch the `web` Vitest project to `happy-dom` when the first UI test lands.
-- **Between phases, remind Krishna about the GStack upgrade** (1.109.2.0 → 1.110.3.0 available; he said "not now" on 2026-12-11).
 - Phase 5 proposals from research (need Krishna's OK then): measure glass blur 22 px vs 16 px on an integrated GPU and a phone; add "no glass nested inside glass" to DESIGN_SYSTEM §6.4.
 
 ## Open issues
-- **Vitest flake (must be resolved before Phase 1 continues):** seen in local Git Bash runs in bursts (once at 12:19, then a streak of ~6 failures at 12:47–12:51 on 2026-12-11), never in PowerShell and never in CI (3 green runs). Symptom: `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, "no tests". From vitest's source, the test file got a **second instance** of vitest's runner module that never had its collector context set, so the module was evaluated twice. Ruled out: drive-letter case (`d:` vs `D:`), `PWD`/`OLDPWD`/`SHELL`/`MSYSTEM`/`TERM`, pool (`forks` vs `threads`), the results cache, running lint or `npm install` right before (0/41 failures in targeted retries afterwards). Next step at the start of Phase 1: run a long Git Bash loop with a diagnostic that logs the resolved vitest path on failure, and add a real `packages/core` test to see whether package projects are affected too.
 - Vercel's first build (from this branch, oddly marked production) failed because Vercel installs only the `apps/web` workspace, so root-level `typescript` was missing. Fixed by declaring `typescript` in `apps/web`. Nothing went live from the failed build.
+- Same cause in Phase 1: the lab's `*.test.ts` files under `apps/web` need `vitest` types at `next build` time, so `vitest` is declared in `apps/web` too. Rule: anything `apps/web` code imports, test files included, must be in `apps/web/package.json`.
 - Last30days: Reddit returned HTTP 403/429, and X/YouTube aren't configured, so research leaned on HN, dev.to, GitHub and the web.

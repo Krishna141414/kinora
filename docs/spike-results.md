@@ -1,8 +1,35 @@
 # Spike results — Phase 1
 
-> Numbers from Krishna's laptop, raw JSON in `evals/private/spikes/` (gitignored). Plan: `docs/plans/phase-1.md`. Filled in task by task; the per-spike tables and the model registry are completed in Task 10.
+> Numbers from Krishna's laptop, raw JSON in `evals/private/spikes/` (gitignored). Plan: `docs/plans/phase-1.md`. Summary and model registry first, then the details per spike.
 
 **GPU adapter (every run):** vendor `nvidia`, architecture `blackwell` (RTX 5060 Laptop), `shader-f16` yes, maxBufferSize 2 GiB, 16 GB device memory, 24 threads. Chrome 158, separate lab profile.
+
+## Summary and model registry (Task 10)
+
+| Spike | Picked | Key number | Why |
+|---|---|---|---|
+| A speech | **Apex** accurate, **Swift** fast + CPU | Apex RTF 0.22, EN WER 0.127; Swift GPU RTF 0.06–0.10, WASM 0.16–0.49 | Only Hindi2Hinglish models keep Hinglish words; others translate them into English |
+| B decode + VAD | Mediabunny streaming, **Silero v5** | 257 ms per audio minute; Silero cuts 2× more silence than vad-web | Swift invents thousands of words in silence; one ONNX Runtime |
+| Long run (53 min) | no mitigation needed | GPU memory flat over 127 windows; WER 0.234 → 0.180 with a loop/junk filter | Phase 3 ships the filter |
+| C frames, OCR, CLIP | change detection (screen) / 15 s (camera); Tesseract eng with invert-if-dark + per-lecture auto-skip; **SigLIP-B16** everywhere | slides 5/5 exact; OCR tag accuracy 0.71; SigLIP P@5 0.69 vs 0.58 | |
+| D search | **e5-small**, RRF (k = 60), no reranker | Hit@3 0.94 over 17 queries | Orama hybrid hurts e5 (0.65); reranker 1.4–1.9 s per query on WASM |
+| E subject words | strict post-correction (no prompting possible) | SQL: 0 wrong rewrites, recall 0.68 → 0.76 | a wrong rewrite is worse than a missed fix |
+| F PDFs | browser print for text PDFs; pdf-lib for image PDFs | Slides PDF 20 pages in 0.7 s | pdf-lib's Devanagari text layer is in visual order |
+| G storage | Dexie + Orama `json` snapshot | real 6.96 MB per lecture hour; reopen 45 ms | `binary` snapshot crashes on a lecture-sized index |
+
+### Model registry (seeds `packages/ml/registry`, ARCHITECTURE §6.1)
+Every revision is a pinned commit. Sizes are the ONNX + tokenizer files for that dtype.
+
+| id | task | hfId @ revision | device · dtype | size | tier | licence |
+|---|---|---|---|---|---|---|
+| `asr-apex` | speech → text | `onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX` @ 805e451 | webgpu · q4f16 (encoder + merged decoder) | 577 MB | accurate | Apache-2.0 |
+| `asr-swift` | speech → text | our own ONNX export of `Oriserve/Whisper-Hindi2Hinglish-Swift` (Phase 3 step 1; lab used `Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @ 5f3742e, never shipped) | webgpu · fp32 / wasm · q8 | 281 / 102 MB (lab port) | fast + CPU fallback | Apache-2.0 |
+| `vad-silero` | voice detection | `onnx-community/silero-vad` @ e71cae9 (v5) | wasm · fp32 | 2.2 MB | both | MIT |
+| `embed-e5-small` | text embeddings (384-dim, `query: ` / `passage: ` prefixes) | `Xenova/multilingual-e5-small` @ 761b726 | webgpu · fp16 / wasm · q8 | 235 / 118 MB | both | MIT |
+| `clip-siglip-b16` | pictures (768-dim) | `Xenova/siglip-base-patch16-224` @ 4649052 | webgpu · fp16 / wasm · q8 | 407 / 210 MB | both | Apache-2.0 |
+| `ocr-eng` | screen text | Tesseract.js 7.0.0 + `@tesseract.js-data/eng` 4.0.0_best_int (LSTM, OEM 1) | wasm | 3 MB data + 2.9 MB core | both | Apache-2.0 |
+
+Runtime: `@huggingface/transformers` 4.3.2 (bundles `onnxruntime-web` 1.31.0-dev.20260914). Self-hosting the ORT WASM files and the Tesseract worker/core/language data is Phase 3 (the lab loaded them from `cdn.jsdelivr.net`, which the CSP will not allow).
 
 ## Spike C — CLIP (pictures and diagrams)
 
@@ -321,4 +348,22 @@ Term recall (share of spoken terms written correctly), raw → after the picked 
 - Apex (accurate tier) writes SQL terms worse than Swift here (0.68 vs 0.88 on English): it hears "group buy" and drops one "group by" sentence.
 - Bug fixed while testing: trailing punctuation ("having.") counted as a change; it's now compared without punctuation.
 
-**Picked:** the strict rule above (prototype in `apps/web/app/lab/search/subject.ts`, 7 unit tests; Phase 2 ports it test-first). Subject words help search through the phonetic key; post-correction only rewrites what it can rewrite safely, and keeps every change for undo.
+**Picked:** the strict rule above (prototype in `apps/web/app/lab/search/subject.ts`, 7 unit tests; Phase 2 ports it test-first).
+
+### Medical terms (2026-12-15, MIT 9.04 lecture 1, CC BY-NC-SA)
+Terms: retina, photoreceptor, cone, rod, fovea, optic nerve, LGN, thalamus, cortex, ganglion cell (rod and LGN are under 4 letters, so the rule never applies them). Same three configs as the SQL test, Silero VAD, all runs NVIDIA with no sample gaps. Reference counts come from the human `.srt` this time (plurals count), and a change counts as right only if the `.srt` has that term within ±3 s.
+
+- **First 10 minutes (0–10:00): no term is spoken** (the course introduction; the first one, "retina", comes at 10:06). WER Apex 0.123, Swift GPU 0.129, Swift WASM 0.133. 0 changes in all three. So that slice only shows the rule doesn't fire on unrelated speech.
+- So the same three configs also ran on **10:00–20:00**, which holds 16 of the lecture's 27 term mentions:
+
+| Config | WER | term recall raw → after rule | right fixes | wrong changes |
+|---|---|---|---|---|
+| Apex | 0.150 | **0.13 → 0.19** | 1 ("few" → fovea) | 1 ("few" → fovea) + 1 plural flattened ("ganglion cells" → "ganglion cell") |
+| Swift GPU | 0.158 | 0.56 → 0.63 | 1 | 1 |
+| Swift WASM | 0.167 | 0.50 → 0.56 | 1 | 1 |
+| long-algo (no medical content) | — | — | — | 1 ("few" → fovea) |
+
+- **Apex writes English science words in a Hindi-flavoured spelling:** "ratna" (retina, every time), "core tax" (cortex), "photo receptor", "latojumcloid" (lateral geniculate). Swift writes "retina" correctly 7/7. Post-correction can't fix Apex here: "ratna" is used ≥ 3 times (the speaker's-own-word guard), and "core tax" / "photo receptor" are two words for a one-word term.
+- **The strict rule isn't zero-error outside SQL.** "few" and "fovea" share the phonetic key `fav`, and "few" is rare in a transcript, so the < 3× guard doesn't stop it. The same pair also gives the one right fix (the speaker said "fovea", Whisper wrote "few").
+- **Proposed for the Phase 2 port (Krishna to decide):** (1) a heard word must also be ≥ 4 letters (removes every wrong "few" change here and in long-algo, loses the one right one); (2) a plural of the term counts as already correct (no "cells" → "cell"); (3) let a one-word term also match two heard words ("photo receptor", "core tax") within 1 edit, then measure wrong changes again on SQL + long-algo.
+- **For search:** recall here is about the transcript text. Whether "retina" still finds Apex's "ratna" (different phonetic keys: `ratan` vs `ratn`) is a vector-search question for the Phase 3 eval set; add one English-science query there. Subject words help search through the phonetic key; post-correction only rewrites what it can rewrite safely, and keeps every change for undo.

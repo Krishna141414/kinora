@@ -55,6 +55,60 @@
       "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
       "device": "wasm",
       "dtype": "q8"
+    },
+    {
+      "spike": "pipeline",
+      "clip": "MIT9_04F13_lec01_300k.mp4",
+      "fromSec": 600,
+      "toSec": 1200,
+      "refSrt": "MIT9_04F13_lec01_300k.srt",
+      "vad": "silero",
+      "timestamps": true,
+      "language": null,
+      "silenceTest": false,
+      "config": "apex-q4f16",
+      "modelId": "onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX",
+      "revision": "805e4515dcbd6a289b64b73c6b5e69130610f8ab",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      }
+    },
+    {
+      "spike": "pipeline",
+      "clip": "MIT9_04F13_lec01_300k.mp4",
+      "fromSec": 600,
+      "toSec": 1200,
+      "refSrt": "MIT9_04F13_lec01_300k.srt",
+      "vad": "silero",
+      "timestamps": true,
+      "language": null,
+      "silenceTest": false,
+      "config": "swift-gpu32",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "fp32",
+        "decoder_model_merged": "fp32"
+      }
+    },
+    {
+      "spike": "pipeline",
+      "clip": "MIT9_04F13_lec01_300k.mp4",
+      "fromSec": 600,
+      "toSec": 1200,
+      "refSrt": "MIT9_04F13_lec01_300k.srt",
+      "vad": "silero",
+      "timestamps": true,
+      "language": null,
+      "silenceTest": false,
+      "config": "swift-wasm",
+      "modelId": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "device": "wasm",
+      "dtype": "q8"
     }
   ]
 }

@@ -6,6 +6,7 @@ import type { Segment, Window } from '../types/rows';
  * Search windows over speech + screen segments (ARCHITECTURE §5.7): `sizeSec` long, stepping
  * `sizeSec × (1 − overlap)`; the last one reaches the end. Stretches with no segment get no
  * window. Ids are `<lectureId>/win/<n>`; embeddings are added later by the embed worker.
+ * Throws a RangeError when `sizeSec` ≤ 0 or `overlap` is outside [0, 1).
  * @example buildWindows(segments, { lectureId }) // 25 s windows, 50 % overlap
  */
 export function buildWindows(
@@ -13,7 +14,12 @@ export function buildWindows(
   o: { lectureId: LectureId; sizeSec?: number; overlap?: number },
 ): Window[] {
   const size = o.sizeSec ?? 25;
-  const step = size * (1 - (o.overlap ?? 0.5));
+  const overlap = o.overlap ?? 0.5;
+  // Either would make the step 0 or negative, and the loop below would never end.
+  if (!(size > 0)) throw new RangeError(`sizeSec must be above 0 (got ${size}).`);
+  if (!(overlap >= 0 && overlap < 1))
+    throw new RangeError(`overlap must be at least 0 and below 1 (got ${overlap}).`);
+  const step = size * (1 - overlap);
   const sorted = [...segments].sort((a, b) => a.start - b.start);
   const total = Math.max(0, ...sorted.map((s) => s.end));
   const windows: Window[] = [];

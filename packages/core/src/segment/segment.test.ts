@@ -161,4 +161,15 @@ describe('buildWindows', () => {
   it('returns [] for no segments', () => {
     expect(buildWindows([], { lectureId: L })).toEqual([]);
   });
+  it('rejects settings that would never move forward (overlap outside [0, 1), size ≤ 0)', () => {
+    for (const bad of [{ overlap: 1 }, { overlap: 1.5 }, { overlap: -0.1 }, { overlap: NaN }])
+      expect(() => buildWindows(every5, { lectureId: L, ...bad })).toThrow(
+        /overlap must be at least 0 and below 1/,
+      );
+    for (const sizeSec of [0, -5, NaN])
+      expect(() => buildWindows(every5, { lectureId: L, sizeSec })).toThrow(
+        /sizeSec must be above 0/,
+      );
+    expect(buildWindows(every5, { lectureId: L, overlap: 0 })).toHaveLength(3);
+  });
 });

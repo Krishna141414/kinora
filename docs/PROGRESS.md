@@ -1,7 +1,15 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase 2 (`packages/core` + caption parsers) started 2026-12-16** on `feat/phase-2-core` (fresh off `main`), Ponytail Full.
+**Phase 2 done (2026-12-16). Next: Phase X, extension spikes** (BUILD_PROMPT §Phase X: branch `feat/phase-x-extension-spikes` off `main`, Ponytail Full, dev-only extension build via Load unpacked). **Waiting for Krishna's "next".**
+
+### After the Phase 2 merge (2026-12-16)
+- ✅ PR #6 squash-merged as `a0846a7` (CI `lint · typecheck · test · build` + Vercel green on `30dae08`); branch `feat/phase-2-core` deleted locally and on GitHub; `main` CI green on `a0846a7`.
+- ✅ Production deploy `dpl_ESvdL8HVB3T3m3TXLYnSmx61z11T` READY; `usekinora.vercel.app` + `kinora-lake.vercel.app`: `/` 200 (title "Kinora"), `/lab` and `/lab/print-test` 404.
+- ✅ GStack upgraded 1.111.7.0 → 1.112.0.0 (between phases, Krishna's call); no migrations, telemetry still off, no hooks enabled (setup's optional pre-push secrets hook left off).
+
+### Phase 2 (`packages/core` + caption parsers): 2026-12-16, done
+Ran on `feat/phase-2-core` (fresh off `main`), Ponytail Full.
 
 | Task (`docs/plans/phase-2.md`) | Status |
 |---|---|
@@ -13,9 +21,9 @@
 | Fix pass | ✅ lint, typecheck, 366 tests (259 core), core lines 99.1 %, `core:demo` unchanged |
 | Krishna's two answers: timing bound kept; plural rule on (test + DECISIONS) | ✅ 367 tests (260 core), core lines 99.1 % |
 | `buildWindows` guard (Krishna, before merge): RangeError for `overlap` outside [0, 1) and `sizeSec` ≤ 0 (both made the loop endless) | ✅ 368 tests, test hung on the old code |
-| PR #6 (https://github.com/Krishna141414/kinora/pull/6) → CI → Krishna's OK → merge | ⏳ CI green on `045c7bc` (`lint · typecheck · test · build`, Vercel); preview `/` 200 (title "Kinora"), `/lab` 404; merge state CLEAN. **Waiting for Krishna's OK to squash-merge** |
+| PR #6 (https://github.com/Krishna141414/kinora/pull/6) → CI → Krishna's OK → merge | ✅ CI green on `045c7bc` and again on `30dae08`; preview `/` 200, `/lab` 404; Krishna approved; squash-merged as `a0846a7` |
 
-**Subject-word re-measure (decided 2026-12-16: plural rule ON, re-run gives 8 changes, 0 wrong):** the ported rule (strict + heard word ≥ 4 letters) makes 9 changes over 15 transcripts: 8 right ("group buy" → GROUP BY) and 1 wrong; 0 wrong on SQL clips and long-algo (was 1, "few" → fovea); 1 wrong on MIT 9.04 10–20 min (Apex flattens "ganglion cells" → "ganglion cell"). Plural variant → 0 wrong, no cost: **recommended on, your call**. Two-word variant: 6–34 extra matches per transcript, nearly all wrong: stays off. Table: `docs/spike-results.md` Spike E "Phase 2 re-measure".
+**Subject-word re-measure (decided 2026-12-16: plural rule ON, re-run gives 8 changes, 0 wrong):** the ported rule (strict + heard word ≥ 4 letters) makes 9 changes over 15 transcripts: 8 right ("group buy" → GROUP BY) and 1 wrong; 0 wrong on SQL clips and long-algo (was 1, "few" → fovea); 1 wrong on MIT 9.04 10–20 min (Apex flattens "ganglion cells" → "ganglion cell"). Plural variant → 0 wrong, no cost: **on** (Krishna, 2026-12-16). Two-word variant: 6–34 extra matches per transcript, nearly all wrong: stays off. Table: `docs/spike-results.md` Spike E "Phase 2 re-measure".
 
 Housekeeping done 2026-12-16: PR #5 merged (`951a4ae`); the old `feat/phase-2-core` deleted locally and on GitHub (its 3 docs commits were checked line by line against `main`: all present except one superseded PROGRESS status line); `chrome-extensions` skill installed and mapped to Phases X, 7, 8, 17 (DECISIONS 2026-12-16). Local `docs/replan-extension-first` is squash-merged (PR #4) but kept until Krishna says.
 

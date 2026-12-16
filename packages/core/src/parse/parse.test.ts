@@ -91,9 +91,9 @@ describe('parseYouTubeCopy', () => {
   it('parses ~5 MB in linear time (< 1 s) and refuses more than the limit', () => {
     const pair = '12:34\nek line jo bahut baar repeat hoti hai lecture mein\n';
     const big = pair.repeat(Math.floor((MAX_TRANSCRIPT_CHARS - 10) / pair.length));
-    const t0 = performance.now();
+    const t0 = Date.now();
     expect(value(parseYouTubeCopy(big)).cues.length).toBeGreaterThan(80_000);
-    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(Date.now() - t0).toBeLessThan(1000);
     expect(parseYouTubeCopy(big + pair.repeat(5))).toMatchObject({
       ok: false,
       error: { code: 'E_TRANSCRIPT_PARSE' },

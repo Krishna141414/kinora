@@ -22,7 +22,7 @@ A **Chrome extension on YouTube plus a website**, shipped together in V1, that s
 
 **Owner:** Krishna — GitHub `Krishna141414`.
 **Repo:** `github.com/Krishna141414/kinora` (lowercase). **Local folder:** `D:\projects\Kinora\`.
-**Live URL:** `usekinora.vercel.app` (alias `kinora-lake.vercel.app`; `kinora.vercel.app` and `kinora-app.vercel.app` were taken). **License:** MIT.
+**Live URL:** `usekinora.vercel.app` (alias `kinora-lake.vercel.app`; `kinora.vercel.app` and `kinora-app.vercel.app` were taken). **License:** PolyForm Noncommercial 1.0.0 (holder Krishna Kushwah; commits before 2026-12-16 were MIT).
 
 ### 1.1 The six things that make Kinora different (never lose these)
 1. **All Moments, not one match.** Every place a topic comes up, labelled EXPLAINED / EXAMPLE / SHOWN / MENTIONED, with "Play all".
@@ -154,7 +154,7 @@ Global Skill Roles apply. These are the ones **active** for Kinora and exactly w
 | Launch video (optional, `launch-video/`) | **Remotion** |
 
 ### 5.5 Later versions
-- **V1 (from Phase X):** Chrome extension skill — install needs Krishna's OK (it was planned for V2 before the replan).
+- **V1 (from Phase X):** Chrome extension skill — proposed: Google's `chrome-extensions` skill from `GoogleChrome/modern-web-guidance` (Apache-2.0). **Not installed; install needs Krishna's OK before Phase X.**
 - **V2:** Vercel AI Elements (chat UI with timestamp citations).
 - **V3:** `hf-cli` (publish the Hinglish Whisper model).
 
@@ -182,10 +182,10 @@ Ponytail auto-starts in **full** mode every session. Switch it per phase as belo
 ## 7. Pre-approved installs (install with exact versions; check docs via Context7 first)
 
 **Runtime**
-`next`, `react`, `react-dom`, `tailwindcss` (+ its PostCSS/Vite plugin as the docs say), `@huggingface/transformers`, `tesseract.js`, `mediabunny`, `@orama/orama`, `@orama/plugin-data-persistence`, `dexie`, `dexie-react-hooks`, `zustand`, `zod`, `comlink`, `@tanstack/react-virtual`, `motion`, `gsap`, `lenis`, `next-themes`, `lucide-react`, `@number-flow/react`, `shiki`, `pdf-lib`, `fflate`, `@vercel/analytics`, `@ricky0123/vad-web` (only if Spike B picks it over Silero via Transformers.js), plus whatever the **shadcn CLI** adds for its components (`radix-ui` packages, `cmdk`, `sonner`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`).
+`next`, `react`, `react-dom`, `tailwindcss` (+ its PostCSS/Vite plugin as the docs say), `@huggingface/transformers`, `tesseract.js`, `mediabunny`, `@orama/orama`, `@orama/plugin-data-persistence`, `dexie`, `dexie-react-hooks`, `zustand`, `zod`, `comlink`, `@tanstack/react-virtual`, `motion`, `gsap`, `lenis`, `next-themes`, `lucide-react`, `@number-flow/react`, `shiki`, `pdf-lib`, `fflate`, `@vercel/analytics`, `@fontsource-variable/geist`, `@fontsource-variable/geist-mono`, `@fontsource-variable/noto-sans-devanagari` (OFL-1.1 font files; approved 2026-12-16), `@ricky0123/vad-web` (only if Spike B picks it over Silero via Transformers.js), plus whatever the **shadcn CLI** adds for its components (`radix-ui` packages, `cmdk`, `sonner`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`).
 
 **Dev**
-`wxt` (the extension build tool, `apps/extension` only; pre-approved by Krishna 2026-12-15; pre-1.0, so exact pin and upgrades only between phases), `typescript`, `eslint` (+ Next config), `prettier`, `vitest`, `@vitest/coverage-v8`, `happy-dom`, `@testing-library/react`, `@testing-library/user-event`, `fake-indexeddb`, `@playwright/test`, `@axe-core/playwright`, `tsx`, `@lhci/cli`.
+`wxt` (the extension build tool, `apps/extension` only; pre-approved by Krishna 2026-12-15; pre-1.0, so exact pin and upgrades only between phases) + `@wxt-dev/module-react` (WXT's React module, approved 2026-12-16), `typescript`, `eslint` (+ Next config), `prettier`, `vitest`, `@vitest/coverage-v8`, `happy-dom`, `@testing-library/react`, `@testing-library/user-event`, `fake-indexeddb`, `@playwright/test`, `@axe-core/playwright`, `tsx`, `@lhci/cli`.
 
 **Python (evals only, in `evals/.venv`)**
 `pandas`, `matplotlib`, `jiwer`.
@@ -231,6 +231,7 @@ Anything else → ask Krishna first, with the reason and size.
 - Model downloads are **per origin**: the extension and the website each download (and cache) their models once.
 - Report a problem never attaches transcripts, video names or search text automatically.
 - `evals/private/` is gitignored. Never commit third-party videos, audio or transcripts.
+- **Licence: PolyForm Noncommercial 1.0.0** (SPDX `PolyForm-Noncommercial-1.0.0`), holder Krishna Kushwah. `LICENSE` starts with `Required Notice: Copyright (c) 2026 Krishna Kushwah`; every `package.json` carries the SPDX id. Free for personal and educational use; commercial use requires Krishna's permission. Commits before 2026-12-16 stay MIT. New dependencies must have licences that allow this (permissive, OFL for fonts, MPL-2.0 only unmodified); never add GPL/AGPL code to what ships.
 
 ---
 

@@ -20,4 +20,6 @@ npm run lint; npm run typecheck; npm test; npm run build
 
 ## Licence
 
-[MIT](LICENSE)
+Free for personal and educational use; commercial use requires permission.
+
+Kinora is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE) (`PolyForm-Noncommercial-1.0.0`). Required Notice: Copyright (c) 2026 Krishna Kushwah. Commits made before 2026-12-16 were released under MIT, and the code in those commits stays available under MIT; all new code from 2026-12-16 on is PolyForm Noncommercial. Third-party libraries, fonts and models keep their own licences.

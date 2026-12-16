@@ -5,6 +5,8 @@ All notable changes to Kinora are listed here. Format: [Keep a Changelog](https:
 ## [Unreleased]
 
 ### Changed
+- Licence changed from MIT to the PolyForm Noncommercial License 1.0.0 (Krishna Kushwah): free for personal and educational use; commercial use requires permission. Commits before this change stay MIT. `LICENSE`, every `package.json`, README and CLAUDE.md updated; every dependency licence checked as compatible.
+- Approved for later phases: `@wxt-dev/module-react` (extension React module) and the Fontsource Geist, Geist Mono and Noto Sans Devanagari font packages.
 - Replanned V1 (approved 2026-12-15): V1 is now the Chrome extension on YouTube plus the website, shipped together. V2 becomes the AI layer (chat, summary, notes, flashcards, quiz); V3 adds an own Hinglish speech model, playlist search, offline use and Firefox. Every spec was updated; the old plan is archived in `docs/history/`.
 - New phase map: extension spikes (Phase X) after the core engine, one shared panel (`packages/ui`) used by both the extension and the website, shared storage code (`packages/db`), then the extension, the website, landing, trust, tests, evals, polish, Chrome Web Store and ship (Phases 3–18).
 - The website's planned "Capture mode" (sharing a tab to transcribe it) is dropped: the extension's Listen mode does the same job.

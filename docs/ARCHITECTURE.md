@@ -4,7 +4,7 @@
 > - **Superpowers** `/superpowers:write-plan` — turn each section into a phase plan before coding it.
 > - **transformers-js skill** + **Hugging Face MCP** — model choice, loading, WebGPU/WASM, ONNX availability, licences.
 > - **Context7** — current APIs for Next.js, WXT, the Chrome extension APIs (sidePanel, offscreen, tabCapture, runtime messaging), Transformers.js, Mediabunny, Tesseract.js, Orama, Dexie, Comlink, YouTube IFrame API, pdf-lib, fflate.
-> - **Chrome extension skill** — the MV3 extension (`apps/extension`), from Phase X (install needs Krishna's OK).
+> - **Chrome extension skill** — the MV3 extension (`apps/extension`), from Phase X (proposed: Google's `chrome-extensions`; install needs Krishna's OK).
 > - **Addy Osmani agent skills** — performance budgets, workers, memory.
 > - **Matt Pocock skills** — types, discriminated unions, zod at boundaries.
 > - **Diagram Design** — turn §1 into the README architecture diagram (Phase 18).
@@ -114,7 +114,7 @@ kinora/
 | Motion | **Motion** (`motion/react`) in the panel, the website app and the extension; **GSAP + ScrollTrigger + Lenis** on the landing page only | Motion tokens in `packages/ui/styles/motion.ts` |
 | State | **zustand** | Small stores, §9 |
 | Storage | **Dexie** (IndexedDB) in `packages/db` | `docs/DATABASE.md`; one database per origin (website, extension) |
-| Fonts | Website: `next/font`. Extension: bundled font files (no `next/font` outside Next; package choice needs Krishna's OK in Phase 5) | Geist Sans/Mono + Noto Sans Devanagari everywhere |
+| Fonts | Website: `next/font`. Extension: bundled font files from `@fontsource-variable/{geist,geist-mono,noto-sans-devanagari}` (OFL; no `next/font` outside Next; approved 2026-12-16) | Geist Sans/Mono + Noto Sans Devanagari everywhere |
 | Search | **Orama** hybrid (full-text + vector) + `@orama/plugin-data-persistence` | Runs in `index.worker` |
 | ML runtime | **Transformers.js** (`@huggingface/transformers`) — WebGPU, WASM fallback | Self-hosted ORT wasm in `apps/web/public/ort/` and bundled in the extension |
 | Media | **Mediabunny** + WebCodecs | Fallbacks in §5.1 |

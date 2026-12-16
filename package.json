@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Find that part of any video: in-browser AI search for what was said, written and shown.",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "workspaces": [
     "apps/*",

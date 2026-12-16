@@ -13,7 +13,8 @@
 | 5 | Update every doc (PRD, ARCHITECTURE, DESIGN_SYSTEM, DATABASE, SECURITY, TESTING, CODE_STYLE, CLAUDE.md, BUILD_PROMPT, v1-plan, DECISIONS, PROGRESS, CHANGELOG, README) | ✅ + `apps/extension/README.md`, placeholder script phases |
 | 6 | Self-check (no "V1 = website only" / "extension = V2"; 13 features, Phase 1 picks, Quality plan, effects intact) | ✅ greps clean; fixed 6 stale phase numbers + "YouTube mode" → "YouTube paste mode"; secrets check, lint, typecheck, 106 tests pass |
 | 7 | Commit, PR, stop and show Krishna | ✅ PR #4 (https://github.com/Krishna141414/kinora/pull/4), CI + Vercel preview green; waiting for Krishna |
-| 8 | After approval: squash-merge, rebase `feat/phase-2-core` | waits for Krishna |
+| 7b | Krishna's review (2026-12-16): approved phase map, `packages/db`, `@wxt-dev/module-react`, Fontsource fonts, no Storybook, Web Store fee in Phase 17; asked for the licence switch before merging | ✅ licence → PolyForm Noncommercial 1.0.0 (LICENSE, 4 `package.json` + lockfile, README, CLAUDE.md §1/§7/§9, DECISIONS, CHANGELOG); dependency licences checked (DECISIONS 2026-12-16); Chrome extension skill proposed, **not installed** |
+| 8 | Squash-merge PR #4, production check | ⏳ |
 
 ### Replan audit: what's already done vs the replan
 Everything not listed stays valid as built (Phase 0 CI, secrets check, Vercel, branch protection; Phase 1 picks and the Quality plan; Phase 2 decisions).

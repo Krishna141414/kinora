@@ -1,7 +1,60 @@
 # PROGRESS — Kinora
 
 ## Now
-**Between Phase 1 and Phase 2 (2026-12-15).** Phase 1 is done. A small docs PR on `docs/quality-plan` adds the Quality plan and logs Krishna's PR #2 review decisions. **Phase 2 has not started**: it waits for Krishna's "next".
+**Replan: extension first** (approved by Krishna 2026-12-15, `docs/history/REPLAN_EXTENSION_FIRST.md`) on branch `docs/replan-extension-first`, Ponytail Lighter (docs). **Phase 2 is paused** at its design step; it resumes as the new Phase 2 (`BUILD_PROMPT.md`) after this PR merges. V1 = the Chrome extension on YouTube + the website.
+
+### Replan steps (REPLAN §9)
+| Step | What | Status |
+|---|---|---|
+| 1 | Save Phase 2 work (committed, not merged) | ✅ `feat/phase-2-core` pushed (3 docs-only commits). Those commits were also fast-forwarded into the replan branch (DECISIONS: they touch the same files) |
+| 2 | Branch `docs/replan-extension-first` | ✅ |
+| 3 | Archive `BUILD_PROMPT.md` → `docs/history/BUILD_PROMPT_pre-replan.md`; replan doc → `docs/history/` | ✅ |
+| 4 | Research → `docs/research.md` "Extension replan research" (E1–E10) | ✅ Context7 (WXT, Chrome APIs) + web search; Last30days not run (the questions were API facts, not trends) |
+| 5 | Update every doc (PRD, ARCHITECTURE, DESIGN_SYSTEM, DATABASE, SECURITY, TESTING, CODE_STYLE, CLAUDE.md, BUILD_PROMPT, v1-plan, DECISIONS, PROGRESS, CHANGELOG, README) | ✅ + `apps/extension/README.md`, placeholder script phases |
+| 6 | Self-check (no "V1 = website only" / "extension = V2"; 13 features, Phase 1 picks, Quality plan, effects intact) | ✅ greps clean; fixed 6 stale phase numbers + "YouTube mode" → "YouTube paste mode"; secrets check, lint, typecheck, 106 tests pass |
+| 7 | Commit, PR, stop and show Krishna | ✅ PR #4 (https://github.com/Krishna141414/kinora/pull/4), CI + Vercel preview green; waiting for Krishna |
+| 7b | Krishna's review (2026-12-16): approved phase map, `packages/db`, `@wxt-dev/module-react`, Fontsource fonts, no Storybook, Web Store fee in Phase 17; asked for the licence switch before merging | ✅ licence → PolyForm Noncommercial 1.0.0 (LICENSE, 4 `package.json` + lockfile, README, CLAUDE.md §1/§7/§9, DECISIONS, CHANGELOG); dependency licences checked (DECISIONS 2026-12-16); Chrome extension skill proposed, **not installed** |
+| 8 | Squash-merge PR #4, production check | ⏳ |
+
+### Replan audit: what's already done vs the replan
+Everything not listed stays valid as built (Phase 0 CI, secrets check, Vercel, branch protection; Phase 1 picks and the Quality plan; Phase 2 decisions).
+
+| # | Area | What must change or be added | Why | Fixed in |
+|---|---|---|---|---|
+| 1 | Phase 0 CI | CI builds and tests `apps/extension` (build:extension, extension e2e on a fake YouTube page) | Two surfaces ship; an extension break must fail CI | 7 (build), 14 (full e2e) |
+| 2 | Phase 0 scripts | Root `dev`/`build` only run the website; add `dev:extension`, `build:extension` | WXT needs its own dev/build | X (dev), 7 (build) |
+| 3 | Phase 0 branch protection | Add the extension build/e2e jobs as required checks | Merge only with green CI on both surfaces | 7 |
+| 4 | Phase 0 `.gitignore` | `.output/`, `.wxt/`, `*.zip`, `*.crx` (`*.pem` is already blocked by the secrets check) | WXT build output and signing keys must never be committed | X |
+| 5 | Phase 0 ESLint | Boundary rules for `packages/ui`, `packages/db`, `apps/extension`; the colour-literal rule widened to those folders; Next.js rules kept off non-Next packages; "Dexie only in `apps/web/lib/db`" moves to `packages/db` | New packages; tokens-only rule must hold everywhere | 4 (db), 5 (ui), 7 (extension) |
+| 6 | Phase 0 workspaces | `file:` deps for `@kinora/ui` and `@kinora/db` (the `@kinora` npm scope is someone else's); Vercel install still gets every package `apps/web` imports | Same reason as the PR #1 fix | 4, 5 |
+| 7 | Phase 0 TypeScript/Vitest | WXT's generated types in tsconfig; Vitest projects for `packages/ui`, `packages/db`, `apps/extension`; check WXT's Vite version against Vitest 5.1.2 | New packages need typecheck and tests | X, 4, 5, 7 |
+| 8 | Phase 0 placeholders | `apps/extension/README.md` said "V2"; `test:smoke`/`eval:report`/`build:sample` pointed at old phases | Renumbering | ✅ this PR |
+| 9 | Phase 0 issue form | `bug_report.yml` gets a surface (extension/website) + extension version field | Reports from two surfaces | 13 |
+| 10 | Phase 1 model picks | Still valid. Re-measure speed in the extension's offscreen document (WebGPU there, WASM threads) | Different context than a website tab | X (X2) |
+| 11 | Phase 1 Swift export | The community Swift ONNX port may be used only in the Phase X spikes; our own export stays Phase 3's first step | Licence/trust of shipped weights | 3 |
+| 12 | Phase 1 COOP/COEP | Website plan unchanged (`/app/**`, Phase 13). The extension needs its own answer (manifest COOP/COEP keys) | Multi-threaded WASM is 5.1× faster; the extension is a different origin | X (X2/X6) → 13 |
+| 13 | Phase 1 CSP hosts | Extension `connect-src` = the same Hugging Face hosts + `'wasm-unsafe-eval'` | Extension CSP is separate from the website's | 7, 13 |
+| 14 | Phase 1 downloads | The download manager must work in the extension origin too; each origin downloads once | Per-origin cache (research E9) | 3, 7 |
+| 15 | Quality plan §1 | Listen mode must keep pace on CPU (RTF < 0.5 at 2×) | Real-time, not a file you can wait on | X (X4) |
+| 16 | Quality plan / Spike C | Frame thresholds and OCR re-checked on YouTube quality (adaptive bitrate, 360–1080p) | Spike C used local files | X (X5) |
+| 17 | Phase 2 parsers | YouTube caption parsers: json3 (manual + auto, rolling events) and transcript-panel rows | Captions are the main transcript source on YouTube | 2 |
+| 18 | Phase 2 schemas | Lecture: `transcriptSource`, `captionTrack`, `listenedRanges`, optional `models.asr/vad/ocr`, YouTube refinement (video id required, no file); new error codes `E_YT_NO_CAPTIONS`, `E_YT_CAPTIONS_READ`, `E_LISTEN_PERMISSION` | Caption lectures have no ASR model and no file | 2 |
+| 19 | Phase 2 Pack | YouTube Packs = index + video id, no `thumbs/` or `slides/` (allowlist per `sourceType`) | Never store YouTube media | 2 |
+| 20 | Phase 2 segmenting/moments | Auto-caption cues have no punctuation → split on pauses/time; a captions-only fixture (no screen data, no penalty) | Different input shape | 2 |
+| 21 | Phase 2 phonetic key | ≥ 5 pairs of English technical words written in Devanagari | Hindi auto-captions write English terms in Devanagari | 2 (+ X1 check, 3 eval questions) |
+| 22 | Phase 2 Report sanitiser | `surface` + extension version fields; YouTube ids stripped | Report a problem from both surfaces, nothing private | 2 |
+| 23 | Phase 2 IDs | Lecture id stays a ULID; lookup/upsert by `youtubeId` | One schema for both kinds of lecture | 4 (repos) |
+| 24 | Settings | Extension settings keys (shortcut, dots on/off, Listen consent) | Extension-only settings | 7 |
+| 25 | PlayerAdapter / Play all | Move to `packages/ui`, add the `youtube-page` adapter | Shared panel, three players | 6 (type + controller), 7 (adapter) |
+
+### Phase 2 steps (paused for the replan)
+| Step | What | Status |
+|---|---|---|
+| 0 | PR #3 production check | ✅ 2026-12-15: Vercel production deploy of `f0f8148` READY (`dpl_8Tew1roRECWJGjvBGzquxFXhahDn`); `usekinora.vercel.app/` 200, `/lab` and `/lab/print-test` 404 |
+| 1 | Plan: Krishna's answers recorded (depth switch, local subject-word re-test, MeSH medical list, Pack dtype + prefix tests → Phase 3; DECISIONS 2026-12-15); design `docs/plans/phase-2-design.md` written | ⏳ design waits for Krishna's approval, then `docs/plans/phase-2.md` |
+
+### Before Phase 2 (2026-12-15)
+Phase 1 done. Docs PR #3 added the Quality plan and logged Krishna's PR #2 review decisions.
 
 ### After the Phase 1 merge (2026-12-15)
 - ✅ PR #2 (https://github.com/Krishna141414/kinora/pull/2), reviewed and approved by Krishna, squash-merged into `main` as `da79287`. Branch `feat/phase-1-spikes` deleted (local and remote).

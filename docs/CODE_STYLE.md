@@ -13,7 +13,7 @@
 - **Node 26 LTS** (`.nvmrc`), npm workspaces, ESM everywhere.
 - **TypeScript strict** in `tsconfig.base.json`: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`, `isolatedModules`.
 - **Prettier**: `printWidth 100`, `singleQuote`, `trailingComma: 'all'`, `semi: true`.
-- **ESLint**: Next.js config + jsx-a11y + `react/no-danger` (only exception: `CodeBlock`) + `no-restricted-imports` for package boundaries (§2) + a rule/grep banning hex colours in `components/**`.
+- **ESLint**: Next.js config (website only) + jsx-a11y + `react/no-danger` (only exception: `CodeBlock`) + `no-restricted-imports` for package boundaries (§2) + a rule banning colour literals in `apps/web/components/**`, `apps/web/app/**`, `packages/ui/src/**` and `apps/extension/**` (tokens live only in `packages/ui/styles/`).
 - `.gitattributes`: `* text=auto eol=lf`. Scripts are Node scripts (`tsx`), never bash-only — Krishna is on Windows.
 
 ---
@@ -21,22 +21,23 @@
 ## 2. Where code goes
 | Code | Place | May import |
 |---|---|---|
-| Pure logic (parse, phonetic, segment, topics, search, moments, vocab, export, pack schema) | `packages/core/src/**` | nothing else in the repo; no DOM, no React |
+| Pure logic (parse incl. YouTube captions, phonetic, segment, topics, search, moments, vocab, export, pack schema, sanitisers) | `packages/core/src/**` | nothing else in the repo; no DOM, no React |
 | Models, workers, pipelines | `packages/ml/src/**` | `@kinora/core` |
-| Routes | `apps/web/app/**` | anything in web + packages |
-| Product UI | `apps/web/components/kinora/**` | `ui/`, `brand/`, `lib/` |
-| Logo | `apps/web/components/brand/**` only | tokens |
-| DB access | `apps/web/lib/db/repos/**` only | Dexie |
-| Player | `apps/web/lib/player/**` | — |
-| Tokens (colour, glass, motion) | `apps/web/styles/**` | — |
-| User-facing strings | `apps/web/lib/copy.ts` (one place, easy to Humanize) | — |
+| DB schema + repositories | `packages/db/src/**` (the only place Dexie is imported) | `@kinora/core`, Dexie |
+| Shared UI: the Kinora panel, shadcn components, Play all controller, `PlayerAdapter` type, stores | `packages/ui/src/**` | `@kinora/core`, React, Motion, UI libraries. **Never** `@kinora/ml`, `@kinora/db`, Dexie, Transformers.js, Next or `chrome.*` |
+| Logo | `packages/ui/src/brand/**` only | tokens |
+| Tokens (colour, glass, motion, fonts) | `packages/ui/styles/**` | — |
+| User-facing strings | `packages/ui/src/copy.ts` (one place, easy to Humanize; app-only strings in each app's `copy.ts`) | — |
+| Website routes and screens | `apps/web/app/**`, `apps/web/components/**` | all packages |
+| Website players | `apps/web/lib/player/**` | `@kinora/ui` (types) |
+| Extension | `apps/extension/**` (entrypoints, messaging, caption adapter, page player) | all packages; `chrome.*`/WXT APIs only here |
 
-Components never import Dexie, workers or model code directly — they go through `lib/` services and hooks.
+**The panel talks only through interfaces.** Each app passes the panel a `PanelServices` object (search, lecture data, corrections, Packs, settings, Report) and a `PlayerAdapter`; the website implements them over its workers and `packages/db`, the extension over messages to its offscreen document and content script. That is what keeps one panel working on both surfaces, and it makes the panel testable with fakes. `apps/web` and `apps/extension` never import each other.
 
 ---
 
 ## 3. Naming
-- Files: `kebab-case.ts`; React components `PascalCase.tsx`; workers `*.worker.ts`; tests next to code `*.test.ts(x)`; e2e in `apps/web/e2e/*.spec.ts`.
+- Files: `kebab-case.ts`; React components `PascalCase.tsx`; workers `*.worker.ts`; tests next to code `*.test.ts(x)`; e2e in `apps/web/e2e/*.spec.ts` and `apps/extension/e2e/*.spec.ts`.
 - Types/interfaces `PascalCase`; functions/vars `camelCase`; constants `SCREAMING_SNAKE` only for true constants.
 - Branded ids: `type LectureId = string & { __brand: 'LectureId' }` (also `SegmentId`, `WindowId`, `FrameId`, `MomentId`).
 - Booleans read as questions: `isReady`, `hasScreenText`.
@@ -75,12 +76,14 @@ Components never import Dexie, workers or model code directly — they go throug
 - Glass only through `.glass` / `.glass--over-video` (DESIGN_SYSTEM §6). Never hand-roll `backdrop-filter`.
 - Motion only through tokens in `styles/motion.ts`; always check `useReducedMotion()`.
 - `cn()` for class merging; `cva` for variants.
-- Fonts via `next/font` only.
+- Fonts: `next/font` on the website; the bundled font files from `packages/ui/styles` in the extension (same families, same tokens).
+- Extension UI on YouTube's page lives inside a Shadow DOM (WXT `createShadowRootUi`); no global styles are injected into YouTube.
 
 ---
 
 ## 7. Workers and ML rules
 - Each worker exposes a **typed Comlink API**; message types shared from `packages/ml/src/types`.
+- Extension contexts talk with one typed message union (`apps/extension/lib/messages.ts`), parsed with zod on receipt. Long work lives in the offscreen document, never in the service worker or the content script.
 - Large data moves as **transferables** (`ArrayBuffer`, `ImageBitmap`); close `ImageBitmap`s and dispose tensors after use.
 - Every long operation accepts an `AbortSignal` and emits typed progress events.
 - Model ids come **only** from the registry. No `from_pretrained('…')` strings anywhere else.
@@ -90,7 +93,7 @@ Components never import Dexie, workers or model code directly — they go throug
 ---
 
 ## 8. Errors and logging
-- All user-visible errors use codes from ARCHITECTURE §14 and messages from `lib/copy.ts`.
+- All user-visible errors use codes from ARCHITECTURE §14 and messages from `packages/ui/src/copy.ts`.
 - Never swallow errors. Catch at the boundary, convert to a `KinoraError { code, message, cause? }`, show a state with an action + Report button.
 - Logging: `console.*` only in development (a tiny `log` wrapper that's silent in production). **No remote logging.**
 
@@ -129,10 +132,10 @@ Components never import Dexie, workers or model code directly — they go throug
 ## 13. Ponytail (lean code) — the Kinora rules
 | Phase type | Mode |
 |---|---|
-| Spikes, `packages/core`, `packages/ml`, storage, Packs | Full |
-| **Any frontend design/UI/animation/effects/styles/logo/landing/visual polish** | **OFF** |
+| Spikes (incl. Phase X), `packages/core`, `packages/ml`, `packages/db`, Packs, extension plumbing (service worker, messaging, caption adapter, offscreen) | Full |
+| **Any frontend design/UI/animation/effects/styles/logo/landing/visual polish**, incl. `packages/ui` and every extension surface (side panel, dots, mini bar, tooltips, onboarding) | **OFF** |
 | Tests, CI, evals | Full |
-| Repo setup/scaffold, headers/CSP config, deploy, README | Lighter |
+| Repo setup/scaffold, headers/CSP config, manifest/permissions, deploy, store listing, README | Lighter |
 
 **Lean means:** no dead code, no needless abstraction, no duplicate helpers, no speculative options.
 **Lean never means cutting:** error handling, validation, loading/empty/error states, accessibility, tests, readable names, comments that explain why, security checks, animations, glass, design polish, or any feature in the PRD.

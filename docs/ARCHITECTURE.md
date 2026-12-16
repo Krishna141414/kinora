@@ -3,10 +3,11 @@
 > **Skills for this file**
 > - **Superpowers** `/superpowers:write-plan` — turn each section into a phase plan before coding it.
 > - **transformers-js skill** + **Hugging Face MCP** — model choice, loading, WebGPU/WASM, ONNX availability, licences.
-> - **Context7** — current APIs for Next.js, Transformers.js, Mediabunny, Tesseract.js, Orama, Dexie, Comlink, YouTube IFrame API, pdf-lib, fflate.
+> - **Context7** — current APIs for Next.js, WXT, the Chrome extension APIs (sidePanel, offscreen, tabCapture, runtime messaging), Transformers.js, Mediabunny, Tesseract.js, Orama, Dexie, Comlink, YouTube IFrame API, pdf-lib, fflate.
+> - **Chrome extension skill** — the MV3 extension (`apps/extension`), from Phase X (proposed: Google's `chrome-extensions`; install needs Krishna's OK).
 > - **Addy Osmani agent skills** — performance budgets, workers, memory.
 > - **Matt Pocock skills** — types, discriminated unions, zod at boundaries.
-> - **Diagram Design** — turn §1 into the README architecture diagram (Phase 19).
+> - **Diagram Design** — turn §1 into the README architecture diagram (Phase 18).
 >
 > Anything marked **(verify)** must be confirmed with Context7 / Hugging Face MCP / a spike before relying on it. Record the result in `docs/DECISIONS.md`.
 
@@ -14,27 +15,33 @@
 
 ## 1. Big picture
 
+Two surfaces, one engine. Everything below runs in the user's browser.
+
 ```
-                    ┌──────────────────────── Browser (everything happens here) ────────────────────────┐
-  Video/audio file ─┤ media.worker ─► audio stream ─► VAD ─► asr.worker (Whisper) ─► speech segments ─┐ │
-                    │              └► frames every 2–3 s ─► change detect ─► vision.worker            │ │
-                    │                                            ├─ OCR (Tesseract) ─► screen segments ┤ │
-                    │                                            └─ CLIP image embeddings ─► frames ───┤ │
-  YouTube link +    │                                                                                   │ │
-  pasted transcript ┤ packages/core parsers ─► speech segments ────────────────────────────────────────┤ │
-                    │                                                                                   ▼ │
-                    │  segments ─► phonetic key ─► windows (20–30 s, 50% overlap) ─► embed.worker ─► vectors │
-                    │          ─► topic segmentation ─► Topic Index                                        │
-                    │  index.worker: Orama hybrid index (inserted live = search while processing)          │
-                    │  Dexie / IndexedDB: lectures, segments, windows, frames, topics, index, checkpoints  │
-                    │                                                                                      │
-  Search (Ctrl+K) ──┤  query ─► normalize + phonetic + abbreviations + embedding (+ CLIP text)            │
-                    │        ─► hybrid scores per window + picture scores per frame                        │
-                    │        ─► spans (moments) ─► depth labels ─► All Moments list                        │
-                    │        ─► PlayerAdapter.seek ─► transcript glow / Play all                           │
-                    └──────────────────────────────────────────────────────────────────────────────────────┘
-  Network: only the static site (Vercel), model weights (Hugging Face), the YouTube player, page-view analytics.
+ EXTENSION (on youtube.com/watch)                                 WEBSITE (usekinora.vercel.app)
+ ┌──────────────────────────────────────────────────┐            ┌──────────────────────────────────────────┐
+ │ content script (isolated world)                  │            │ /app: video/audio file                   │
+ │  ├ caption adapter ◄─ MAIN-world hook: captions   │            │  media.worker ─► audio ─► VAD ─► ASR      │
+ │  │   the player loaded · transcript panel rows    │            │              └► frames ─► OCR + CLIP      │
+ │  ├ YouTube PlayerAdapter (page <video>)           │            │ /app/youtube: link + pasted transcript   │
+ │  └ Shadow DOM UI: dots on the progress bar,       │            │  └► packages/core parsers                 │
+ │    mini bar, tooltips, toasts (glass)             │            │                                          │
+ │ service worker: router, sidePanel, tabCapture id  │            │ same panel (packages/ui) + file /        │
+ │ side panel: the Kinora panel (packages/ui)        │            │ YouTube-embed PlayerAdapters             │
+ │ offscreen document: models + workers              │            │ workers: media, asr, vision, embed, index│
+ │  ├ Listen mode: tab audio ─► VAD ─► ASR           │            └──────────────────────────────────────────┘
+ │  ├ (if X5) frames ─► OCR + CLIP                   │
+ │  └ embed + index workers                          │
+ └──────────────────────────────────────────────────┘
+                     │ both surfaces, same code
+                     ▼
+  segments ─► phonetic key ─► windows (25 s, 50% overlap) ─► e5 embeddings ─► topic segmentation ─► Topic Index
+  Orama index (keyword + phonetic BM25, vectors; inserted live = search while processing)
+  Dexie / IndexedDB (packages/db): lectures, segments, windows, frames, topics, index, checkpoints  — per origin
+  Search: query ─► normalise + phonetic + abbreviations + embedding (+ CLIP text) ─► RRF ─► spans (moments)
+          ─► depth labels ─► All Moments ─► PlayerAdapter.seek ─► dots / transcript glow / Play all
 ```
+Network: the static site (Vercel), model weights (Hugging Face), the YouTube player (website embed; the extension uses the page the user already has open), page-view analytics (website only). The extension sends nothing anywhere except model downloads.
 
 ---
 
@@ -43,50 +50,56 @@
 ```
 kinora/
 ├─ apps/
-│  ├─ web/                          # Next.js app, static export
+│  ├─ web/                          # Next.js website, static export
 │  │  ├─ app/
 │  │  │  ├─ (marketing)/            # "/" landing, "/privacy"
 │  │  │  ├─ app/                    # "/app" library, "/app/lecture", "/app/youtube", "/app/pack"
 │  │  │  ├─ lab/                    # "/lab" dev-only spikes (excluded from production)
 │  │  │  ├─ layout.tsx  not-found.tsx  globals.css
 │  │  ├─ components/
-│  │  │  ├─ ui/                     # shadcn components (generated)
-│  │  │  ├─ kinora/                 # product components (player, finder, moments, transcript, topics, slides…)
-│  │  │  ├─ brand/                  # KinoraLogo, KinoraMark (the ONLY place the logo is drawn)
+│  │  │  ├─ web/                    # website-only screens: library, add-a-video, processing view, workspace layout
 │  │  │  └─ marketing/              # landing sections + effects
 │  │  ├─ lib/
-│  │  │  ├─ db/                     # Dexie schema, repositories, migrations
-│  │  │  ├─ player/                 # PlayerAdapter: file + YouTube, Play all controller
-│  │  │  ├─ stores/                 # zustand stores
+│  │  │  ├─ player/                 # FileAdapter, YouTubeEmbedAdapter
 │  │  │  ├─ pipeline/               # orchestrator client (talks to packages/ml workers)
-│  │  │  ├─ report/                 # Report-a-problem builder
-│  │  │  ├─ device/                 # capability + phone detection
-│  │  │  └─ copy.ts                 # every user-facing string in one place
-│  │  ├─ styles/                    # tokens.css, glass.css, motion.ts (design tokens)
+│  │  │  ├─ extension/              # detect the installed extension (externally_connectable ping)
+│  │  │  └─ device/                 # capability + phone detection
 │  │  ├─ public/
-│  │  │  ├─ brand/                  # logo SVGs, favicons, OG image
-│  │  │  ├─ ort/                    # self-hosted onnxruntime-web wasm files
-│  │  │  ├─ tesseract/              # self-hosted tesseract worker, core wasm, traineddata
-│  │  │  ├─ vad/                    # self-hosted VAD model + worklet (if vad-web is used)
+│  │  │  ├─ brand/                  # logo SVGs, favicons, OG image (written by brand:export)
+│  │  │  ├─ ort/  tesseract/        # self-hosted onnxruntime-web wasm, tesseract worker/core/traineddata
 │  │  │  └─ samples/                # precomputed sample lecture data (when decided)
 │  │  ├─ e2e/                       # Playwright tests + screenshot baselines
 │  │  └─ next.config.ts  vercel.json
-│  └─ extension/                    # V2 only — keep the folder with a README placeholder in V1
+│  └─ extension/                    # WXT, Manifest V3 (pending Phase X)
+│     ├─ entrypoints/
+│     │  ├─ background.ts           # service worker: message router, sidePanel, tabCapture stream id, offscreen lifecycle
+│     │  ├─ sidepanel/              # the Kinora panel (packages/ui) + onboarding
+│     │  ├─ offscreen/              # offscreen document: packages/ml workers, Listen mode, (X5) frames
+│     │  ├─ youtube.content/        # content script on youtube.com/watch*: caption adapter, page PlayerAdapter, Shadow DOM UI
+│     │  └─ youtube-main-world.ts   # tiny MAIN-world hook (captions the player loads), injected by the content script
+│     ├─ lib/                       # typed messaging (zod), caption adapter, YouTubePageAdapter, extension copy
+│     ├─ public/                    # icons (brand:export), self-hosted ort/ and tesseract/
+│     ├─ e2e/                       # Playwright with the unpacked extension + a local fake YouTube page
+│     └─ wxt.config.ts
 ├─ packages/
 │  ├─ core/                         # pure TypeScript, no DOM/React; runs in browser AND Node
-│  │  └─ src/ types/ parse/ text/ phonetic/ segment/ topics/ search/ moments/ vocab/ export/ pack/
-│  └─ ml/                           # workers, model registry, device tiers, pipelines
-│     └─ src/ registry/ device/ download/ media/ vad/ asr/ vision/ embed/ index/ orchestrator/ fake/
+│  │  └─ src/ types/ parse/ text/ phonetic/ segment/ topics/ search/ moments/ vocab/ export/ pack/ sanitise/
+│  ├─ ml/                           # workers, model registry, device tiers, pipelines (any context with workers)
+│  │  └─ src/ registry/ device/ download/ media/ vad/ asr/ vision/ embed/ index/ orchestrator/ fake/
+│  ├─ db/                           # Dexie schema, repositories, migrations (same in both origins)
+│  └─ ui/                           # shared React UI: tokens, glass, motion, logo, shadcn components, the Kinora panel
+│     ├─ styles/                    # tokens.css, glass.css, motion.ts, fonts
+│     └─ src/ brand/ components/ panel/ player/ copy.ts
 ├─ evals/                           # questions, runner (TS), report (Python), baseline, reports
-│  └─ private/                      # gitignored: third-party lecture exports
-├─ scripts/                         # copy-runtime.ts (self-host ORT/Tesseract/VAD), brand-export.ts, build-sample.ts, csp-hashes.ts
-├─ docs/                            # the 7 docs + PROGRESS.md, DECISIONS.md, research.md, plans/
+│  └─ private/                      # gitignored: third-party lecture exports, YouTube caption fixtures
+├─ scripts/                         # copy-runtime.ts (self-host ORT/Tesseract for web + extension), brand-export.ts, build-sample.ts, csp-hashes.ts
+├─ docs/                            # the 7 docs + PROGRESS.md, DECISIONS.md, research.md, plans/, history/
 ├─ .github/                         # workflows/ci.yml, ISSUE_TEMPLATE/bug_report.yml, PR template
 ├─ CLAUDE.md  BUILD_PROMPT.md  README.md  CHANGELOG.md  LICENSE (MIT)
 └─ package.json (workspaces)  tsconfig.base.json  .editorconfig  .gitignore  .nvmrc
 ```
 
-**Import boundaries (enforced by ESLint):** `packages/core` imports nothing from `ml` or `web`. `packages/ml` may import `core`. `apps/web` imports both. Components never import Dexie directly — only through `lib/db` repositories.
+**Import boundaries (enforced by ESLint):** `packages/core` imports nothing from the repo. `packages/ml` may import `core`. `packages/db` may import `core` (schemas). `packages/ui` may import `core` (types, pure helpers) and **never** `ml`, `db`, Dexie, Transformers.js or Next: the panel gets everything through the `PanelServices` and `PlayerAdapter` interfaces its host app passes in (CODE_STYLE §2). `apps/web` and `apps/extension` import all packages and never each other. Only `packages/db` imports Dexie. Workspace deps use `file:` paths (DECISIONS 2026-12-11).
 
 ---
 
@@ -94,14 +107,16 @@ kinora/
 
 | Layer | Choice | Notes |
 |---|---|---|
-| App | **Next.js (App Router), `output: 'export'`**, TypeScript strict | Fully static; `images.unoptimized: true`; no server features |
-| Styling | **Tailwind CSS** + CSS variables (tokens) | Tokens in `apps/web/styles/tokens.css` |
+| Website | **Next.js (App Router), `output: 'export'`**, TypeScript strict | Fully static; `images.unoptimized: true`; no server features |
+| Extension | **WXT** (Manifest V3, Vite, `@wxt-dev/module-react`), TypeScript strict | Side panel, offscreen document, content script with Shadow DOM UI. WXT is pre-1.0: exact pin (research E8) |
+| Styling | **Tailwind CSS** + CSS variables (tokens) | Tokens in `packages/ui/styles/tokens.css`, used by both apps |
 | Components | **shadcn/ui** (Radix) + `lucide-react` icons | Through the shadcn MCP |
-| Motion | **Motion** (`motion/react`) in the app; **GSAP + ScrollTrigger + Lenis** on the landing page | Motion tokens in `styles/motion.ts` |
+| Motion | **Motion** (`motion/react`) in the panel, the website app and the extension; **GSAP + ScrollTrigger + Lenis** on the landing page only | Motion tokens in `packages/ui/styles/motion.ts` |
 | State | **zustand** | Small stores, §9 |
-| Storage | **Dexie** (IndexedDB) | `docs/DATABASE.md` |
+| Storage | **Dexie** (IndexedDB) in `packages/db` | `docs/DATABASE.md`; one database per origin (website, extension) |
+| Fonts | Website: `next/font`. Extension: bundled font files from `@fontsource-variable/{geist,geist-mono,noto-sans-devanagari}` (OFL; no `next/font` outside Next; approved 2026-12-16) | Geist Sans/Mono + Noto Sans Devanagari everywhere |
 | Search | **Orama** hybrid (full-text + vector) + `@orama/plugin-data-persistence` | Runs in `index.worker` |
-| ML runtime | **Transformers.js** (`@huggingface/transformers`) — WebGPU, WASM fallback | Self-hosted ORT wasm in `/public/ort/` |
+| ML runtime | **Transformers.js** (`@huggingface/transformers`) — WebGPU, WASM fallback | Self-hosted ORT wasm in `apps/web/public/ort/` and bundled in the extension |
 | Media | **Mediabunny** + WebCodecs | Fallbacks in §5.1 |
 | OCR | **Tesseract.js** (eng, + hin if the spike shows value) | Self-hosted in `/public/tesseract/` |
 | VAD | Silero VAD — via Transformers.js **or** `@ricky0123/vad-web` (Spike B decides; prefer one ONNX runtime) | |
@@ -114,7 +129,7 @@ kinora/
 | Numbers | `@number-flow/react` | "3 of 7" counter |
 | Analytics | `@vercel/analytics` | Page views only |
 | Tests | Vitest, Testing Library, fake-indexeddb, Playwright, axe | `docs/TESTING.md` |
-| Hosting | Vercel (Hobby), root directory `apps/web` | |
+| Hosting | Vercel (Hobby), root directory `apps/web` | Extension: Chrome Web Store |
 
 ---
 
@@ -133,6 +148,8 @@ kinora/
 
 Settings, Report a problem, keyboard help, Slides gallery and Revision sheet are **sheets/dialogs/panels**, not routes (the Revision sheet also has a print view at `/app/lecture?id=…&print=sheet&q=…`).
 
+**Extension entrypoints** (not routes): `sidepanel.html` (the panel + onboarding), `offscreen.html` (models), the service worker, the YouTube content script, the MAIN-world hook script. The panel's Revision sheet prints from an extension page (`sheet.html?…`).
+
 ---
 
 ## 5. Processing pipeline
@@ -141,6 +158,7 @@ Settings, Report a problem, keyboard help, Slides gallery and Revision sheet are
 - **Audio:** Mediabunny input from the `File` → audio track → decoded samples streamed in order → downmix to mono → resample to **16 kHz Float32** → emitted in ~30 s chunks with timestamps. Memory stays bounded (never one giant array). **(verify current Mediabunny API names with Context7)**
 - **Frames:** sample every **2 s** (Accurate) or **3 s** (Fast) → draw to `OffscreenCanvas` at 640 px wide → send as `ImageBitmap`/`ImageData` transferable.
 - **Fallbacks:** files < 20 min and codecs Mediabunny can't read → `decodeAudioData`; frames → hidden `<video>` seek + canvas (slower). Unsupported → `E_CODEC_UNSUPPORTED`.
+- **Listen mode (extension):** the source is the tab's audio `MediaStream` (tabCapture, §11.4), opened in the offscreen document, resampled to the same 16 kHz mono chunks with **playback-time** timestamps (the video's `currentTime` at chunk start, sent by the content script, so seeks and speed changes map back to video time). From there it is the same VAD → ASR path.
 
 ### 5.2 Skip silence — VAD (`asr.worker` front stage)
 - Silero VAD over the 16 kHz stream → speech regions (merge gaps < 0.6 s, pad 0.2 s each side, drop < 0.3 s).
@@ -235,7 +253,7 @@ Every model is a registry entry: `{ id, task, hfId, revision (pinned commit), dt
 ### 6.3 Download manager
 - Progress events per file (bytes, %), retry with backoff, uses the browser cache (Transformers.js cache) **(verify)**; "Remove downloaded models" in Settings clears it.
 - On phones, ask before downloading the embedding model ("~N MB for smarter search — download now?").
-- `env.allowLocalModels = false`; ORT wasm paths point to `/ort/` (self-hosted); Tesseract `workerPath`, `corePath`, `langPath` point to `/tesseract/`.
+- `env.allowLocalModels = false`; ORT wasm paths point to `/ort/` (self-hosted on the website, bundled in the extension: never jsDelivr); Tesseract `workerPath`, `corePath`, `langPath` point to `/tesseract/`. The download manager runs in whichever context hosts the workers (website page or the extension's offscreen document).
 - Next.js config: stub server-only packages (`sharp`, `onnxruntime-node`) for the browser build as the Transformers.js docs say **(verify)**.
 
 ---
@@ -295,11 +313,11 @@ Index loaded → results in p50 < 150 ms, p95 < 300 ms (keyword stage < 50 ms). 
 
 ---
 
-## 8. Player + Play all (`apps/web/lib/player`)
+## 8. Player + Play all (interface + controller in `packages/ui/src/player`)
 
 ```ts
 interface PlayerAdapter {
-  kind: 'file' | 'youtube';
+  kind: 'file' | 'youtube-embed' | 'youtube-page';
   ready: Promise<void>;
   play(): void; pause(): void;
   seek(t: number, opts?: { play?: boolean }): void;
@@ -310,15 +328,15 @@ interface PlayerAdapter {
   destroy(): void;
 }
 ```
-- **FileAdapter:** `<video>`/`<audio>` with an object URL from the re-linked file.
-- **YouTubeAdapter:** official IFrame Player API on `youtube-nocookie.com`; time by polling `getCurrentTime()` every 200 ms.
-- **Play all controller:** a queue of moments in the current sort order. When `t ≥ moment.end − 0.15 s` → seek to the next `jumpAt`. Manual seek outside the queue → Play all pauses ("Play all paused · Resume"). Shows "2 of 7 · GROUP BY". Next / Previous / Stop. Ends with a soft "Done — 7 moments, 14 min".
-- The V2 extension implements the same interface on YouTube's own page player.
+- **FileAdapter** (`apps/web/lib/player`): `<video>`/`<audio>` with an object URL from the re-linked file.
+- **YouTubeEmbedAdapter** (`apps/web/lib/player`, paste mode): official IFrame Player API on `youtube-nocookie.com`; time by polling `getCurrentTime()` every 200 ms.
+- **YouTubePageAdapter** (`apps/extension/lib`): YouTube's own `<video class="html5-main-video">` on the watch page, driven from the content script; the side panel reaches it through typed messages (§11.3). Handles YouTube's SPA navigation (a new video id ends the adapter and starts a new one) and ads (no seeking while an ad plays).
+- **Play all controller** (pure TS in `packages/ui`, tested with a fake adapter): a queue of moments in the current sort order. When `t ≥ moment.end − 0.15 s` → seek to the next `jumpAt`. Manual seek outside the queue → Play all pauses ("Play all paused · Resume"). Shows "2 of 7 · GROUP BY". Next / Previous / Stop. Ends with a soft "Done — 7 moments, 14 min".
 
 ---
 
 ## 9. App state (zustand)
-`useLectureStore` (current lecture, lazy-loaded segments/frames) · `useSearchStore` (query, moments, activeIndex, sort, expansion chips) · `usePlayerStore` (time, state, playAll) · `useProcessingStore` (jobs, events, ETA) · `useSettingsStore` (persisted to Dexie `settings`). Stores hold plain data; side effects live in hooks/services.
+Stores live in `packages/ui` so both surfaces share them; each app wires their side effects. `useLectureStore` (current lecture, lazy-loaded segments/frames) · `useSearchStore` (query, moments, activeIndex, sort, expansion chips) · `usePlayerStore` (time, state, playAll) · `useProcessingStore` (jobs, events, ETA) · `useSettingsStore` (persisted to Dexie `settings`). Stores hold plain data; side effects live in hooks/services.
 
 ---
 
@@ -332,22 +350,55 @@ interface PlayerAdapter {
 | **Fix a word** | Edit in place → update segment text + phonetic → re-embed affected windows → update Orama docs → save `corrections`. "Fix all N" finds the same token (phonetic key) across the lecture. Undo replays the correction log. |
 | **Subject words** | Built-in lists in `packages/core/vocab/{general,sql,dsa,webdev,ml-ai,medical-physio}.json` (terms + abbreviations); user custom terms per lecture; used in ASR prompt/post-correction, query expansion, Topic Index boost. |
 | **Lecture Packs** | Export/import as in `docs/DATABASE.md` §6; import runs in a worker; index rebuilt from data, never deserialized. |
-| **Report a problem** | `lib/report` builds `{appVersion, route, browser, os, tier, webgpu, errorCode, errorMessage (sanitised)}` → preview dialog → opens `github.com/Krishna141414/kinora/issues/new?template=bug_report.yml&…` with fields prefilled by issue-form field ids **(verify)**; "Copy details" fallback. |
-| **Analytics** | `<Analytics />` from `@vercel/analytics` in the root layout, not rendered when `settings.analyticsOptOut` is true. Page views only. |
+| **Report a problem** | `packages/ui` builds `{surface, appVersion, route, browser, os, tier, webgpu, errorCode, errorMessage (sanitised by packages/core)}` → preview dialog → opens `github.com/Krishna141414/kinora/issues/new?template=bug_report.yml&…` with fields prefilled by issue-form field ids **(verify)**; "Copy details" fallback. |
+| **Analytics** | Website only: `<Analytics />` from `@vercel/analytics` in the root layout, not rendered when `settings.analyticsOptOut` is true. Page views only. The extension has no analytics. |
 
 ---
 
-## 11. YouTube mode
-- Link → video id (regex, zod) → YouTubeAdapter.
-- Transcript paste → `packages/core/parse` (YouTube copy formats, `.srt`, `.vtt`) → speech segments → windows → embeddings → topics → index → saved as `sourceType: 'youtube'`.
-- No frames → no screen text, no pictures, no slides PDF, no copy code in this mode (the UI hides those tabs and says why).
+## 11. YouTube: the extension (V1) and website paste mode
+
+### 11.1 Extension contexts (MV3, WXT)
+| Context | Runs | Never |
+|---|---|---|
+| **Service worker** | Message router; `sidePanel` (enable on YouTube watch tabs only, open on icon/shortcut); creates/keeps the one offscreen document; gets the tabCapture stream id after the user's click | Models (it stops after ~30 s idle and can't start workers, research E2) |
+| **Side panel** | The Kinora panel from `packages/ui`, onboarding, settings, Pack export/import | Long jobs (the user can close it any time) |
+| **Offscreen document** (`WORKERS` + `USER_MEDIA` reasons) | `packages/ml` workers: embed, index, Listen mode (VAD + ASR), and (if X5 passes) OCR + CLIP; Dexie writes via `packages/db` | UI; extension APIs other than `chrome.runtime` (the only one it has) |
+| **Content script** (isolated world, `youtube.com/watch*`) | Caption adapter, YouTubePageAdapter, Shadow DOM UI (dots on the progress bar, glass mini bar, tooltips, toasts), video-id + SPA navigation tracking | Models; storing anything |
+| **MAIN-world hook** (injected by the content script) | Observes the caption response the YouTube player itself loads and passes the text to the content script | Anything else: no network calls, no page changes |
+
+The offscreen document is the one place long work lives; if the side panel closes, Listen mode and indexing go on and the panel re-attaches when it opens. Only one offscreen document can exist per extension (research E2).
+
+### 11.2 Caption adapter (`apps/extension/lib/captions`)
+One small module so YouTube page changes are fixed in one place. Fallback chain, each step with a clear message and error code:
+1. **Captions the player loads.** The MAIN-world hook observes the player's own timed-text response (format json3) for the chosen track; if the player hasn't loaded captions, the adapter turns captions on through the player and back off. We **never re-fetch** caption URLs: YouTube now requires a player-made proof-of-origin token on them (research E1).
+2. **Transcript panel.** If step 1 fails: open YouTube's "Show transcript" panel and read its rows (time + text), scrolling it if it virtualises.
+3. **Listen mode** (§11.4), offered to the user.
+
+Track choice: manual over auto (`kind: 'asr'`), the video's own language over translated tracks; the user can switch in the panel. The parsed cues go to `packages/core/parse` (json3 or transcript rows → speech segments) and then the normal windows → embeddings → topics → index path. Caption text is untrusted (rendered as text only, length-limited). Errors: `E_YT_NO_CAPTIONS`, `E_YT_CAPTIONS_READ` (new codes, §14).
+
+### 11.3 Messaging
+All messages between the content script, service worker, side panel and offscreen document use one typed union in `apps/extension/lib/messages.ts`, validated with **zod** on receipt (also from our own contexts: the content script lives on a page we don't control). Search requests and results go side panel ⇄ offscreen; player commands go side panel → service worker → content script (by tab id). The website ⇄ extension link is only `externally_connectable` (our production domain) with one message: "are you installed?" → `{ installed: true, version }`.
+
+### 11.4 Listen mode
+User clicks "Listen" in the panel → optional `tabCapture` permission requested (first time only) → service worker gets a stream id for the YouTube tab → offscreen document opens the stream, **plays the audio back** through an `AudioContext` (capturing mutes the tab otherwise, research E3) and feeds the audio path of §5.1–5.3. Progress = the parts of the video heard so far (the processed-range UI of feature 10). Seeking, pausing, speed changes and ads are handled with the content script's playback-time stamps; a stretch heard twice is replaced, not duplicated. Nothing is recorded or stored as audio.
+
+### 11.5 Frames on YouTube (only if spike X5 passes)
+Frames from YouTube's `<video>` (canvas `drawImage`, or the tabCapture video track) while it plays, through the same change detection → OCR → CLIP path as §5.4–5.6. DRM/protected videos fail cleanly ("Screen search isn't available for this video"). No images are stored in Packs from YouTube.
+
+### 11.6 Storage and models in the extension
+Same Dexie schema (`packages/db`) in the extension's origin; YouTube lectures are looked up by **video id**, so reopening an indexed video loads instantly. Models download from the pinned Hugging Face revisions into the extension origin's cache (separate from the website's, research E9); ONNX Runtime WASM and Tesseract files are **bundled** in the package (no remote code). Cross-origin isolation for multi-threaded WASM via the manifest's `cross_origin_embedder_policy` / `cross_origin_opener_policy` keys is measured in X2/X6 and decided in Phase 13 (research E5).
+
+### 11.7 Website YouTube paste mode (limited fallback)
+- Link → video id (regex, zod) → YouTubeEmbedAdapter.
+- Transcript paste → `packages/core/parse` (YouTube copy formats, `.srt`, `.vtt`) → speech segments → windows → embeddings → topics → index → saved as `sourceType: 'youtube'`, `transcriptSource: 'paste'`.
+- No frames → no screen text, no pictures, no slides PDF, no copy code in this mode (the UI hides those tabs and says why), plus a pointer to the extension for Chrome users.
 
 ---
 
 ## 12. Phone mode
 - Phone = `(pointer: coarse)` and width < 768 px, or `navigator.userAgentData?.mobile`.
 - Layout switches to the phone layouts in `docs/DESIGN_SYSTEM.md` §8.3.
-- Processing own files is **blocked** with the friendly Pack message. Allowed: Library, Packs, YouTube mode, sample, search, Play all, Topic Index, revision sheet.
+- Processing own files is **blocked** with the friendly Pack message. Allowed: Library, Packs, YouTube paste mode, sample, search, Play all, Topic Index, revision sheet.
 - Embedding model download asked first; keyword + phonetic search work without it.
 
 ---
@@ -356,6 +407,9 @@ interface PlayerAdapter {
 | Thing | Budget |
 |---|---|
 | Landing first-load JS | ≤ 170 KB gzip; LCP < 2.5 s; no models/workers |
+| Extension content script (on every YouTube watch page) | ≤ 60 KB gzip; no React on the page until results exist; no models |
+| Extension side panel first paint | ≤ 300 ms after open (panel JS ≤ 250 KB gzip) |
+| YouTube captions → "Ready" (keyword search) | < 5 s for a 1-hour lecture on Krishna's laptop (measured in X1) |
 | App shell first-load JS (no workers/models) | ≤ 250 KB gzip |
 | Main thread during processing | no long tasks > 200 ms |
 | Transcript of a 3-hour lecture | smooth scroll (virtualised) |
@@ -376,6 +430,9 @@ interface PlayerAdapter {
 | `E_STORAGE_QUOTA` | "Your browser storage is full." | Library → delete old lectures |
 | `E_PACK_INVALID` | "This Pack can't be opened." | — |
 | `E_YT_LINK` / `E_TRANSCRIPT_PARSE` | Specific fix-it text | Guide |
+| `E_YT_NO_CAPTIONS` | "This video has no captions." | Offer Listen mode |
+| `E_YT_CAPTIONS_READ` | "Couldn't read this video's captions." | Try the transcript panel, then Listen mode; Report |
+| `E_LISTEN_PERMISSION` | "Listen mode needs permission to hear this tab." | Ask again |
 | `E_RELINK_MISMATCH` | "That's a different file." | Pick again |
 Every error screen has **Report a problem** with the code.
 
@@ -388,6 +445,7 @@ See `docs/SECURITY.md` §3 (CSP, headers in `vercel.json`, self-hosted wasm, COO
 
 ## 16. Deployment
 - Vercel project `kinora`, root directory `apps/web`, framework Next.js, output = static export.
+- Extension: `wxt build` + `wxt zip` → Load unpacked for testing → Chrome Web Store (Phase 17). Released only from tags; the version in the manifest matches the release.
 - Every branch → preview URL; `main` → production. Instant rollback in the dashboard.
 - Web Analytics enabled in the Vercel dashboard (Krishna clicks "Enable" once) + `<Analytics/>`.
 - No environment variables needed (no keys exist).
@@ -395,11 +453,10 @@ See `docs/SECURITY.md` §3 (CSP, headers in `vercel.json`, self-hosted wasm, COO
 ---
 
 ## 17. Extension points for V2 / V3
-- `packages/core` and `PlayerAdapter` are reused by `apps/extension` (V2).
-- Product components move to `packages/ui` at the start of V2 (one refactor PR, screenshot tests must stay identical).
+- V2's AI layer (chat, summary, notes, flashcards, quiz) plugs into the shared panel in `packages/ui` and answers from moments retrieved by the same search engine (RAG over the lecture), with timestamp citations; Gemini Nano / Chrome's built-in AI is reached from the extension's pages, WebLLM as the fallback.
 - Dexie: V2 adds `notes`, `flashcards`, `quizzes`, `chats` via `version(2)`. V3 adds `courses`, `courseLectures`.
 - Model registry: V3 adds the fine-tuned Hinglish Whisper entry; lectures keep the model they were processed with.
-- Chat (V2) answers from moments retrieved by the same search engine (RAG over the lecture), with timestamp citations.
+- V3 other browsers: WXT builds for Firefox from the same source; the caption adapter and the side panel (Firefox sidebar) are the parts to port.
 
 ---
 

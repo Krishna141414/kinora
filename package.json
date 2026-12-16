@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Find that part of any video: in-browser AI search for what was said, written and shown.",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "workspaces": [
     "apps/*",
@@ -18,12 +18,12 @@
     "test": "node scripts/vitest.mjs run",
     "format": "prettier --write .",
     "test:e2e": "node scripts/not-yet.mjs test:e2e 5",
-    "test:smoke": "node scripts/not-yet.mjs test:smoke 16",
+    "test:smoke": "node scripts/not-yet.mjs test:smoke 14",
     "eval": "node scripts/not-yet.mjs eval 3",
-    "eval:report": "node scripts/not-yet.mjs eval:report 17",
+    "eval:report": "node scripts/not-yet.mjs eval:report 15",
     "eval:check": "node scripts/not-yet.mjs eval:check 3",
     "brand:export": "node scripts/not-yet.mjs brand:export 5",
-    "build:sample": "node scripts/not-yet.mjs build:sample 15",
+    "build:sample": "node scripts/not-yet.mjs build:sample 12",
     "lab": "node scripts/lab/run.mjs"
   },
   "devDependencies": {

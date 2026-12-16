@@ -21,6 +21,9 @@ All notable changes to Kinora are listed here. Format: [Keep a Changelog](https:
 - `npm test` no longer fails on Windows when the folder is opened with a lowercase drive letter (`d:\…`); it goes through `scripts/vitest.mjs`, which upper-cases the drive letter so Vitest loads only one copy of its runner.
 
 ### Added
+- The search engine (`packages/core`, runs in the browser and in Node): transcript readers for YouTube's copy-paste text, `.srt`, `.vtt`, YouTube captions (incl. auto-generated ones that repeat words) and the YouTube transcript panel; Hinglish-aware search (Roman ↔ Devanagari sound-alike matching, English plurals, subject words for SQL, DSA, web dev, ML/AI, medical/physio and general); All Moments with EXPLAINED / EXAMPLE / SHOWN / MENTIONED labels and the words a search didn't find; topic sections and a Topic Index; transcript export as `.txt`, `.srt`, `.vtt` and a Markdown revision sheet with YouTube links; the Lecture Pack format (YouTube Packs hold the index and video id only); safe download file names and a Report-a-problem builder that strips links, paths, file names, quotes, emails and YouTube ids.
+- The bug report form asks whether the problem was on the website or in the Chrome extension.
+- `npm run core:demo` searches a sample lecture from the terminal; `npm run test:coverage` checks core test coverage (90 % lines minimum).
 - Monorepo scaffold: `apps/web` (Next.js static export), `packages/core`, `packages/ml`, `apps/extension` placeholder.
 - Strict TypeScript base config, Prettier, ESLint with package boundaries and a no-colour-literal rule for components.
 - Vitest across workspaces (`packages/*`, `apps/web`, `scripts`), no `passWithNoTests`; a secrets pre-commit check with tests.

@@ -25,6 +25,10 @@ export default defineConfig({
       extension_pages:
         "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' https://huggingface.co https://*.hf.co",
     },
+    ...(mode === 'development' && {
+      // The MAIN-world caption hook the lab content script injects into YouTube.
+      web_accessible_resources: [{ resources: ['lab-hook.js'], matches: ['https://www.youtube.com/*'] }],
+    }),
     ...(process.env.LAB_ISOLATED === '1' && {
       cross_origin_embedder_policy: { value: 'require-corp' },
       cross_origin_opener_policy: { value: 'same-origin' },

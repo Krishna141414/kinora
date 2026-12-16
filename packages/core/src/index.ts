@@ -1,2 +1,2 @@
-// Pure search logic (ARCHITECTURE §7). Built test-first in Phase 2.
-export {};
+// Kinora's pure logic (ARCHITECTURE §2): no DOM, no React, no models; runs in browsers and Node.
+export * from './types/index';

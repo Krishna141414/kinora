@@ -71,7 +71,7 @@ describe('LectureSchema', () => {
     ).toBe(true);
   });
   it('rejects a YouTube lecture without a video id', () => {
-    const { youtubeId: _, ...noId } = youtube;
+    const noId = { ...youtube, youtubeId: undefined };
     expect(issuePaths(LectureSchema.safeParse(noId))).toContain('youtubeId');
   });
   it('rejects a YouTube video id that is not 11 characters', () => {

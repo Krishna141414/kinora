@@ -154,7 +154,7 @@ Global Skill Roles apply. These are the ones **active** for Kinora and exactly w
 | Launch video (optional, `launch-video/`) | **Remotion** |
 
 ### 5.5 Later versions
-- **V1 (from Phase X):** Chrome extension skill — proposed: Google's `chrome-extensions` skill from `GoogleChrome/modern-web-guidance` (Apache-2.0). **Not installed; install needs Krishna's OK before Phase X.**
+- **V1, Phases X, 7, 8 and 17:** **`chrome-extensions`** skill (Google's, from `GoogleChrome/modern-web-guidance`, Apache-2.0; installed 2026-12-16 in `~/.claude/skills/chrome-extensions/`, source commit in its `SOURCE.txt`). Phase X spikes, 7 extension shell, 8 extension features: MV3 rules (side panel, offscreen document, service worker lifetime, content scripts, permissions, messaging, CSP). Phase 17: Web Store listing, permission justifications, privacy disclosures, review checklist. **WXT's docs win where they differ**: WXT generates the manifest and wires entrypoints, so the skill's hand-written `manifest.json` and file-layout examples don't apply; use the skill for the Chrome API rules behind them.
 - **V2:** Vercel AI Elements (chat UI with timestamp citations).
 - **V3:** `hf-cli` (publish the Hinglish Whisper model).
 
@@ -206,7 +206,7 @@ Anything else → ask Krishna first, with the reason and size.
 | `packages/ui/src/brand/` + `apps/web/public/brand/` + extension icons (logo) | DESIGN_SYSTEM §9 | Claude Design, Color Expert |
 | `packages/db/` | DATABASE | Context7 (Dexie), Matt Pocock |
 | `apps/web/lib/player/` (file + YouTube-embed adapters) | ARCHITECTURE §8 | Context7 (YouTube IFrame API), Matt Pocock |
-| `apps/extension/` (WXT: service worker, side panel, offscreen document, content scripts) | ARCHITECTURE §11, SECURITY §10, DESIGN_SYSTEM §8.5 | Chrome extension skill, Context7 (WXT, Chrome APIs), Hallmark + Emil Kowalski for every visible surface |
+| `apps/extension/` (WXT: service worker, side panel, offscreen document, content scripts) | ARCHITECTURE §11, SECURITY §10, DESIGN_SYSTEM §8.5 | `chrome-extensions` skill (WXT docs win where they differ), Context7 (WXT, Chrome APIs), Hallmark + Emil Kowalski for every visible surface |
 | `packages/core/` | ARCHITECTURE, CODE_STYLE, TESTING | Matt Pocock, Karpathy, Superpowers TDD, Context7 (Orama) |
 | `packages/ml/` | ARCHITECTURE | transformers-js skill, Hugging Face MCP, Context7, Addy Osmani |
 | `evals/` | TESTING §8 | Superpowers, (Python) |

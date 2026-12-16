@@ -1,9 +1,9 @@
 # PROGRESS — Kinora
 
 ## Now
-**Replan merged (2026-12-16).** PR #4 squash-merged into `main` as `8fca857`; production is fine. **Next: Phase 2 (core + caption parsers)**, resuming at its design step (`docs/plans/phase-2-design.md` waits for Krishna's approval). Waiting for Krishna's "next" in a fresh session; no Phase 2 work started. V1 = the Chrome extension on YouTube + the website. Licence: PolyForm Noncommercial 1.0.0 (commits before 2026-12-16 stay MIT).
+**Phase 2 (`packages/core` + caption parsers) started 2026-12-16** on `feat/phase-2-core` (fresh off `main`), Ponytail Full. Step 1 (plan) in progress.
 
-For the Phase 2 session: `feat/phase-2-core` (remote) holds only the 3 docs commits that are already in `main` (checked: it is an ancestor of the merged branch), so start Phase 2 from a fresh branch off `main` and delete `feat/phase-2-core` with Krishna's OK. Before Phase X: Krishna approves (or not) the proposed Chrome extension skill (DECISIONS 2026-12-16).
+Housekeeping done 2026-12-16: PR #5 merged (`951a4ae`); the old `feat/phase-2-core` deleted locally and on GitHub (its 3 docs commits were checked line by line against `main`: all present except one superseded PROGRESS status line); `chrome-extensions` skill installed and mapped to Phases X, 7, 8, 17 (DECISIONS 2026-12-16). Local `docs/replan-extension-first` is squash-merged (PR #4) but kept until Krishna says.
 
 ### Replan (done)
 On branch `docs/replan-extension-first` (deleted after the merge), Ponytail Lighter (docs).

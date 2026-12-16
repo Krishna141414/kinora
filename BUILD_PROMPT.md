@@ -77,12 +77,12 @@ If this file and a doc disagree, the **doc** wins for *what*, this file wins for
 | 0 ✅ | Setup, research, plan | Lighter | Last30days, Superpowers, gh, Vercel MCP, shadcn MCP |
 | 1 ✅ | Tech spikes | Full | transformers-js, HF MCP, Context7, Playwright MCP |
 | 2 ⏳ | `packages/core` — the search brain (+ YouTube caption parsing) | Full | Superpowers TDD, Matt Pocock, Karpathy, Context7 |
-| **X** | **Extension spikes** (X1–X7) | Full | Chrome extension skill, Context7 (WXT, Chrome APIs), transformers-js, Playwright MCP |
+| **X** | **Extension spikes** (X1–X7) | Full | `chrome-extensions` skill, Context7 (WXT, Chrome APIs), transformers-js, Playwright MCP |
 | 3 | `packages/ml` — workers + pipeline (website page **and** extension offscreen document) | Full | transformers-js, HF MCP, Context7, Addy Osmani |
 | 4 | `packages/db` storage + Lecture Pack format | Full | Context7 (Dexie, fflate), Matt Pocock, Security Auditor |
 | 5 | Design system, logo, `packages/ui` tokens + base components, website shell | **OFF** | UI UX Pro Max, Color Expert, Hallmark, Taste, Interface, shadcn MCP, Emil Kowalski, Claude Design |
 | 6 | The shared **Kinora panel** in `packages/ui` | **OFF** | same design set |
-| 7 | **Extension shell** | OFF (UI) / Full (plumbing) | Chrome extension skill, Context7 (WXT, Chrome APIs), design set for every visible surface |
+| 7 | **Extension shell** | OFF (UI) / Full (plumbing) | `chrome-extensions` skill, Context7 (WXT, Chrome APIs), design set for every visible surface |
 | 8 | **Extension features end-to-end on YouTube** | OFF (UI) / Full (plumbing) | same + Security Auditor |
 | 9 | Website: Library, add-a-video, processing view | **OFF** | design set |
 | 10 | Website: workspace on files, screen features, Packs UI, phone | **OFF** | design set + Context7 (pdf-lib, Shiki) |
@@ -92,7 +92,7 @@ If this file and a doc disagree, the **doc** wins for *what*, this file wins for
 | 14 | Tests + CI completion (website + extension) | Full | Playwright CLI, Vitest, Superpowers |
 | 15 | Evals (incl. YouTube caption lectures) | Full | Superpowers |
 | 16 | Polish, audits, real-world testing (incl. real YouTube in the extension) | **OFF** (visual fixes) | Impeccable, SlopScan, Design Auditor, Vercel guidelines, GStack `/qa`, Reality Checker |
-| 17 | Chrome Web Store: listing, Load-unpacked test by Krishna, US$5, submit, review | Lighter | Humanizer, Cloudflare audit, Security Auditor |
+| 17 | Chrome Web Store: listing, Load-unpacked test by Krishna, US$5, submit, review | Lighter | `chrome-extensions` skill (Part 2: publishing), Humanizer, Cloudflare audit, Security Auditor |
 | 18 | Ship V1: website release + extension published | Lighter | Vercel MCP, gh, Diagram Design, Humanizer, Remotion (optional) |
 
 **Old → new phase numbers:** old 3 → 3 · old 4 → 4 · old 5 → 5 · old 6–7 → 9 (website screens; shared parts → 6) · old 8 → 6 (panel) + 10 (website workspace) · old 9 → 6 · old 10 → 6 (UI) + 10 (wiring) · old 11 → 6 (UI) + 10 (wiring) · old 12 → 11 · old 13 → 6 (Pack sheets) + 10 (phone) · old 14 → 12 (`/privacy` page) + 13 · old 15 → 12 · old 16 → 14 · old 17 → 15 · old 18 → 16 · old 19 → 18.
@@ -192,7 +192,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 
 ## Phase X — Extension spikes (prove YouTube works first)
 **Branch:** `feat/phase-x-extension-spikes` · **Ponytail:** Full · **Read first:** ARCHITECTURE §11, SECURITY §10, `docs/research.md` (Extension replan E1–E10)
-**Skills:** Chrome extension skill (proposed: Google's `chrome-extensions`; install only after Krishna's OK), Context7 (WXT, Chrome sidePanel/offscreen/tabCapture/runtime), transformers-js, HF MCP, Playwright MCP, Superpowers
+**Skills:** `chrome-extensions` skill (installed; WXT's docs win where they differ, WXT generates the manifest), Context7 (WXT, Chrome sidePanel/offscreen/tabCapture/runtime), transformers-js, HF MCP, Playwright MCP, Superpowers
 
 **Goal:** Phase 1-style spikes in a **dev-only extension build** (Load unpacked, never published) that prove the YouTube side works, and decide which ⚠️ features (picture search, Slides PDF, Copy code) ship on YouTube.
 
@@ -344,7 +344,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 
 ## Phase 7 — Extension shell
 **Branch:** `feat/phase-7-extension-shell` · **Ponytail:** OFF for every visible surface, Full for plumbing · **Read first:** ARCHITECTURE §11, SECURITY §10, DESIGN_SYSTEM §8.5, Phase X results
-**Skills:** Chrome extension skill, Context7 (WXT, Chrome APIs), Hallmark, Interface Skills, Emil Kowalski + Claude Design, Matt Pocock
+**Skills:** `chrome-extensions` skill (WXT's docs win where they differ), Context7 (WXT, Chrome APIs), Hallmark, Interface Skills, Emil Kowalski + Claude Design, Matt Pocock
 
 **Goal:** a production extension skeleton built from what Phase X proved: everything is wired, nothing is searched yet.
 
@@ -581,7 +581,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 
 ## Phase 17 — Chrome Web Store
 **Branch:** `chore/phase-17-web-store` · **Ponytail:** Lighter · **Read first:** SECURITY §10, PRD F-32, `docs/spike-results.md` (X7)
-**Skills:** Humanizer (listing copy), Cloudflare security-audit + Security Auditor (permissions/data review), Playwright MCP (screenshots)
+**Skills:** `chrome-extensions` skill (Part 2: listing, permission justifications, privacy disclosures, `references/webstore/review-checklist.md`), Humanizer (listing copy), Cloudflare security-audit + Security Auditor (permissions/data review), Playwright MCP (screenshots)
 
 **Steps**
 1. **Listing assets:** icon set from the logo (16/32/48/128, `brand:export`), 1280×800 screenshots of the real extension on YouTube (light + dark), small promo tile, a short promo video/GIF, a description in the copy voice (Humanizer), the single-purpose statement ("Search inside YouTube lectures and jump to any moment"), a justification per permission, privacy policy link (`/privacy`), data-use disclosures (nothing collected).

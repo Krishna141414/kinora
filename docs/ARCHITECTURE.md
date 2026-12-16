@@ -4,7 +4,7 @@
 > - **Superpowers** `/superpowers:write-plan` — turn each section into a phase plan before coding it.
 > - **transformers-js skill** + **Hugging Face MCP** — model choice, loading, WebGPU/WASM, ONNX availability, licences.
 > - **Context7** — current APIs for Next.js, WXT, the Chrome extension APIs (sidePanel, offscreen, tabCapture, runtime messaging), Transformers.js, Mediabunny, Tesseract.js, Orama, Dexie, Comlink, YouTube IFrame API, pdf-lib, fflate.
-> - **Chrome extension skill** — the MV3 extension (`apps/extension`), from Phase X (proposed: Google's `chrome-extensions`; install needs Krishna's OK).
+> - **`chrome-extensions` skill** (Google's, installed 2026-12-16) — the MV3 extension (`apps/extension`), Phases X, 7, 8 and 17. WXT's docs win where they differ (WXT generates the manifest).
 > - **Addy Osmani agent skills** — performance budgets, workers, memory.
 > - **Matt Pocock skills** — types, discriminated unions, zod at boundaries.
 > - **Diagram Design** — turn §1 into the README architecture diagram (Phase 18).

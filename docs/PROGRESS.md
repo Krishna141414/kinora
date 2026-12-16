@@ -1,7 +1,14 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase 2 done (2026-12-16). Next: Phase X, extension spikes** (BUILD_PROMPT §Phase X: branch `feat/phase-x-extension-spikes` off `main`, Ponytail Full, dev-only extension build via Load unpacked). **Waiting for Krishna's "next".**
+**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. Now: planning (brainstorm → design → plan), waiting for Krishna's answers.
+
+### Phase X steps
+| Step | What | Status |
+|---|---|---|
+| 0 | PR #7 (Phase 2 progress + BUILD_PROMPT Phase 2 marked done): CI + Vercel green, preview `/` 200, `/lab` 404; squash-merged as `bb0384e`; local `main` updated | ✅ 2026-12-16 |
+| 0b | Browser check: Krishna's **installed Chrome 158 loads an unpacked extension** through the CDP command `Extensions.loadUnpacked` (flag `--enable-unsafe-extension-debugging`, plus `ignoreDefaultArgs: ['--disable-extensions']` in Playwright); `--load-extension` is ignored by branded Chrome. The extension page's WebGPU adapter: `nvidia` / `blackwell`. **Playwright's bundled Chromium is not needed** (so no extra Windows Graphics setting) | ✅ 2026-12-16 (throwaway probe, profile deleted) |
+| 1 | Plan: design `docs/plans/phase-x-design.md` + task plan `docs/plans/phase-x.md` | ⏳ |
 
 ### After the Phase 2 merge (2026-12-16)
 - ✅ PR #6 squash-merged as `a0846a7` (CI `lint · typecheck · test · build` + Vercel green on `30dae08`); branch `feat/phase-2-core` deleted locally and on GitHub; `main` CI green on `a0846a7`.

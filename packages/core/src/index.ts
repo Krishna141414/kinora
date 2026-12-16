@@ -3,3 +3,4 @@ export * from './types/index';
 export * from './parse/index';
 export * from './phonetic/index';
 export * from './segment/index';
+export * from './vocab/index';

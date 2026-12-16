@@ -103,7 +103,8 @@ describe('parseYouTubeCopy', () => {
     const big = pair.repeat(Math.floor((MAX_TRANSCRIPT_CHARS - 10) / pair.length));
     const t0 = Date.now();
     expect(value(parseYouTubeCopy(big)).cues.length).toBeGreaterThan(80_000);
-    expect(Date.now() - t0).toBeLessThan(3000); // quadratic at 80k cues takes minutes; 1 s flaked under parallel test load
+    // gstack-timing-ok: guards against a quadratic parser (minutes at 80k cues); 1 s flaked under parallel test load (Krishna kept 3 s, 2026-12-16)
+    expect(Date.now() - t0).toBeLessThan(3000);
     expect(parseYouTubeCopy(big + pair.repeat(5))).toMatchObject({
       ok: false,
       error: { code: 'E_TRANSCRIPT_PARSE' },

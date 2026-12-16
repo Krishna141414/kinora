@@ -1,4 +1,5 @@
 import { toPhoneticKey } from '../phonetic/phonetic';
+import { singular } from '../search/rank';
 
 function editDistance(a: string, b: string): number {
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -22,7 +23,8 @@ const letters = (w: string) => w.replace(/[^\p{L}]/gu, '').length;
  * Replaces misheard subject words (Spike E rule + Phase 2 tweak). A multi-word term matches an
  * n-gram whose phonetic key is within edit distance 1 ("group buy" → GROUP BY); a single-word
  * term needs an exact key match on a word used fewer than 3 times. Terms and heard words under
- * 4 letters are never touched ("few" ↛ fovea). Every change is returned so it can be undone.
+ * 4 letters are never touched ("few" ↛ fovea), nor is the term's plural ("cells" ↛ cell).
+ * Every change is returned so it can be undone.
  * @example postCorrect(['group', 'buy'], ['GROUP BY']).words // ['GROUP BY']
  */
 export function postCorrect(
@@ -43,7 +45,10 @@ export function postCorrect(
     const hit = usable.find(({ t, n, key }) => {
       if (i + n > words.length) return false;
       const cand = words.slice(i, i + n).join(' ');
-      if (norm(cand) === norm(t) || letters(cand) < 4) return false;
+      const heard = norm(cand);
+      // A plural of the term is already right (DECISIONS 2026-12-16: "cells" ↛ "cell").
+      if (heard === norm(t) || heard.split(' ').map(singular).join(' ') === norm(t)) return false;
+      if (letters(cand) < 4) return false;
       const maxDist = n > 1 ? 1 : (freq.get(norm(cand)) ?? 0) >= 3 ? -1 : 0;
       if (!keyAt.has(n)) keyAt.set(n, toPhoneticKey(cand));
       const k = keyAt.get(n)!;

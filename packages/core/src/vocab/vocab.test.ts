@@ -100,4 +100,8 @@ describe('postCorrect', () => {
   it('ignores terms under 4 letters', () => {
     expect(postCorrect(words('the sequel query'), ['SQL']).changes).toEqual([]);
   });
+  it('leaves a plural of the term as it was said (ganglion cells ↛ ganglion cell)', () => {
+    expect(postCorrect(words('the ganglion cells fire'), ['ganglion cell']).changes).toEqual([]);
+    expect(postCorrect(words('ganglian cell'), ['ganglion cell']).words).toEqual(['ganglion cell']);
+  });
 });

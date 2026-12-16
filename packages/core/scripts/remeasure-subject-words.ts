@@ -2,9 +2,10 @@
  * Subject-word re-measure (Phase 2 step 12, local only). Runs the ported `postCorrect` rule
  * (strict + heard word ≥ 4 letters) over the Phase 1 transcripts in `evals/private/spikes/`
  * (gitignored, never committed) and prints counts plus `heard → term` pairs to the console only.
- * Two variants that stay OFF in the app are measured next to it:
- *   plural   – a heard plural of the term counts as already correct ("cells" ↛ "cell")
- *   two-word – a one-word term may also match two heard words within 1 edit ("photo receptor")
+ * Two variants are measured next to it:
+ *   plural   – a heard plural of the term counts as already correct ("cells" ↛ "cell"); ON in
+ *              the app since 2026-12-16, so this column now equals the changes count
+ *   two-word – a one-word term may also match two heard words within 1 edit ("photo receptor"); OFF
  * Run: npm run core:remeasure
  */
 import { readFileSync, readdirSync } from 'node:fs';

@@ -7,3 +7,4 @@ export * from './vocab/index';
 export * from './search/index';
 export * from './topics/index';
 export * from './moments/index';
+export * from './export/index';

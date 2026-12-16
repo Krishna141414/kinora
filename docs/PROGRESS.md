@@ -6,7 +6,7 @@
 | Task (`docs/plans/phase-2.md`) | Status |
 |---|---|
 | Plan: design replan addendum + task plan | ✅ |
-| 0 Setup (deps, coverage) | ⏳ |
+| 0 Setup (deps, coverage) | ✅ |
 | 1 Types · 2 Parsers · 3 Phonetic · 4 Segments · 5 Vocab · 6 Search · 7 Topics · 8 Moments · 9 Export · 10 Pack · 11 Sanitise · 12 Persist + demo + re-measure | ⬜ |
 
 Housekeeping done 2026-12-16: PR #5 merged (`951a4ae`); the old `feat/phase-2-core` deleted locally and on GitHub (its 3 docs commits were checked line by line against `main`: all present except one superseded PROGRESS status line); `chrome-extensions` skill installed and mapped to Phases X, 7, 8, 17 (DECISIONS 2026-12-16). Local `docs/replan-extension-first` is squash-merged (PR #4) but kept until Krishna says.

@@ -2,6 +2,13 @@ import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // `npm run test:coverage` (core only, TESTING §2: ≥ 90 % lines).
+    coverage: {
+      provider: 'v8',
+      include: ['packages/core/src/**/*.ts'],
+      exclude: ['**/*.test.ts', '**/__fixtures__/**', 'packages/core/src/index.ts', '**/*.d.ts'],
+      thresholds: { lines: 90 },
+    },
     projects: [
       // Every project lives here (no per-package configs) so the test layout is in one place.
       { test: { name: 'core', environment: 'node', include: ['packages/core/src/**/*.test.ts'] } },

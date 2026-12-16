@@ -41,6 +41,10 @@ describe('parseNvidiaSmiLine', () => {
     expect(s).toMatchObject({ usedMiB: 4120, util: 87 });
     expect(s.t).toBe(new Date(2026, 11, 13, 16, 20, 1, 123).getTime());
   });
+  it('reads the GPU temperature when the query asks for it', () => {
+    expect(parseNvidiaSmiLine('2026/12/16 18:00:00.000, 2048, 40, 67')).toMatchObject({ tempC: 67 });
+    expect(parseNvidiaSmiLine('2026/12/16 18:00:00.000, 2048, 40').tempC).toBeUndefined();
+  });
 });
 
 describe('overLimit', () => {

@@ -1,0 +1,136 @@
+// Phase X extension-lab driver (docs/plans/phase-x-design.md). Builds the lab extension, starts
+// Krishna's installed Chrome (headed, lab profile), loads the build with the DevTools command
+// Extensions.loadUnpacked (branded Chrome ignores --load-extension), guards the GPU, samples
+// GPU + Chrome memory with the safety stop and writes raw results to
+// evals/private/spikes/extension/ (gitignored).
+//   npm run lab:ext -- --spike gpu
+//   npm run lab:ext -- --spike x1 --video zWg7U0OEAoE
+import { chromium } from '@playwright/test';
+import { execSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { CHROME, killLabChrome, labArgs, pollLab, profilePath, sleep, startMonitor } from './chrome.mjs';
+import { findGaps, isNvidiaAdapter } from './monitor.mjs';
+
+const ROOT = resolve(import.meta.dirname, '..', '..');
+const EXT = join(ROOT, 'apps', 'extension', '.output', 'chrome-mv3-dev');
+const OUT = join(ROOT, 'evals', 'private', 'spikes', 'extension');
+
+const { values: args } = parseArgs({
+  options: {
+    spike: { type: 'string' },
+    video: { type: 'string' },
+    params: { type: 'string' },
+    listen: { type: 'boolean', default: false },
+    isolated: { type: 'boolean', default: false },
+    'no-build': { type: 'boolean', default: false },
+    'fresh-profile': { type: 'boolean', default: false },
+    'gpu-limit-mib': { type: 'string' },
+    profile: { type: 'string', default: 'kinora-ext-lab-chrome' },
+  },
+});
+if (!args.spike) throw new Error('--spike is required');
+const PROFILE = profilePath(args.profile);
+const ID_FILE = join(PROFILE, 'kinora-lab-extension-id.txt'); // the id is stable per build path
+const params = {
+  ...(args.params ? JSON.parse(readFileSync(args.params, 'utf8')) : {}),
+  spike: args.spike,
+  ...(args.video && { video: args.video }),
+};
+const limits = { gpuMiB: Number(args['gpu-limit-mib'] ?? 7600), privateMB: 10240, sharedMB: 4096 };
+
+async function launch(extensionId) {
+  const context = await chromium.launchPersistentContext(PROFILE, {
+    executablePath: CHROME,
+    headless: false,
+    viewport: null,
+    ignoreDefaultArgs: ['--disable-extensions'],
+    args: labArgs({ listen: args.listen, extensionId }),
+  });
+  const cdp = await context.browser().newBrowserCDPSession();
+  const { id } = await cdp.send('Extensions.loadUnpacked', { path: EXT });
+  return { context, id };
+}
+
+async function main() {
+  if (!args['no-build'])
+    execSync('npm run build:extension:lab', {
+      cwd: ROOT,
+      stdio: 'inherit',
+      env: { ...process.env, ...(args.isolated && { LAB_ISOLATED: '1' }) },
+    });
+  if (args['fresh-profile']) rmSync(PROFILE, { recursive: true, force: true });
+  mkdirSync(PROFILE, { recursive: true });
+  const knownId = existsSync(ID_FILE) ? readFileSync(ID_FILE, 'utf8').trim() : undefined;
+  if (args.listen && !knownId) throw new Error('Run any spike once without --listen first (it records the extension id).');
+  const { context, id } = await launch(knownId);
+  if (knownId && knownId !== id) console.warn(`extension id changed: ${knownId} → ${id}`);
+  writeFileSync(ID_FILE, id);
+  const hosts = new Set();
+  context.on('request', (r) => hosts.add(new URL(r.url()).host));
+
+  // The video tab first (spikes find it by its URL), then the lab panel as a tab.
+  if (args.video) {
+    const yt = context.pages()[0] ?? (await context.newPage());
+    await yt.goto(`https://www.youtube.com/watch?v=${args.video}`, { waitUntil: 'domcontentloaded' });
+  }
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${id}/lab.html`);
+  await page.waitForFunction(() => window.__lab?.adapter !== undefined, null, { timeout: 120_000 });
+  const adapter = await page.evaluate(() => window.__lab.adapter);
+  console.log('GPU adapter (offscreen document):', JSON.stringify(adapter));
+  if (!isNvidiaAdapter(adapter)) {
+    // Krishna's rule: never record numbers from the Intel chip.
+    console.error('\nSTOP: the extension did not get the NVIDIA GPU. Nothing recorded. Tell Krishna.');
+    await context.close();
+    process.exit(3);
+  }
+
+  const monitor = await startMonitor(PROFILE, limits);
+  const { gpuSamples, memSamples } = monitor;
+  const startedAt = new Date().toISOString();
+  await page.evaluate((p) => window.__labStart(p), params);
+  const lab = await pollLab(page, monitor);
+  const aborted = monitor.aborted;
+  monitor.stop();
+  await Promise.race([context.close(), sleep(15_000)]);
+  await killLabChrome(PROFILE);
+
+  mkdirSync(OUT, { recursive: true });
+  const file = join(OUT, `${args.spike}-${args.video ?? 'none'}-${startedAt.replace(/[:.]/g, '-')}.json`);
+  const gaps = findGaps(gpuSamples.map((s) => s.t));
+  writeFileSync(
+    file,
+    JSON.stringify(
+      {
+        spike: args.spike,
+        video: args.video ?? null,
+        params,
+        startedAt,
+        extensionId: id,
+        isolatedBuild: args.isolated,
+        adapter,
+        limits,
+        gpuBaselineMiB: gpuSamples[0].usedMiB,
+        gpuPeakMiB: Math.max(...gpuSamples.map((s) => s.usedMiB)),
+        gpuSamples,
+        memSamples,
+        gaps,
+        hosts: [...hosts].sort(),
+        events: lab?.events ?? [],
+        result: lab?.result ?? null,
+        error: lab?.error ?? null,
+        aborted,
+      },
+      null,
+      1,
+    ),
+  );
+  console.log(`${aborted ? `ABORTED (${aborted})` : (lab?.status ?? 'no state')} → ${file}`);
+  if (gaps.length) console.warn(`WARNING: ${gaps.length} sampling gap(s) > 10 s (sleep/throttling?)`);
+  process.exit(aborted ? 4 : lab?.status === 'done' ? 0 : 1);
+}
+
+if (existsSync(CHROME)) await main();
+else throw new Error(`Chrome not found at ${CHROME}`);

@@ -5,9 +5,9 @@ export function isNvidiaAdapter(a) {
   return !!a && /nvidia/i.test(`${a.vendor} ${a.description}`);
 }
 
-/** One line of `nvidia-smi --query-gpu=timestamp,memory.used,utilization.gpu --format=csv,noheader`. */
+/** One line of `nvidia-smi --query-gpu=timestamp,memory.used,utilization.gpu[,temperature.gpu] --format=csv,noheader`. */
 export function parseNvidiaSmiLine(line) {
-  const [ts, used, util] = line.split(',').map((s) => s.trim());
+  const [ts, used, util, temp] = line.split(',').map((s) => s.trim());
   const [date, time] = ts.split(' ');
   const [y, mo, d] = date.split('/').map(Number);
   const [h, mi, sec] = time.split(':');
@@ -16,6 +16,7 @@ export function parseNvidiaSmiLine(line) {
     t: new Date(y, mo - 1, d, +h, +mi, +s, +ms.padEnd(3, '0').slice(0, 3)).getTime(),
     usedMiB: parseInt(used, 10),
     util: parseInt(util, 10),
+    ...(temp !== undefined && { tempC: parseInt(temp, 10) }),
   };
 }
 

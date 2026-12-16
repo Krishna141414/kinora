@@ -1,13 +1,17 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase 2 (`packages/core` + caption parsers) started 2026-12-16** on `feat/phase-2-core` (fresh off `main`), Ponytail Full. Ponytail Full.
+**Phase 2 (`packages/core` + caption parsers) started 2026-12-16** on `feat/phase-2-core` (fresh off `main`), Ponytail Full.
 
 | Task (`docs/plans/phase-2.md`) | Status |
 |---|---|
 | Plan: design replan addendum + task plan | ✅ |
 | 0 Setup (deps, coverage) | ✅ |
-| 1 Types ✅ · 2 Parsers ✅ · 3 Phonetic ✅ · 4 Segments ✅ · 5 Vocab ✅ · 6 Search ✅ · 7 Topics ✅ · 8 Moments ✅ · 9 Export ✅ · 10 Pack ✅ · 11 Sanitise ✅ · 12 Persist + demo + re-measure | ⬜ |
+| 1 Types ✅ · 2 Parsers ✅ · 3 Phonetic ✅ · 4 Segments ✅ · 5 Vocab ✅ · 6 Search ✅ · 7 Topics ✅ · 8 Moments ✅ · 9 Export ✅ · 10 Pack ✅ · 11 Sanitise ✅ · 12 Persist + demo + re-measure ✅ | ✅ |
+| Checks on the branch: lint, typecheck, 364 tests (257 core), core line coverage 99.1 % (≥ 90), `npm run core:demo` prints moments for EN / Hinglish / Devanagari queries | ✅ |
+| Final review → PR → CI → merge | ⬜ |
+
+**Subject-word re-measure (for Krishna):** the ported rule (strict + heard word ≥ 4 letters) makes 9 changes over 15 transcripts: 8 right ("group buy" → GROUP BY) and 1 wrong; 0 wrong on SQL clips and long-algo (was 1, "few" → fovea); 1 wrong on MIT 9.04 10–20 min (Apex flattens "ganglion cells" → "ganglion cell"). Plural variant → 0 wrong, no cost: **recommended on, your call**. Two-word variant: 6–34 extra matches per transcript, nearly all wrong: stays off. Table: `docs/spike-results.md` Spike E "Phase 2 re-measure".
 
 Housekeeping done 2026-12-16: PR #5 merged (`951a4ae`); the old `feat/phase-2-core` deleted locally and on GitHub (its 3 docs commits were checked line by line against `main`: all present except one superseded PROGRESS status line); `chrome-extensions` skill installed and mapped to Phases X, 7, 8, 17 (DECISIONS 2026-12-16). Local `docs/replan-extension-first` is squash-merged (PR #4) but kept until Krishna says.
 

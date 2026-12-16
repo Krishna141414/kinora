@@ -17,6 +17,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "node scripts/vitest.mjs run",
     "test:coverage": "node scripts/vitest.mjs run --project core --coverage",
+    "core:demo": "tsx packages/core/scripts/search-fixture.ts",
+    "core:remeasure": "tsx packages/core/scripts/remeasure-subject-words.ts",
     "format": "prettier --write .",
     "test:e2e": "node scripts/not-yet.mjs test:e2e 5",
     "test:smoke": "node scripts/not-yet.mjs test:smoke 14",

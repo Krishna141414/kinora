@@ -369,3 +369,20 @@ Terms: retina, photoreceptor, cone, rod, fovea, optic nerve, LGN, thalamus, cort
 - **The strict rule isn't zero-error outside SQL.** "few" and "fovea" share the phonetic key `fav`, and "few" is rare in a transcript, so the < 3× guard doesn't stop it. The same pair also gives the one right fix (the speaker said "fovea", Whisper wrote "few").
 - **Proposed for the Phase 2 port (Krishna to decide):** (1) a heard word must also be ≥ 4 letters (removes every wrong "few" change here and in long-algo, loses the one right one); (2) a plural of the term counts as already correct (no "cells" → "cell"); (3) let a one-word term also match two heard words ("photo receptor", "core tax") within 1 edit, then measure wrong changes again on SQL + long-algo.
 - **For search:** recall here is about the transcript text. Whether "retina" still finds Apex's "ratna" (different phonetic keys: `ratan` vs `ratn`) is a vector-search question for the Phase 3 eval set; add one English-science query there. Subject words help search through the phonetic key; post-correction only rewrites what it can rewrite safely, and keeps every change for undo.
+
+### Phase 2 re-measure of the ported rule (2026-12-16)
+`npm run core:remeasure` (local only; reads `evals/private/spikes/`, prints counts to the console). The `packages/core` `postCorrect` (strict rule + heard word ≥ 4 letters) on the latest Apex, Swift GPU and Swift WASM run of each clip. Same term lists as above.
+
+| Corpus | Right fixes | Wrong changes | Plural variant: wrong | Two-word variant: extra matches |
+|---|---|---|---|---|
+| GROUP BY (EN), 3 runs | 3 (Apex: "group buy" → GROUP BY ×3) | 0 | 0 | 6 each ("want to" → COUNT, "we are" → WHERE) |
+| GROUP BY HINGLISH, 3 runs | 5 ("group buy" → GROUP BY: Apex 3, Swift GPU 1, WASM 1) | 0 | 0 | 6–7 each ("kaun si" → COUNT, "hai aur" → WHERE) |
+| long-algo × SQL terms, 3 runs | — | **0** (was 0) | 0 | 14–16 each |
+| long-algo × medical terms, 3 runs | — | **0** (was 1, "few" → fovea) | 0 | 16–18 each |
+| MIT 9.04, 0–10 min, 3 runs | 0 (no term spoken) | 0 | 0 | 19–23 each |
+| MIT 9.04, 10–20 min, 3 runs | 0 (the one "few" → fovea fix is lost, as expected) | 1 (Apex: "ganglion cells" → "ganglion cell") | **0** | 29–34 each (right ones: "core/court tax" → cortex ×4, "photo receptors"; the rest wrong: "have a" → fovea, "can see" → cone) |
+
+- **The ≥ 4-letter rule works:** every "few" → fovea change is gone and nothing new appears. Over 15 transcripts the rule makes 9 changes: 8 right, 1 wrong (the flattened plural).
+- **Plural variant:** removes the only remaining wrong change at no cost. Off for now (as planned); recommended on, Krishna to decide.
+- **Two-word variant:** stays off. A one-word term within 1 edit of two joined words matches everyday pairs everywhere (6–34 per 10-minute transcript); the 5 right ones don't pay for that. Apex's "core tax" / "ratna" stay a search problem (vectors, Phase 3), not a rewrite one.
+

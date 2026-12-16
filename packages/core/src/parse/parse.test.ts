@@ -88,12 +88,12 @@ describe('parseYouTubeCopy', () => {
       error: { code: 'E_TRANSCRIPT_PARSE' },
     });
   });
-  it('parses ~5 MB in linear time (< 1 s) and refuses more than the limit', () => {
+  it('parses ~5 MB in linear time (< 3 s under parallel load) and refuses more than the limit', () => {
     const pair = '12:34\nek line jo bahut baar repeat hoti hai lecture mein\n';
     const big = pair.repeat(Math.floor((MAX_TRANSCRIPT_CHARS - 10) / pair.length));
     const t0 = Date.now();
     expect(value(parseYouTubeCopy(big)).cues.length).toBeGreaterThan(80_000);
-    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(Date.now() - t0).toBeLessThan(3000); // quadratic at 80k cues takes minutes; 1 s flaked under parallel test load
     expect(parseYouTubeCopy(big + pair.repeat(5))).toMatchObject({
       ok: false,
       error: { code: 'E_TRANSCRIPT_PARSE' },

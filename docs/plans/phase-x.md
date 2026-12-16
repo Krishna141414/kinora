@@ -36,8 +36,8 @@
 ### Task 1: `apps/extension` scaffold (lab only, no remote code)
 
 **Files:**
-- Create: `apps/extension/package.json` (`@kinora/extension`, `"license": "PolyForm-Noncommercial-1.0.0"`, deps `wxt@0.21.5` dev, `@kinora/core: file:../../packages/core`, `@huggingface/transformers@4.3.2`, `tesseract.js@7.0.0`, `@orama/orama@3.1.18`, `dexie@4.4.7`), `apps/extension/tsconfig.json` (extends `.wxt/tsconfig.json` + base strictness), `apps/extension/wxt.config.ts`
-- Create: `apps/extension/scripts/copy-runtime.mjs` (copies ORT `.wasm`/`.mjs` from `onnxruntime-web/dist` and Tesseract `worker.min.js`, `tesseract.js-core` files and `eng.traineddata` into `public/vendor/`). **`eng.traineddata` needs Krishna's OK first:** it comes from `@tesseract.js-data/eng@4.0.0` (`4.0.0_best_int`, Apache-2.0, ~3 MB, the Phase 1 registry's OCR data), which is not on the CLAUDE.md §7 list; until then X5 OCR runs are blocked, everything else is not, `apps/extension/scripts/check-no-lab.mjs`
+- Create: `apps/extension/package.json` (`@kinora/extension`, `"license": "PolyForm-Noncommercial-1.0.0"`, deps `wxt@0.21.5` dev, `@kinora/core: file:../../packages/core`, `@huggingface/transformers@4.3.2`, `tesseract.js@7.0.0`, `@orama/orama@3.1.18`, `dexie@4.4.7`, `@tesseract.js-data/eng@4.0.0`), `apps/extension/tsconfig.json` (extends `.wxt/tsconfig.json` + base strictness), `apps/extension/wxt.config.ts`
+- Create: `apps/extension/scripts/copy-runtime.mjs` (copies ORT `.wasm`/`.mjs` from `onnxruntime-web/dist` and Tesseract `worker.min.js`, `tesseract.js-core` files and `eng.traineddata` into `public/vendor/`). `eng.traineddata` from `@tesseract.js-data/eng@4.0.0` (`4.0.0_best_int`, approved 2026-12-16), `apps/extension/scripts/check-no-lab.mjs`
 - Create: `apps/extension/entrypoints/background.ts` (empty router for now)
 - Modify: `.gitignore` (`.output/`, `.wxt/`, `*.zip`, `*.crx`, `apps/extension/public/vendor/`), root `package.json` (`dev:extension`, `build:extension:lab`, `build:extension`), `eslint.config.mjs` (extension block; boundary exception: `apps/extension/entrypoints/lab*` may import `apps/web/app/lab/**`), `vitest.config.ts` (project `extension`, `apps/extension/**/*.test.ts`), `apps/extension/README.md`
 
@@ -193,7 +193,7 @@
 
 **Interfaces:**
 - Consumes: `dhash`/`hamming` from `apps/web/app/lab/vision/dhash.ts`, `apps/web/app/lab/spikes/ocr.ts`, `apps/web/app/lab/spikes/clip.ts` (Phase 1 thresholds: hamming 8, MAD 12, 20 s gap).
-- Produces: `--spike x5 --video <id> --params { source: 'canvas'|'capture', quality: 'medium'|'large'|'hd720'|'hd1080', minutes }` → `{ framesSeen, black, tainted, kept, ocrReadablePct, msPerFrame, droppedFramesDelta, pictureP5? }`.
+- Produces: `--spike x5 --video <id> --params { source: 'canvas'|'capture', quality: 'medium'|'large'|'hd720'|'hd1080', minutes }` → `{ framesSeen, black, tainted, kept, ocrReadablePct, msPerFrame, droppedFramesDelta, pictureP5?, chromeCpuPct, gpuUtilPct, gpuTempC, otherTabJankMs }` (Krishna's usability condition; the driver samples Chrome CPU from Windows counters and GPU utilisation/temperature from `nvidia-smi`; a second tab measures its own frame timing).
 
 - [ ] **Step 1:** Smoke run (no Turbo): #19, 1 minute, canvas, `hd720`: frames non-black, not tainted, OCR returns text.
 - [ ] **Step 2:** Commit `feat(extension-lab): X5 frame capture from the page video and the tab stream`.
@@ -203,7 +203,7 @@
 - [ ] **Step 1: Message Krishna:** "Turbo session next (~2 h): plug in the charger, switch to Turbo, leave the laptop alone. Reply 'go'." **Wait.**
 - [ ] **Step 2: X4 runs** (each with the GPU guard + monitor): #14 10 min Swift WebGPU at 1×, 1.5×, 2×; Apex WebGPU at 1×, 2×; Swift WASM at 1×, 2× (and multi-threaded if Task 6 isolation worked); #1 10 min at 1× Swift + Apex; handling run on #14 (seek back 60 s, pause 30 s, speed change, panel close/reopen; an ad if served). WER vs the manual track from X1's private JSON (Phase 1 `metrics/srt.ts` WER).
 - [ ] **Step 3: Done-when 3:** #21 (no captions) 10 min Listen at 1× → searchable in the lab panel; audio audible throughout.
-- [ ] **Step 4: X5 runs:** #1, #19, #18 × qualities 360/480/720/1080 × source canvas (and capture at 720); 5 min each; one DRM film (fails cleanly?).
+- [ ] **Step 4: X5 runs:** #1, #19, #18 × qualities 360/480/720/1080 × source canvas (and capture at 720); 5 min each; one DRM film (fails cleanly?). Usability: if any run shows lag, Chrome CPU sustained > 50 %, or a fan/heat spike (Krishna tells me if he hears the fan), re-run with lighter settings (frame check every 4 s / 8 s, OCR only on changed frames, SigLIP WASM or off) and record the lightest acceptable setting.
 - [ ] **Step 5:** X4 + X5 tables, proposed verdicts for features 5/6/8 by the design's rule; PROGRESS; commit `docs(spikes): X4 Listen mode and X5 frames on YouTube`.
 
 ### Task 11: Krishna's manual checks (~5 minutes)

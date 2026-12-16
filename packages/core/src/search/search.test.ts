@@ -162,6 +162,16 @@ describe('rankWindows', () => {
     );
     expect(top(rankWindows(index, q('inner join'))).start).toBeGreaterThanOrEqual(320);
   });
+  it('leaves the window list untouched when Orama refuses the windows', () => {
+    const index = createLectureIndex(DIMS);
+    indexWindows(index, WINDOWS, SEGMENTS);
+    expect(() => indexWindows(index, WINDOWS.slice(0, 1), SEGMENTS)).toThrow(/already exists/);
+    const wrongDims = createLectureIndex(DIMS);
+    const short = WINDOWS.map((w) => ({ ...w, embedding: new Float32Array(DIMS - 1) }));
+    expect(() => indexWindows(wrongDims, short, SEGMENTS)).toThrow();
+    expect(index.windows).toHaveLength(WINDOWS.length);
+    expect(wrongDims.windows).toHaveLength(0);
+  });
 });
 
 describe('singular', () => {

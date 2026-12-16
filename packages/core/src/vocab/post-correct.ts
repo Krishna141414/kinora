@@ -38,12 +38,16 @@ export function postCorrect(
   const out: string[] = [];
   const changes: { i: number; from: string; to: string }[] = [];
   for (let i = 0; i < words.length;) {
+    // One phonetic key per n-gram at this position, not one per term (was ~8 s per 2.5 h lecture).
+    const keyAt = new Map<number, string>();
     const hit = usable.find(({ t, n, key }) => {
       if (i + n > words.length) return false;
       const cand = words.slice(i, i + n).join(' ');
       if (norm(cand) === norm(t) || letters(cand) < 4) return false;
       const maxDist = n > 1 ? 1 : (freq.get(norm(cand)) ?? 0) >= 3 ? -1 : 0;
-      return editDistance(toPhoneticKey(cand), key) <= maxDist;
+      if (!keyAt.has(n)) keyAt.set(n, toPhoneticKey(cand));
+      const k = keyAt.get(n)!;
+      return Math.abs(k.length - key.length) <= maxDist && editDistance(k, key) <= maxDist;
     });
     if (!hit) {
       out.push(words[i++]!);

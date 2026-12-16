@@ -48,6 +48,16 @@ describe('parseYouTubeCopy', () => {
       'every recursion needs a base case',
     ]);
   });
+  it('keeps a spoken time at the start of a text line as text when times have their own lines', () => {
+    const { cues } = value(
+      parseYouTubeCopy('0:00\nhello class\n5:00\n10:30 tak break hai\n5:04\nphir joins'),
+    );
+    expect(cues).toEqual([
+      { start: 0, end: 300, text: 'hello class' },
+      { start: 300, end: 304, text: '10:30 tak break hai' },
+      { start: 304, end: 309, text: 'phir joins' },
+    ]);
+  });
   it('reads h:mm:ss and merges untimed lines into the previous cue', () => {
     const { cues } = value(parseYouTubeCopy(T.copyHours));
     expect(cues.map((c) => c.start)).toEqual([3598, 3603, 3610]);

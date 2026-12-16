@@ -60,18 +60,21 @@ export function buildTopicIndex(o: {
         tf.set(key, row);
       }
   }
+  // Each window's words and its similarity to its topic's centroid don't depend on the phrase:
+  // computed once (per phrase they took ~15 s on a 2 h 40 min lecture).
+  const embedded = o.windows.flatMap((w) => {
+    const seg = o.topicSegments.find((t) => w.start + 12.5 >= t.start && w.start + 12.5 < t.end);
+    if (!w.embedding || !seg?.centroid.length) return [];
+    return [
+      {
+        text: ` ${words(toRoman(w.text)).join(' ')} `,
+        sim: w.embedding.reduce((s, x, i) => s + x * seg.centroid[i]!, 0),
+      },
+    ];
+  });
   const centrality = (phrase: string) => {
     const roman = ` ${toRoman(phrase)} `;
-    const sims = o.windows.flatMap((w) => {
-      const seg = o.topicSegments.find((t) => w.start + 12.5 >= t.start && w.start + 12.5 < t.end);
-      if (
-        !w.embedding ||
-        !seg?.centroid.length ||
-        !` ${words(toRoman(w.text)).join(' ')} `.includes(roman)
-      )
-        return [];
-      return [w.embedding.reduce((s, x, i) => s + x * seg.centroid[i]!, 0)];
-    });
+    const sims = embedded.filter((w) => w.text.includes(roman)).map((w) => w.sim);
     return sims.length ? sims.reduce((a, b) => a + b, 0) / sims.length : 1;
   };
   const tfidf = (row: number[]) => {
@@ -122,14 +125,12 @@ export function buildTopicIndex(o: {
   }
   // A phrase inside a longer kept one with at least as many occurrences adds nothing.
   const all = [...merged.values()];
+  const padded = new Map(all.map((c) => [c, ` ${words(c.label).join(' ')} `]));
   const kept = all.filter(
     (c) =>
       c.source === 'slide' ||
       !all.some(
-        (d) =>
-          d !== c &&
-          d.occurrences >= c.occurrences &&
-          ` ${words(d.label).join(' ')} `.includes(` ${words(c.label).join(' ')} `),
+        (d) => d !== c && d.occurrences >= c.occurrences && padded.get(d)!.includes(padded.get(c)!),
       ),
   );
   kept.sort((a, b) => PRIORITY[b.source] - PRIORITY[a.source] || b.score - a.score);

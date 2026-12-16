@@ -44,6 +44,7 @@ export function indexWindows(
   segments: readonly Segment[],
 ): void {
   const byId = new Map(segments.map((s) => [s.id as string, s]));
+  const metas: IndexedWindow[] = [];
   const docs = windows.map((w) => {
     const segs = w.segmentIds.map((id) => byId.get(id)).filter((s) => s !== undefined);
     const of = (src: Segment['source']) =>
@@ -58,7 +59,7 @@ export function indexWindows(
       speechText: of('speech'),
       screenText: of('screen'),
     };
-    index.windows.push(meta);
+    metas.push(meta);
     return {
       ...meta,
       text: toRoman(w.text),
@@ -67,5 +68,7 @@ export function indexWindows(
     };
   });
   insertMultiple(index.db, docs as never);
+  // Only after Orama accepted them (it throws on a duplicate id or a wrong vector size).
+  index.windows.push(...metas);
   index.windows.sort((a, b) => a.start - b.start);
 }

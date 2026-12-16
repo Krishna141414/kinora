@@ -25,11 +25,13 @@ export function parseYouTubeCopy(text: string): Result<{ cues: Cue[]; chapters: 
   const starts: { start: number; parts: string[] }[] = [];
   const chapters: Chapter[] = [];
   let pendingChapter: string | null = null;
+  // One copy has one format: with times on their own lines, "10:30 tak break" is speech.
+  const timesOnOwnLine = lines.some((l) => CLOCK_ONLY.test(l));
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     if (!line || SPOKEN.test(line)) continue;
-    const lead = CLOCK_LEAD.exec(line);
+    const lead = timesOnOwnLine ? null : CLOCK_LEAD.exec(line);
     const clock = CLOCK_ONLY.test(line) ? line : lead?.[1];
     if (clock !== undefined) {
       const t = parseClock(clock);

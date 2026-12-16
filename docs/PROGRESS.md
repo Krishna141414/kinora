@@ -9,7 +9,9 @@
 | 0 Setup (deps, coverage) | ✅ |
 | 1 Types ✅ · 2 Parsers ✅ · 3 Phonetic ✅ · 4 Segments ✅ · 5 Vocab ✅ · 6 Search ✅ · 7 Topics ✅ · 8 Moments ✅ · 9 Export ✅ · 10 Pack ✅ · 11 Sanitise ✅ · 12 Persist + demo + re-measure ✅ | ✅ |
 | Checks on the branch: lint, typecheck, 364 tests (257 core), core line coverage 99.1 % (≥ 90), `npm run core:demo` prints moments for EN / Hinglish / Devanagari queries | ✅ |
-| Final review → PR → CI → merge | ⬜ |
+| Whole-branch review (GStack `/review`, inline, 2026-12-16; the earlier review agent had stopped at the usage limit with no results) | ✅ 4 findings + 1 gate question. **Critical, fixed:** a copied transcript line that starts with a spoken time ("10:30 tak break hai") became a new cue (start 630 s, end 304 s); now, when times sit on their own lines, a time at the start of a text line stays text. **Fixed:** `indexWindows` listed windows Orama had refused (duplicate id, wrong vector size); Topic Index 14.8 s → ~1 s and subject-word correction ~8 s → ~1 s on a 2 h 40 min lecture (work hoisted out of loops; output hashes identical before/after). Regression tests for both bugs fail on the old code. Gate question: the 5 MB parse timing bound (1 s → 3 s in `c091f32`), for Krishna |
+| Fix pass | ✅ lint, typecheck, 366 tests (259 core), core lines 99.1 %, `core:demo` unchanged |
+| PR → CI → Krishna's OK → merge | ⬜ |
 
 **Subject-word re-measure (for Krishna):** the ported rule (strict + heard word ≥ 4 letters) makes 9 changes over 15 transcripts: 8 right ("group buy" → GROUP BY) and 1 wrong; 0 wrong on SQL clips and long-algo (was 1, "few" → fovea); 1 wrong on MIT 9.04 10–20 min (Apex flattens "ganglion cells" → "ganglion cell"). Plural variant → 0 wrong, no cost: **recommended on, your call**. Two-word variant: 6–34 extra matches per transcript, nearly all wrong: stays off. Table: `docs/spike-results.md` Spike E "Phase 2 re-measure".
 

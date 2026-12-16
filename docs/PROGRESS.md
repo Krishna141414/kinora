@@ -1,7 +1,12 @@
 # PROGRESS — Kinora
 
 ## Now
-**Replan: extension first** (approved by Krishna 2026-12-15, `docs/history/REPLAN_EXTENSION_FIRST.md`) on branch `docs/replan-extension-first`, Ponytail Lighter (docs). **Phase 2 is paused** at its design step; it resumes as the new Phase 2 (`BUILD_PROMPT.md`) after this PR merges. V1 = the Chrome extension on YouTube + the website.
+**Replan merged (2026-12-16).** PR #4 squash-merged into `main` as `8fca857`; production is fine. **Next: Phase 2 (core + caption parsers)**, resuming at its design step (`docs/plans/phase-2-design.md` waits for Krishna's approval). Waiting for Krishna's "next" in a fresh session; no Phase 2 work started. V1 = the Chrome extension on YouTube + the website. Licence: PolyForm Noncommercial 1.0.0 (commits before 2026-12-16 stay MIT).
+
+For the Phase 2 session: `feat/phase-2-core` (remote) holds only the 3 docs commits that are already in `main` (checked: it is an ancestor of the merged branch), so start Phase 2 from a fresh branch off `main` and delete `feat/phase-2-core` with Krishna's OK. Before Phase X: Krishna approves (or not) the proposed Chrome extension skill (DECISIONS 2026-12-16).
+
+### Replan (done)
+On branch `docs/replan-extension-first` (deleted after the merge), Ponytail Lighter (docs).
 
 ### Replan steps (REPLAN §9)
 | Step | What | Status |
@@ -14,7 +19,7 @@
 | 6 | Self-check (no "V1 = website only" / "extension = V2"; 13 features, Phase 1 picks, Quality plan, effects intact) | ✅ greps clean; fixed 6 stale phase numbers + "YouTube mode" → "YouTube paste mode"; secrets check, lint, typecheck, 106 tests pass |
 | 7 | Commit, PR, stop and show Krishna | ✅ PR #4 (https://github.com/Krishna141414/kinora/pull/4), CI + Vercel preview green; waiting for Krishna |
 | 7b | Krishna's review (2026-12-16): approved phase map, `packages/db`, `@wxt-dev/module-react`, Fontsource fonts, no Storybook, Web Store fee in Phase 17; asked for the licence switch before merging | ✅ licence → PolyForm Noncommercial 1.0.0 (LICENSE, 4 `package.json` + lockfile, README, CLAUDE.md §1/§7/§9, DECISIONS, CHANGELOG); dependency licences checked (DECISIONS 2026-12-16); Chrome extension skill proposed, **not installed** |
-| 8 | Squash-merge PR #4, production check | ⏳ |
+| 8 | Squash-merge PR #4, production check | ✅ 2026-12-16: CI (`lint · typecheck · test · build`) and Vercel preview green on `02d788f` (preview `/` 200, `/lab` 404); squash-merged as `8fca857`; `main` CI green; production deploy `dpl_4hRTCfAuXzkVDvDhtnCiVfyFo2Nh` READY; `usekinora.vercel.app` + `kinora-lake.vercel.app`: `/` 200 (title "Kinora"), `/lab` and `/lab/print-test` 404. GitHub shows the licence as "Other" (its detector doesn't know PolyForm; expected) |
 
 ### Replan audit: what's already done vs the replan
 Everything not listed stays valid as built (Phase 0 CI, secrets check, Vercel, branch protection; Phase 1 picks and the Quality plan; Phase 2 decisions).

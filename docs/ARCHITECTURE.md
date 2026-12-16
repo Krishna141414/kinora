@@ -263,10 +263,10 @@ Every model is a registry entry: `{ id, task, hfId, revision (pinned commit), dt
 ### 7.0 Phonetic key — `toPhoneticKey(text)` (used on indexed text AND queries)
 1. **Devanagari → Latin** with a mapping table:
    - Consonants: क k, ख kh, ग g, घ gh, ङ n, च ch, छ chh, ज j, झ jh, ञ n, ट t, ठ th, ड d, ढ dh, ण n, त t, थ th, द d, ध dh, न n, प p, फ ph, ब b, भ bh, म m, य y, र r, ल l, व v, श sh, ष sh, स s, ह h.
-   - Nukta: क़ k, ख़ kh, ग़ g, ज़ z, ड़ r, ढ़ rh, फ़ f.
+   - Nukta: क़ k, ख़ kh, ग़ g, ज़ z, ड़ d, ढ़ dh, फ़ f (ड़/ढ़ as typed Hinglish writes them: ladka, padhna; DECISIONS 2026-12-16).
    - Vowels / matras: अ a, आ ा aa, इ ि i, ई ी ee, उ ु u, ऊ ू oo, ऋ ृ ri, ए े e, ऐ ै ai, ओ ो o, औ ौ au.
    - ं ँ → n · ः → h · ् (halant) removes the inherent "a" · schwa deletion at word end and in common medial positions.
-2. **Normalise Latin** (from step 1 and from typed text): lowercase, strip accents, then collapse spelling variants: `aa→a`, `ee→i`, `ii→i`, `oo→u`, `w→v`, `ph→f`, `z→j`, `q→k`, `ck→k`, `x→ks`, double letters → single, aspirates `kh/gh/chh/jh/th/dh/bh → k/g/ch/j/t/d/b`, `sh→s`, trailing `h` after vowels dropped.
+2. **Normalise Latin** (from step 1 and from typed text): lowercase, strip accents, then collapse spelling variants: `aa→a`, `ee→i`, `ii→i`, `oo→u`, `w→v`, `ph→f`, `z→j`, `q→k`, `ck→k`, `x→ks`, double letters → single, aspirates `kh/gh/chh/jh/th/dh/bh → k/g/ch/j/t/d/b`, `sh→s`, trailing `h` after vowels dropped. English spellings Hindi captions write by sound: `-ble/-ple → -bal/-pal`, `qu → kv`, final `-y → -i`, `-isation → -ization`, `cch/chch → ch`, `n → m` before p/b. Every vowel run → `a`; a final vowel is dropped, and a final nasal `n` too when the key is longer than 3 letters (so `join` doesn't collapse into `jo`).
 3. One key per token → `textPhonetic`.
 4. Unit tests: ≥ 40 real Roman ↔ Devanagari pairs (`paise kaise bachaye` ↔ `पैसे कैसे बचाएं`, `recursion ka base case` ↔ `रिकर्शन का बेस केस`, `bahut` ↔ `बहुत`, `zaroori`/`jaruri` ↔ `ज़रूरी`, `samajh` ↔ `समझ`…), tuned with Spike D data.
 

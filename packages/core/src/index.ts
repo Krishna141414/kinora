@@ -1,3 +1,4 @@
 // Kinora's pure logic (ARCHITECTURE §2): no DOM, no React, no models; runs in browsers and Node.
 export * from './types/index';
 export * from './parse/index';
+export * from './phonetic/index';

@@ -3,7 +3,7 @@
 > Spec for *what*: BUILD_PROMPT.md §Phase 2 (steps 1–12), ARCHITECTURE §5.7–7 + §14, DATABASE §2.1 + §6, TESTING §2, CODE_STYLE, `docs/plans/v1-plan.md` Phase 2 (Spike D/E additions). This file covers *how*, and the calls made for it. Task plan: `docs/plans/phase-2.md`.
 
 ## Intent
-All of Kinora's pure logic in one package with no DOM, no React and no models, so the web app (Phase 3+), the Node eval runner (Phase 3/17) and the V2 extension all run the **same** search and get the same results. Phase 1 proved the methods in `/lab`; Phase 2 makes them production code, test-first, and adds the parts the lab skipped (schemas, parsers, topics, exporters, Pack schema, sanitisers).
+All of Kinora's pure logic in one package with no DOM, no React and no models, so the web app (Phase 3+), the Node eval runner (Phase 3/15), the website and the V1 extension all run the **same** search and get the same results. Phase 1 proved the methods in `/lab`; Phase 2 makes them production code, test-first, and adds the parts the lab skipped (schemas, parsers, topics, exporters, Pack schema, sanitisers).
 
 ## Goals
 - Every BUILD_PROMPT Phase 2 step, test-first, `packages/core` line coverage ≥ 90 %.
@@ -74,3 +74,14 @@ Fixtures (`src/**/__fixtures__/`): own/synthetic text only, Hinglish included. V
 - Span extension stays inside the topic segment for both depth methods (ARCHITECTURE §7.3); per-window speech vs screen hit flags feed SHOWN.
 - Confidence formula per depth method (distance from the nearest rule threshold, scaled to [0,1]); documented in `moments/config.ts`.
 - Order of tasks: types → parse → phonetic → segment → vocab → search → topics → moments → export → pack → sanitise → serialise round trip → Node demo → subject-word re-measure → coverage check.
+
+## Replan additions (2026-12-16, from BUILD_PROMPT Phase 2 after the extension-first replan)
+Approved with the replan (PR #4); this section only says how they land in the modules above. Task plan: `docs/plans/phase-2.md`.
+- **types/**: Lecture `transcriptSource`, `captionTrack?`, `listenedRanges?`, `models.asr/vad/ocr` optional; `superRefine`: `sourceType: 'youtube'` needs an 11-char `youtubeId` and no `file`; error codes `E_YT_NO_CAPTIONS`, `E_YT_CAPTIONS_READ`, `E_LISTEN_PERMISSION`.
+- **parse/**: json3 (manual + auto: word pieces joined, newline/append events skipped, rolling duplicates dropped, ends clamped to the next start) and transcript-panel rows; both untrusted (zod, ≤ 5 MB, linear time). YouTube copy chapters are returned and used as topic boundaries for caption lectures.
+- **segment/**: auto captions without punctuation split on pauses (gap ≥ 1 s) or the 15 s cap instead of sentence ends.
+- **phonetic/**: ≥ 5 pairs of English technical words written in Devanagari the way Hindi auto-captions write them.
+- **topics/, moments/**: a captions-only fixture (no screen data): topics still form from phrases, no SHOWN, nothing penalised for missing frames.
+- **pack/**: YouTube Packs = index + video id only; the entry allowlist has no `thumbs/` or `slides/` for `sourceType: 'youtube'`.
+- **sanitise/**: Report fields gain `surface: 'website' | 'extension'` and the extension version; YouTube video ids are stripped like file names. The GitHub bug form gets a matching `surface` field.
+- Ids made in core are deterministic (`<lectureId>/seg/<n>`…), so the same input gives the same index in Node and the browser.

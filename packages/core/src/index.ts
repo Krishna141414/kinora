@@ -5,3 +5,4 @@ export * from './phonetic/index';
 export * from './segment/index';
 export * from './vocab/index';
 export * from './search/index';
+export * from './topics/index';

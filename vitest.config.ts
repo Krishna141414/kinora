@@ -30,6 +30,13 @@ export default defineConfig({
         },
       },
       { test: { name: 'scripts', environment: 'node', include: ['scripts/**/*.test.mjs'] } },
+      {
+        test: {
+          name: 'extension',
+          environment: 'node',
+          include: ['apps/extension/{lib,lab}/**/*.test.ts'],
+        },
+      },
     ],
   },
 });

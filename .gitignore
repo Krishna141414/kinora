@@ -38,3 +38,10 @@ __pycache__/
 # os / editor
 .DS_Store
 Thumbs.db
+
+# extension (WXT)
+.output/
+.wxt/
+*.zip
+*.crx
+apps/extension/public/vendor/

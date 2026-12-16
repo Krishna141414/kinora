@@ -1,0 +1,33 @@
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { defineConfig } from 'wxt';
+
+// Release builds keep only non-lab entrypoints (Phase X spikes never ship); `check-no-lab.mjs` verifies.
+const entrypointNames = readdirSync(resolve(import.meta.dirname, 'entrypoints')).map((f) =>
+  f.replace(/\/index\.html$/, '').replace(/(\.content)?\.(ts|html)$/, '').replace(/\.sidepanel$/, ''),
+);
+const isProduction = process.argv.includes('build') && !process.argv.includes('development');
+
+export default defineConfig({
+  webExt: { disabled: true }, // branded Chrome ignores --load-extension; scripts/lab/ext.mjs loads the build
+  ...(isProduction && { filterEntrypoints: entrypointNames.filter((n) => !n.startsWith('lab')) }),
+  alias: { '@lab-web': resolve(import.meta.dirname, '../web/app/lab') },
+  manifest: ({ mode }) => ({
+    name: mode === 'development' ? 'Kinora (lab)' : 'Kinora',
+    description: 'Search inside YouTube lectures and jump to any moment.',
+    minimum_chrome_version: '116',
+    permissions: ['sidePanel', 'storage', 'offscreen'],
+    optional_permissions: ['tabCapture'],
+    host_permissions: ['https://www.youtube.com/*'],
+    action: {},
+    commands: { _execute_action: { suggested_key: { default: 'Alt+Shift+K' } } },
+    content_security_policy: {
+      extension_pages:
+        "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' https://huggingface.co https://*.hf.co",
+    },
+    ...(process.env.LAB_ISOLATED === '1' && {
+      cross_origin_embedder_policy: { value: 'require-corp' },
+      cross_origin_opener_policy: { value: 'same-origin' },
+    }),
+  }),
+});

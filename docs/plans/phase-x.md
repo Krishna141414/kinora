@@ -36,8 +36,8 @@
 ### Task 1: `apps/extension` scaffold (lab only, no remote code)
 
 **Files:**
-- Create: `apps/extension/package.json` (`@kinora/extension`, `"license": "PolyForm-Noncommercial-1.0.0"`, deps `wxt@0.21.5` dev, `@kinora/core: file:../../packages/core`, `@huggingface/transformers@4.3.2`, `tesseract.js@7.0.0`, `@orama/orama@3.1.18`, `dexie@4.4.7`, `@tesseract.js-data/eng@4.0.0`), `apps/extension/tsconfig.json` (extends `.wxt/tsconfig.json` + base strictness), `apps/extension/wxt.config.ts`
-- Create: `apps/extension/scripts/copy-runtime.mjs` (copies ORT `.wasm`/`.mjs` from `onnxruntime-web/dist` and Tesseract `worker.min.js`, `tesseract.js-core` files and `eng.traineddata` into `public/vendor/`). `eng.traineddata` from `@tesseract.js-data/eng@4.0.0` (`4.0.0_best_int`, approved 2026-12-16), `apps/extension/scripts/check-no-lab.mjs`
+- Create: `apps/extension/package.json` (`@kinora/extension`, `"license": "PolyForm-Noncommercial-1.0.0"`, deps `wxt@0.21.5` dev, `@kinora/core: file:../../packages/core`, `@huggingface/transformers@4.3.2`, `tesseract.js@7.0.0`, `@orama/orama@3.1.18`, `dexie@4.4.7`, `@tesseract.js-data/eng@1.0.0`), `apps/extension/tsconfig.json` (extends `.wxt/tsconfig.json` + base strictness), `apps/extension/wxt.config.ts`
+- Create: `apps/extension/scripts/copy-runtime.mjs` (copies ORT `.wasm`/`.mjs` from `onnxruntime-web/dist` and Tesseract `worker.min.js`, `tesseract.js-core` files and `eng.traineddata` into `public/vendor/`). `eng.traineddata` from `@tesseract.js-data/eng@1.0.0` (file `4.0.0_best_int/eng.traineddata.gz`, approved 2026-12-16), `apps/extension/scripts/check-no-lab.mjs`
 - Create: `apps/extension/entrypoints/background.ts` (empty router for now)
 - Modify: `.gitignore` (`.output/`, `.wxt/`, `*.zip`, `*.crx`, `apps/extension/public/vendor/`), root `package.json` (`dev:extension`, `build:extension:lab`, `build:extension`), `eslint.config.mjs` (extension block; boundary exception: `apps/extension/entrypoints/lab*` may import `apps/web/app/lab/**`), `vitest.config.ts` (project `extension`, `apps/extension/**/*.test.ts`), `apps/extension/README.md`
 

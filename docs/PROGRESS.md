@@ -1,7 +1,7 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. Now: design + plan written, waiting for Krishna's review before building.
+**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. Now: building (native execution), Task 2 next.
 
 ### Phase X steps
 | Step | What | Status |
@@ -9,7 +9,8 @@
 | 0 | PR #7 (Phase 2 progress + BUILD_PROMPT Phase 2 marked done): CI + Vercel green, preview `/` 200, `/lab` 404; squash-merged as `bb0384e`; local `main` updated | ✅ 2026-12-16 |
 | 0b | Browser check: Krishna's **installed Chrome 158 loads an unpacked extension** through the CDP command `Extensions.loadUnpacked` (flag `--enable-unsafe-extension-debugging`, plus `ignoreDefaultArgs: ['--disable-extensions']` in Playwright); `--load-extension` is ignored by branded Chrome. The extension page's WebGPU adapter: `nvidia` / `blackwell`. **Playwright's bundled Chromium is not needed** (so no extra Windows Graphics setting) | ✅ 2026-12-16 (throwaway probe, profile deleted) |
 | 1 | Krishna approved the run setup (installed Chrome via CDP, logged out, tab-capture test flags for automated Listen runs + one real prompt by hand) and gave the X1 channel list. X1 set picked: 27 lectures checked through page metadata only (streams blocked, no caption text): 3 with no captions, 5 over 2 h, 2 live recordings, 9 with chapters, 12 Hindi auto tracks | ✅ 2026-12-16 |
-| 2 | Design `docs/plans/phase-x-design.md` + plan `docs/plans/phase-x.md` (12 tasks) written; open for Krishna: `@wxt-dev/module-react` moved to Phase 7, `@tesseract.js-data/eng` install (not on the §7 list) | ⏳ waiting for Krishna's review |
+| 2 | Design `docs/plans/phase-x-design.md` + plan `docs/plans/phase-x.md` (12 tasks); **approved by Krishna** with all 6 calls, `@tesseract.js-data/eng` approved (npm version is 1.0.0, MIT, holding the Apache-2.0 `4.0.0_best_int` file; "4.0.0" was the folder name), and a new condition for features 5/6/8: the laptop stays usable while watching | ✅ 2026-12-16 |
+| T1 | `apps/extension` scaffold: WXT 0.21.5 (shares Vite 8.4.2 with Vitest), lab manifest, `copy-runtime.mjs` (ORT asyncify pair + Tesseract worker/LSTM cores/eng data into `public/vendor/`), release build drops `lab*` entrypoints and `check-no-lab.mjs` fails it if one slips in (checked both ways with a probe), ESLint ignores + boundary rule (only lab code may import `@lab-web`, checked with probe files), Vitest project `extension`, root scripts `dev:extension`, `build:extension:lab`, `build:extension`, `lab:ext`. Findings: Transformers.js' WASM cache loads ORT's loader from a `blob:` URL, which extension CSP blocks → lab sets `env.useWasmCache = false`; Tesseract needs `workerBlobURL: false` for the same reason | ✅ lint, typecheck, 368 tests |
 
 ### After the Phase 2 merge (2026-12-16)
 - ✅ PR #6 squash-merged as `a0846a7` (CI `lint · typecheck · test · build` + Vercel green on `30dae08`); branch `feat/phase-2-core` deleted locally and on GitHub; `main` CI green on `a0846a7`.

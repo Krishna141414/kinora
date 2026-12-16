@@ -1,0 +1,24 @@
+{
+  "name": "@kinora/extension",
+  "version": "0.0.0",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt --mode development",
+    "build:lab": "node scripts/copy-runtime.mjs && wxt build --mode development",
+    "build": "node scripts/copy-runtime.mjs && wxt build && node scripts/check-no-lab.mjs",
+    "typecheck": "wxt prepare && tsc --noEmit"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@kinora/core": "file:../../packages/core",
+    "@orama/orama": "3.1.18",
+    "@tesseract.js-data/eng": "1.0.0",
+    "dexie": "4.4.7",
+    "tesseract.js": "7.0.0"
+  },
+  "devDependencies": {
+    "wxt": "0.21.5"
+  }
+}

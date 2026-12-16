@@ -76,7 +76,7 @@ If this file and a doc disagree, the **doc** wins for *what*, this file wins for
 |---|---|---|---|
 | 0 ✅ | Setup, research, plan | Lighter | Last30days, Superpowers, gh, Vercel MCP, shadcn MCP |
 | 1 ✅ | Tech spikes | Full | transformers-js, HF MCP, Context7, Playwright MCP |
-| 2 ⏳ | `packages/core` — the search brain (+ YouTube caption parsing) | Full | Superpowers TDD, Matt Pocock, Karpathy, Context7 |
+| 2 ✅ | `packages/core` — the search brain (+ YouTube caption parsing) | Full | Superpowers TDD, Matt Pocock, Karpathy, Context7 |
 | **X** | **Extension spikes** (X1–X7) | Full | `chrome-extensions` skill, Context7 (WXT, Chrome APIs), transformers-js, Playwright MCP |
 | 3 | `packages/ml` — workers + pipeline (website page **and** extension offscreen document) | Full | transformers-js, HF MCP, Context7, Addy Osmani |
 | 4 | `packages/db` storage + Lecture Pack format | Full | Context7 (Dexie, fflate), Matt Pocock, Security Auditor |
@@ -161,7 +161,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 
 ---
 
-## Phase 2 — `packages/core` (the search brain, no UI)
+## Phase 2 — `packages/core` (the search brain, no UI) ✅ (done 2026-12-16)
 **Branch:** `feat/phase-2-core` · **Ponytail:** Full · **Read first:** ARCHITECTURE §5.7–7 + §11.2, DATABASE §2.1 + §6, TESTING §2
 **Skills:** Superpowers (TDD), Matt Pocock, Karpathy, Context7 (Orama)
 

@@ -1,14 +1,15 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. Now: planning (brainstorm → design → plan), waiting for Krishna's answers.
+**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. Now: design + plan written, waiting for Krishna's review before building.
 
 ### Phase X steps
 | Step | What | Status |
 |---|---|---|
 | 0 | PR #7 (Phase 2 progress + BUILD_PROMPT Phase 2 marked done): CI + Vercel green, preview `/` 200, `/lab` 404; squash-merged as `bb0384e`; local `main` updated | ✅ 2026-12-16 |
 | 0b | Browser check: Krishna's **installed Chrome 158 loads an unpacked extension** through the CDP command `Extensions.loadUnpacked` (flag `--enable-unsafe-extension-debugging`, plus `ignoreDefaultArgs: ['--disable-extensions']` in Playwright); `--load-extension` is ignored by branded Chrome. The extension page's WebGPU adapter: `nvidia` / `blackwell`. **Playwright's bundled Chromium is not needed** (so no extra Windows Graphics setting) | ✅ 2026-12-16 (throwaway probe, profile deleted) |
-| 1 | Plan: design `docs/plans/phase-x-design.md` + task plan `docs/plans/phase-x.md` | ⏳ |
+| 1 | Krishna approved the run setup (installed Chrome via CDP, logged out, tab-capture test flags for automated Listen runs + one real prompt by hand) and gave the X1 channel list. X1 set picked: 27 lectures checked through page metadata only (streams blocked, no caption text): 3 with no captions, 5 over 2 h, 2 live recordings, 9 with chapters, 12 Hindi auto tracks | ✅ 2026-12-16 |
+| 2 | Design `docs/plans/phase-x-design.md` + plan `docs/plans/phase-x.md` (12 tasks) written; open for Krishna: `@wxt-dev/module-react` moved to Phase 7, `@tesseract.js-data/eng` install (not on the §7 list) | ⏳ waiting for Krishna's review |
 
 ### After the Phase 2 merge (2026-12-16)
 - ✅ PR #6 squash-merged as `a0846a7` (CI `lint · typecheck · test · build` + Vercel green on `30dae08`); branch `feat/phase-2-core` deleted locally and on GitHub; `main` CI green on `a0846a7`.

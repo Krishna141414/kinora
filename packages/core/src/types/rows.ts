@@ -9,6 +9,9 @@ import {
 } from './ids';
 
 const time = z.number().finite().nonnegative();
+// Any Float32Array (z.instanceof would narrow the buffer type to ArrayBuffer).
+const f32 = () =>
+  z.custom<Float32Array>((v) => v instanceof Float32Array, 'Expected a Float32Array');
 const endAfterStart = <T extends { start: number; end: number }>(r: T) => r.end >= r.start;
 const endMsg = { message: 'end is before start', path: ['end'] };
 
@@ -48,7 +51,7 @@ export const WindowSchema = z
     text: z.string(),
     textPhonetic: z.string(),
     // Absent until the embed worker fills it; Packs store it in embeddings.bin, not windows.json.
-    embedding: z.instanceof(Float32Array).optional(),
+    embedding: f32().optional(),
     topicSegmentId: TopicSegmentIdSchema.optional(),
   })
   .refine(endAfterStart, endMsg);
@@ -73,7 +76,7 @@ export const FrameSchema = z.object({
   sharpness: z.number(),
   ocrText: z.string(),
   ocrLines: z.array(OcrLineSchema),
-  clipEmbedding: z.instanceof(Float32Array).optional(),
+  clipEmbedding: f32().optional(),
   slideGroupId: z.string().optional(),
   isSlideKeyframe: z.union([z.literal(0), z.literal(1)]),
 });
@@ -86,7 +89,7 @@ export const TopicSegmentSchema = z
     start: time,
     end: time,
     title: z.string().optional(),
-    centroid: z.instanceof(Float32Array),
+    centroid: f32(),
   })
   .refine(endAfterStart, endMsg);
 export type TopicSegment = z.infer<typeof TopicSegmentSchema>;

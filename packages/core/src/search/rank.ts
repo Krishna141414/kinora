@@ -41,20 +41,39 @@ const wordSet = (text: string) =>
       .split(/[^\p{L}\p{N}]+/u)
       .filter(Boolean),
   );
+/**
+ * English plural → singular for romanised Latin words (joins → join, classes → class,
+ * queries → query); -ss/-us/-is words and words of ≤ 3 letters stay as they are.
+ */
+export function singular(w: string): string {
+  if (w.length <= 3 || !/^[a-z]+$/.test(w) || /(?:ss|us|is)$/.test(w)) return w;
+  if (/(?:sh|ch|x|z|ss)es$/.test(w)) return w.slice(0, -2);
+  if (w.endsWith('ies')) return `${w.slice(0, -3)}y`;
+  return w.endsWith('s') ? w.slice(0, -1) : w;
+}
 const keySet = (text: string) => new Set(toPhoneticKey(text).split(' ').filter(Boolean));
 
-/** Content words of `q` found in `text`: same romanised word, same phonetic key, or a found expansion. */
-function wordsIn(q: PreparedQuery, text: string): string[] {
+/**
+ * Content words of `q` found in `text`: same romanised word or phonetic key (plurals folded to
+ * the singular on both sides), or a found expansion. The one matcher for ranking, moments,
+ * highlights and missing words.
+ */
+export function wordsIn(q: PreparedQuery, text: string): string[] {
   if (!text) return [];
   const words = wordSet(text);
-  const keys = keySet(text);
   const roman = ` ${[...words].join(' ')} `;
-  return q.contentWords.filter(
-    (w) =>
-      words.has(toRoman(w)) ||
+  for (const w of [...words]) words.add(singular(w));
+  const keys = keySet([...words].join(' '));
+  return q.contentWords.filter((w) => {
+    const r = toRoman(w);
+    return (
+      words.has(r) ||
+      words.has(singular(r)) ||
       keys.has(toPhoneticKey(w)) ||
-      q.expansions.some((e) => roman.includes(` ${toRoman(e)} `)),
-  );
+      keys.has(toPhoneticKey(singular(r))) ||
+      q.expansions.some((e) => roman.includes(` ${toRoman(e)} `))
+    );
+  });
 }
 
 // Orama's search is synchronous unless an async plugin is installed (none here).
@@ -98,10 +117,10 @@ export function rankWindows(
 
   // Content words only: with typo tolerance, stopwords ("by", "hai") would match everywhere.
   const words = q.contentWords.length ? q.contentWords : q.tokens;
+  // Singular forms too, so "join" lines match "joins" exactly rather than only through tolerance.
+  const roman = words.map(toRoman).flatMap((w) => [w, singular(w)]);
   const term = [
-    ...words.map(toRoman),
-    ...q.expansions,
-    ...[...words, ...q.expansions].map(toPhoneticKey),
+    ...new Set([...roman, ...q.expansions, ...[...roman, ...q.expansions].map(toPhoneticKey)]),
   ].join(' ');
   const kwRaw = new Map<string, number>();
   if (term.trim())

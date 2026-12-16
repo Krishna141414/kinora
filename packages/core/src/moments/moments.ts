@@ -1,6 +1,6 @@
-import { toPhoneticKey, toRoman } from '../phonetic/phonetic';
+import { toRoman } from '../phonetic/phonetic';
 import type { PreparedQuery } from '../search/query';
-import type { ScoredWindow } from '../search/rank';
+import { wordsIn, type ScoredWindow } from '../search/rank';
 import { WEIGHTS } from '../search/weights';
 import type { FrameId, LectureId, MomentId } from '../types/ids';
 import type { Moment } from '../types/moment';
@@ -21,18 +21,11 @@ const cueRe = (cues: string[]) =>
 const TEACH = cueRe(CUES.teach);
 const EXAMPLE = cueRe(CUES.example);
 
-/** Query content words found in `text` (romanised word or phonetic key), lowercase. */
-function foundIn(q: PreparedQuery, text: string): string[] {
-  const roman = new Set(toRoman(text).split(/[^\p{L}\p{N}]+/u));
-  const keys = new Set(toPhoneticKey(text).split(' '));
-  return q.contentWords.filter((w) => roman.has(toRoman(w)) || keys.has(toPhoneticKey(w)));
-}
-
 /** Character ranges of found query words in `text` (for highlighting; text is never HTML). */
 function highlights(q: PreparedQuery, text: string): [number, number][] {
   const out: [number, number][] = [];
   for (const m of text.matchAll(/[\p{L}\p{M}\p{N}]+/gu))
-    if (foundIn(q, m[0]).length) out.push([m.index, m.index + m[0].length]);
+    if (wordsIn(q, m[0]).length) out.push([m.index, m.index + m[0].length]);
   return out;
 }
 
@@ -118,7 +111,7 @@ export function findMoments(o: {
 
     const inSpan = o.segments.filter((s) => s.start < end && s.end > start);
     const speech = inSpan.filter((s) => s.source === 'speech');
-    const screen = inSpan.filter((s) => s.source === 'screen' && foundIn(q, s.text).length);
+    const screen = inSpan.filter((s) => s.source === 'screen' && wordsIn(q, s.text).length);
     const speechText = toRoman(speech.map((s) => s.text).join(' '));
     const words = new Set(span.flatMap((w) => w.wordsFound));
     let run = 0;
@@ -126,7 +119,7 @@ export function findMoments(o: {
     for (const w of span) longestRun = Math.max(longestRun, (run = isHit(w) ? run + 1 : 0));
     const hits = span.filter(isHit);
     const duration = end - start;
-    const matching = speech.filter((s) => foundIn(q, s.text).length);
+    const matching = speech.filter((s) => wordsIn(q, s.text).length);
     const f: SpanFeatures = {
       evidenceSec: matching.length
         ? Math.max(...matching.map((s) => s.end)) - Math.min(...matching.map((s) => s.start))
@@ -147,10 +140,10 @@ export function findMoments(o: {
     // 4. Jump to the best-matching line: most query words, earliest; screen line for SHOWN.
     const lines = f.speechMatch ? speech : screen;
     const bestLine = [...lines].sort(
-      (x, y) => foundIn(q, y.text).length - foundIn(q, x.text).length || x.start - y.start,
+      (x, y) => wordsIn(q, y.text).length - wordsIn(q, x.text).length || x.start - y.start,
     )[0];
     const peakW = span.reduce((p, w) => (w.score > p.score ? w : p));
-    const anchor = bestLine && foundIn(q, bestLine.text).length ? bestLine.start : peakW.start;
+    const anchor = bestLine && wordsIn(q, bestLine.text).length ? bestLine.start : peakW.start;
     const picture = span.find((w) => w.picture)?.picture;
 
     const tags: Tag[] = [];
@@ -190,7 +183,10 @@ export function findMoments(o: {
   });
 
   // 5. Dedupe, best first, top N.
+  // Two spans can share their best line across a topic boundary: keep the stronger one.
+  const jumps = new Set<number>();
   const moments = dedupeSpans(spans, c.dedupeOverlap)
+    .filter((s) => !jumps.has(s.moment.jumpAt) && !!jumps.add(s.moment.jumpAt))
     .slice(0, c.maxMoments)
     .map((s, i) => ({ id: `${o.lectureId}/m/${i}` as MomentId, ...s.moment }));
   return { moments, missingWords };

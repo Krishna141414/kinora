@@ -64,6 +64,19 @@ describe.each(['improved', 'fallback'] as const)('depth labels (%s method)', (de
     expect(m.frameId).toBe('f-code-1');
     expect(m.jumpAt).toBe(483);
   });
+  it('a plural query word matches the singular in the lecture (joins → join)', () => {
+    const { moments, missingWords } = run('joins kaise kaam karte', { depthMethod });
+    expect(missingWords).toEqual([]);
+    // The fallback's 3-window run misses here (singular windows score lower); Phase 3 evals pick.
+    if (depthMethod === 'improved') expect(covering(moments, 330, 420)?.depth).toBe('EXPLAINED');
+    else expect(overlapping(moments, 330, 420)).toBeDefined();
+  });
+  it('no two moments jump to the same line', () => {
+    for (const q of ['joins kaise kaam karte', 'normalization', 'inner join']) {
+      const jumps = run(q, { depthMethod }).moments.map((m) => m.jumpAt);
+      expect(new Set(jumps).size, q).toBe(jumps.length);
+    }
+  });
   it('index (one line) → MENTIONED', () => {
     expect(overlapping(run('index', { depthMethod }).moments, 420, 430)?.depth).toBe('MENTIONED');
   });

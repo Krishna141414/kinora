@@ -6,6 +6,7 @@ import {
   indexWindows,
   prepareQuery,
   rankWindows,
+  singular,
   type LectureId,
   type Segment,
   type SegmentId,
@@ -30,6 +31,10 @@ describe('prepareQuery', () => {
     expect(p.tokens).toEqual(['inner', 'join', 'kya', 'hai']);
     expect(p.contentWords).toEqual(['inner', 'join']);
     expect(p.phonetic).toBe('anar jan ky h');
+  });
+  it('Hinglish question phrasing is not a content word ("kaise kaam karta hai")', () => {
+    expect(q('joins kaise kaam karte hain').contentWords).toEqual(['joins']);
+    expect(q('kaam').contentWords).toEqual([]);
   });
   it('expands an abbreviation (ACL → anterior cruciate ligament) and back', () => {
     expect(q('ACL tear', 'medical-physio').expansions).toContain('anterior cruciate ligament');
@@ -157,4 +162,19 @@ describe('rankWindows', () => {
     );
     expect(top(rankWindows(index, q('inner join'))).start).toBeGreaterThanOrEqual(320);
   });
+});
+
+describe('singular', () => {
+  it.each([
+    ['joins', 'join'],
+    ['classes', 'class'],
+    ['queries', 'query'],
+    ['indexes', 'index'],
+    ['process', 'process'],
+    ['analysis', 'analysis'],
+    ['status', 'status'],
+    ['bus', 'bus'],
+    ['paise', 'paise'],
+    ['जॉइन्स', 'जॉइन्स'],
+  ])('%s → %s', (w, s) => expect(singular(w)).toBe(s));
 });

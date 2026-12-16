@@ -5,7 +5,7 @@ const EN =
     ' ',
   );
 const HINGLISH =
-  'hai hain ho hota hoti hote tha thi the ka ki ke ko se me mein mai main par pe aur ya bhi to toh hi nahi nahin na ek is us ye yeh wo woh vo jo koi kuch sab ab jab tab kya kyun kaise kaha kahan yaha yahan waha wahan apna apni apne hum ham tum aap mera meri mere tera teri hamara humara unka uska iska inka raha rahe rahi gaya gayi gaye kar karo karna karte karta karti kiya liye lie wala wali wale abhi phir fir bas haan han accha acha theek thik chalo'.split(
+  'hai hain ho hota hoti hote tha thi the ka ki ke ko se me mein mai main par pe aur ya bhi to toh hi nahi nahin na ek is us ye yeh wo woh vo jo koi kuch sab ab jab tab kya kyun kaise kaha kahan yaha yahan waha wahan apna apni apne hum ham tum aap mera meri mere tera teri hamara humara unka uska iska inka raha rahe rahi gaya gayi gaye kaam kar karo karna karte karta karti kiya liye lie wala wali wale abhi phir fir bas haan han accha acha theek thik chalo'.split(
     ' ',
   );
 const HINDI =

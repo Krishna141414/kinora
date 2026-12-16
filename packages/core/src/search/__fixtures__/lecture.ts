@@ -17,7 +17,7 @@ export const DIMS = 8;
 export const TOPIC_STARTS = [0, 60, 230, 320, 470, 540];
 
 const SPEECH: string[] = [
-  'namaste dosto, aaj ke lecture mein hum normalization aur joins dono padhenge.',
+  'namaste dosto, aaj ke lecture mein hum database design aur joins dono padhenge.',
   'pehle thoda revision karte hain pichle lecture ka.',
   'pichli baar humne keys aur constraints dekhe the.',
   'primary key har row ko unique banati hai.',
@@ -27,9 +27,9 @@ const SPEECH: string[] = [
   'samjho, agar ek hi data baar baar store ho raha hai to update anomaly aati hai.',
   'normalization basically tables ko chhote tables mein todna hai.',
   'yaani har table ek hi cheez ke baare mein ho.',
-  'first normal form mein har cell atomic hota hai.',
+  'normalization ka pehla step first normal form hai, har cell atomic hota hai.',
   'matlab ek cell mein ek hi value, list nahi.',
-  'second normal form mein partial dependency hatate hain.',
+  'normalization ka doosra step second normal form hai, partial dependency hatate hain.',
   'samajhte hain, partial dependency tab hoti hai jab non key column key ke ek part par depend kare.',
   'third normal form mein transitive dependency hatate hain.',
   'basically normalization se insert, update aur delete anomalies kam hoti hain.',

@@ -48,7 +48,9 @@ export function mergeCustomTerms(v: Vocab, custom: readonly string[]): Vocab {
   const extra: string[] = [];
   for (const raw of custom) {
     const t = raw.trim();
-    if (t && !seen.has(t.toLowerCase())) (seen.add(t.toLowerCase()), extra.push(t));
+    if (!t || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase());
+    extra.push(t);
   }
   return { ...v, terms: [...v.terms, ...extra] };
 }

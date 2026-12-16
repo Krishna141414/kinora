@@ -1,9 +1,23 @@
 # PROGRESS — Kinora
 
 ## Now
-**Replan merged (2026-12-16).** PR #4 squash-merged into `main` as `8fca857`; production is fine. **Next: Phase 2 (core + caption parsers)**, resuming at its design step (`docs/plans/phase-2-design.md` waits for Krishna's approval). Waiting for Krishna's "next" in a fresh session; no Phase 2 work started. V1 = the Chrome extension on YouTube + the website. Licence: PolyForm Noncommercial 1.0.0 (commits before 2026-12-16 stay MIT).
+**Phase 2 (`packages/core` + caption parsers) started 2026-12-16** on `feat/phase-2-core` (fresh off `main`), Ponytail Full.
 
-For the Phase 2 session: `feat/phase-2-core` (remote) holds only the 3 docs commits that are already in `main` (checked: it is an ancestor of the merged branch), so start Phase 2 from a fresh branch off `main` and delete `feat/phase-2-core` with Krishna's OK. Before Phase X: Krishna approves (or not) the proposed Chrome extension skill (DECISIONS 2026-12-16).
+| Task (`docs/plans/phase-2.md`) | Status |
+|---|---|
+| Plan: design replan addendum + task plan | ✅ |
+| 0 Setup (deps, coverage) | ✅ |
+| 1 Types ✅ · 2 Parsers ✅ · 3 Phonetic ✅ · 4 Segments ✅ · 5 Vocab ✅ · 6 Search ✅ · 7 Topics ✅ · 8 Moments ✅ · 9 Export ✅ · 10 Pack ✅ · 11 Sanitise ✅ · 12 Persist + demo + re-measure ✅ | ✅ |
+| Checks on the branch: lint, typecheck, 364 tests (257 core), core line coverage 99.1 % (≥ 90), `npm run core:demo` prints moments for EN / Hinglish / Devanagari queries | ✅ |
+| Whole-branch review (GStack `/review`, inline, 2026-12-16; the earlier review agent had stopped at the usage limit with no results) | ✅ 4 findings + 1 gate question. **Critical, fixed:** a copied transcript line that starts with a spoken time ("10:30 tak break hai") became a new cue (start 630 s, end 304 s); now, when times sit on their own lines, a time at the start of a text line stays text. **Fixed:** `indexWindows` listed windows Orama had refused (duplicate id, wrong vector size); Topic Index 14.8 s → ~1 s and subject-word correction ~8 s → ~1 s on a 2 h 40 min lecture (work hoisted out of loops; output hashes identical before/after). Regression tests for both bugs fail on the old code. Gate question: the 5 MB parse timing bound (1 s → 3 s in `c091f32`): Krishna kept 3 s as justified (DECISIONS) |
+| Fix pass | ✅ lint, typecheck, 366 tests (259 core), core lines 99.1 %, `core:demo` unchanged |
+| Krishna's two answers: timing bound kept; plural rule on (test + DECISIONS) | ✅ 367 tests (260 core), core lines 99.1 % |
+| `buildWindows` guard (Krishna, before merge): RangeError for `overlap` outside [0, 1) and `sizeSec` ≤ 0 (both made the loop endless) | ✅ 368 tests, test hung on the old code |
+| PR #6 (https://github.com/Krishna141414/kinora/pull/6) → CI → Krishna's OK → merge | ⏳ CI green on `045c7bc` (`lint · typecheck · test · build`, Vercel); preview `/` 200 (title "Kinora"), `/lab` 404; merge state CLEAN. **Waiting for Krishna's OK to squash-merge** |
+
+**Subject-word re-measure (decided 2026-12-16: plural rule ON, re-run gives 8 changes, 0 wrong):** the ported rule (strict + heard word ≥ 4 letters) makes 9 changes over 15 transcripts: 8 right ("group buy" → GROUP BY) and 1 wrong; 0 wrong on SQL clips and long-algo (was 1, "few" → fovea); 1 wrong on MIT 9.04 10–20 min (Apex flattens "ganglion cells" → "ganglion cell"). Plural variant → 0 wrong, no cost: **recommended on, your call**. Two-word variant: 6–34 extra matches per transcript, nearly all wrong: stays off. Table: `docs/spike-results.md` Spike E "Phase 2 re-measure".
+
+Housekeeping done 2026-12-16: PR #5 merged (`951a4ae`); the old `feat/phase-2-core` deleted locally and on GitHub (its 3 docs commits were checked line by line against `main`: all present except one superseded PROGRESS status line); `chrome-extensions` skill installed and mapped to Phases X, 7, 8, 17 (DECISIONS 2026-12-16). Local `docs/replan-extension-first` is squash-merged (PR #4) but kept until Krishna says.
 
 ### Replan (done)
 On branch `docs/replan-extension-first` (deleted after the merge), Ponytail Lighter (docs).

@@ -32,7 +32,7 @@ Coverage target: **≥ 90% lines** in `packages/core`, **≥ 80%** in non-model 
 | Suite | Must include |
 |---|---|
 | `parse` | ≥ 6 real-shaped YouTube "Show transcript" copies (own or synthetic text), `h:mm:ss`/`mm:ss`/`m:ss`, chapter headings, lines without timestamps, `.srt`, `.vtt`, **YouTube caption json3** (manual track; auto track with word-level pieces, rolling/appended events and newline-only events; Devanagari track), **transcript-panel rows**, garbage input, 5 MB input (linear time). Caption fixtures use own/synthetic text in YouTube's shape, never real YouTube text |
-| `phonetic` | ≥ 40 Roman ↔ Devanagari pairs (ARCHITECTURE §7.0), spelling-variant collapse, idempotence |
+| `phonetic` | ≥ 40 Roman ↔ Devanagari pairs (ARCHITECTURE §7.0), spelling-variant collapse, NFC = NFD; `toRoman` idempotent (the key itself drops final vowels/nasals, so it is never re-keyed) |
 | `segment` / `windows` | sentence merge/split ≤ 15 s, 25 s windows with 50% overlap, ids preserved |
 | `topics` | topic boundaries on a synthetic 3-topic lecture; Topic Index candidate merge; sortKey for Devanagari labels |
 | `search` | query normalise, abbreviation expansion (ACL ⇄ anterior cruciate ligament), code detection, hybrid weights |

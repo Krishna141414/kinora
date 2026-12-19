@@ -16,7 +16,8 @@ export default defineConfig({
     name: mode === 'development' ? 'Kinora (lab)' : 'Kinora',
     description: 'Search inside YouTube lectures and jump to any moment.',
     minimum_chrome_version: '116',
-    permissions: ['sidePanel', 'storage', 'offscreen'],
+    // Automated Listen runs (LAB_LISTEN=1) grant tabCapture up front; every other build keeps it optional.
+    permissions: ['sidePanel', 'storage', 'offscreen', ...(process.env.LAB_LISTEN === '1' ? ['tabCapture'] : [])],
     optional_permissions: ['tabCapture'],
     host_permissions: ['https://www.youtube.com/*'],
     action: {},

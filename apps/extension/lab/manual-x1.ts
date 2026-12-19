@@ -4,11 +4,11 @@
 // to the file he picks (evals/private/spikes/extension/). Nothing is sent anywhere.
 import Dexie, { type EntityTable } from 'dexie';
 import { getAdapterReport } from '@lab-web/gpu';
-import { toTab, youtubeTab } from './spikes';
+import { spikes, toTab, youtubeTab } from './spikes';
 
 // File System Access (Chromium only; not in TypeScript's DOM lib).
 type SavePicker = (o: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<FileSystemFileHandle>;
-type Run = { id?: number; at: string; videoId: string; player: unknown; panel: unknown };
+type Run = { id?: number; at: string; videoId: string; player?: unknown; panel?: unknown; listen?: unknown };
 const db = new Dexie('kinora-lab-x1-manual') as Dexie & { runs: EntityTable<Run, 'id'> };
 db.version(1).stores({ runs: '++id' });
 
@@ -25,7 +25,33 @@ export function mountManualX1(root: HTMLElement): void {
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   const count = document.createElement('p');
-  root.append(h, run, status, count, save, clear);
+  const listen = button('Listen check (30 s)');
+  root.append(h, run, status, count, save, clear, listen);
+
+  // Task 11: the real tabCapture permission prompt, started from a click inside the side panel.
+  listen.onclick = async () => {
+    listen.disabled = true;
+    try {
+      // First thing in the click (user gesture): the optional permission.
+      const granted = await browser.permissions.request({ permissions: ['tabCapture'] });
+      if (!granted) {
+        status.textContent = 'Permission not given: Listen check stopped.';
+        return;
+      }
+      status.textContent = 'Listening for 30 s… keep the video playing; you should still hear it.';
+      const r = (await spikes.x4!({ minutes: 0.5, model: 'swift', device: 'webgpu', dtype: 'fp32' })) as Record<string, unknown>;
+      const videoId = await toTab<{ videoId: string | null }>(await youtubeTab(), { type: 'cs:geom' }).then((g) => g.videoId ?? 'unknown');
+      await db.runs.add({ at: new Date().toISOString(), videoId, listen: { ...r, granted } });
+      status.textContent = r.streamIdOk
+        ? `Listen ok: ${String((r.heard as unknown[]).length)} stretches heard, audible ${Math.round(Number(r.audibleShare ?? 0) * 100)} %.`
+        : `Listen failed to start: ${String(r.streamIdError)}`;
+    } catch (e) {
+      status.textContent = `Listen check failed: ${fail(e).error}`;
+    } finally {
+      listen.disabled = false;
+      await refresh();
+    }
+  };
 
   const refresh = async () => {
     const runs = await db.runs.toArray();

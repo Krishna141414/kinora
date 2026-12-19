@@ -33,15 +33,18 @@ export function labArgs({ listen = false, extensionId } = {}) {
  */
 export async function chromeMemory(profile) {
   const ps = `$ids = @((Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*${profile}*' }).ProcessId)
-if (-not $ids.Count) { '0,0,0'; return }
-$priv = (Get-Process -Id $ids -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum
+if (-not $ids.Count) { '0,0,0,0'; return }
+$procs = Get-Process -Id $ids -ErrorAction SilentlyContinue
+$priv = ($procs | Measure-Object PrivateMemorySize64 -Sum).Sum
+$cpu = ($procs | Measure-Object CPU -Sum).Sum
 $s = (Get-Counter '\\GPU Process Memory(*)\\Dedicated Usage','\\GPU Process Memory(*)\\Shared Usage' -ErrorAction SilentlyContinue).CounterSamples | Where-Object { $ids -contains [int]($_.InstanceName -replace '^pid_(\\d+)_.*','$1') }
 $ded = ($s | Where-Object Path -like '*dedicated usage' | Measure-Object CookedValue -Sum).Sum
 $sh = ($s | Where-Object Path -like '*shared usage' | Measure-Object CookedValue -Sum).Sum
-'{0},{1},{2}' -f [math]::Round($priv/1MB), [math]::Round($ded/1MB), [math]::Round($sh/1MB)`;
+'{0},{1},{2},{3}' -f [math]::Round($priv/1MB), [math]::Round($ded/1MB), [math]::Round($sh/1MB), [math]::Round($cpu,1)`;
   const { stdout } = await sh('powershell', ['-NoProfile', '-Command', ps]);
-  const [privateMB, dedicatedMB, sharedMB] = stdout.trim().split(',').map(Number);
-  return { privateMB, dedicatedMB, sharedMB };
+  // cpuSec: CPU time of all lab-Chrome processes so far (X5 usability: delta / wall time = cores busy).
+  const [privateMB, dedicatedMB, sharedMB, cpuSec] = stdout.trim().split(',').map(Number);
+  return { privateMB, dedicatedMB, sharedMB, cpuSec };
 }
 
 export async function killLabChrome(profile) {

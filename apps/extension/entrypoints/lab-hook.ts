@@ -14,6 +14,9 @@ type Player = HTMLElement & {
   getVideoData(): { video_id?: string };
   getDuration(): number;
   seekTo(sec: number, allowSeekAhead: boolean): void;
+  setPlaybackRate(rate: number): void;
+  setPlaybackQualityRange(min: string, max: string): void;
+  getPlaybackQuality(): string;
 };
 type RawTrack = { languageCode: string; kind?: string; vssId: string; name?: { simpleText?: string }; baseUrl?: string };
 type PlayerResponse = {
@@ -137,6 +140,17 @@ export default defineUnlistedScript(() => {
       if (!p?.seekTo) throw new Error('no player');
       p.seekTo(Number(sec), true);
       return { ok: true };
+    },
+    /** X4: playback speed through the player (YouTube keeps its own menu in step). */
+    rate: ({ rate }) => {
+      player()?.setPlaybackRate(Number(rate));
+      return { ok: true };
+    },
+    /** X5: pin a quality level (360p…1080p = small/medium/large/hd720/hd1080). */
+    quality: ({ level }) => {
+      const p = player();
+      p?.setPlaybackQualityRange(String(level), String(level));
+      return { now: p?.getPlaybackQuality() ?? null };
     },
     /** SPA navigation the way YouTube's own links do it (no page reload). */
     navigate: ({ videoId }) => {

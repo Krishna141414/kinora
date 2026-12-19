@@ -5,6 +5,7 @@ import { serve } from '../lab/rpc';
 import { parsePanelRows } from '@kinora/core';
 import { acceptCaption } from '../lib/captions/tracks';
 import { dotLefts } from '../lib/overlay/dots';
+import { dHash64, hamming, meanAbsDiff, toGray64x36 } from '@lab-web/vision/dhash';
 
 export default defineContentScript({
   matches: ['https://www.youtube.com/*'],
@@ -20,6 +21,9 @@ export default defineContentScript({
       dots = null;
     });
     const video = () => document.querySelector<HTMLVideoElement>('video.html5-main-video, video');
+    let stampTimer: ReturnType<typeof setInterval> | undefined;
+    let frameTimer: ReturnType<typeof setInterval> | undefined;
+    const frameStats = { ticks: 0, black: 0, tainted: 0, unchanged: 0, sent: 0, busySkips: 0, ms: 0, width: 0, height: 0 };
     const captured: Captured[] = [];
     const dropped: string[] = [];
     const pending = new Map<number, (r: { result?: unknown; error?: string }) => void>();
@@ -134,6 +138,72 @@ export default defineContentScript({
       'cs:perf': async () => {
         const q = video()?.getVideoPlaybackQuality();
         return { longTasks: longTasks.length, longTaskMaxMs: Math.max(0, ...longTasks), ourMs: Math.round(ourMs), droppedFrames: q?.droppedVideoFrames ?? null, totalFrames: q?.totalVideoFrames ?? null };
+      },
+      // X4/X5: player state for the offscreen document every 250 ms (maps heard audio/frames to video time).
+      'cs:stamps': async (m) => {
+        clearInterval(stampTimer);
+        if (m.on)
+          stampTimer = setInterval(() => {
+            const v = video();
+            if (!v) return;
+            void browser.runtime.sendMessage({
+              type: 'off:stamp', t: performance.timeOrigin + performance.now(), videoTime: v.currentTime,
+              rate: v.playbackRate, paused: v.paused, isAd: !!document.querySelector('#movie_player.ad-showing'),
+            }).catch(() => {});
+          }, 250);
+        return { on: !!m.on };
+      },
+      'cs:seekBy': async (m) => {
+        const from = video()?.currentTime ?? 0;
+        await hook.cmd('seek', { sec: Math.max(0, from + Number(m.by)) });
+        return { from, to: video()?.currentTime ?? null };
+      },
+      'cs:rate': async (m) => hook.cmd('rate', { rate: m.rate }),
+      'cs:quality': async (m) => hook.cmd('quality', { level: m.level }),
+      'cs:pause': async (m) => {
+        const v = video();
+        if (m.pause) v?.pause();
+        else await v?.play();
+        return { paused: v?.paused ?? null };
+      },
+      // X5 source a: the page <video> on a canvas every `everySec`; a tiny dHash decides what changed,
+      // only changed frames go on (JPEG) to the offscreen document. Never queues: one frame in flight.
+      'cs:frames': async (m) => {
+        clearInterval(frameTimer);
+        if (!m.on) return frameStats;
+        Object.assign(frameStats, { ticks: 0, black: 0, tainted: 0, unchanged: 0, sent: 0, busySkips: 0, ms: 0, width: 0, height: 0 });
+        const small = new OffscreenCanvas(64, 36);
+        const sctx = small.getContext('2d', { willReadFrequently: true })!;
+        let last: { hash: bigint; gray: Uint8Array } | null = null;
+        let inFlight = false;
+        frameTimer = setInterval(() => {
+          const v = video();
+          if (!v || v.paused || document.querySelector('#movie_player.ad-showing')) return;
+          const t0 = performance.now();
+          frameStats.ticks++;
+          try {
+            sctx.drawImage(v, 0, 0, 64, 36);
+            const gray = toGray64x36(sctx.getImageData(0, 0, 64, 36));
+            if (gray.reduce((a, b) => a + b, 0) / gray.length < 8) return void frameStats.black++;
+            const hash = dHash64(gray);
+            if (last && hamming(last.hash, hash) <= 8 && meanAbsDiff(last.gray, gray) <= 12) return void frameStats.unchanged++;
+            if (inFlight) return void frameStats.busySkips++;
+            last = { hash, gray };
+            const full = Object.assign(document.createElement('canvas'), { width: v.videoWidth, height: v.videoHeight });
+            full.getContext('2d')!.drawImage(v, 0, 0);
+            Object.assign(frameStats, { width: v.videoWidth, height: v.videoHeight });
+            const dataUrl = full.toDataURL('image/jpeg', 0.85);
+            inFlight = true;
+            frameStats.sent++;
+            void browser.runtime.sendMessage({ type: 'off:frame', dataUrl, t: v.currentTime }).finally(() => (inFlight = false));
+          } catch (e) {
+            if (e instanceof DOMException && e.name === 'SecurityError') frameStats.tainted++;
+            else throw e;
+          } finally {
+            frameStats.ms += performance.now() - t0;
+          }
+        }, Number(m.everySec ?? 2) * 1000);
+        return { on: true };
       },
       'cs:dropped': async () => ({ dropped: dropped.length, urls: dropped.map((u) => new URL(u, location.href).searchParams.get('v')) }),
     });

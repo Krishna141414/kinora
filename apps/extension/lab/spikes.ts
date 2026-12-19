@@ -1,9 +1,28 @@
 // Lab spikes the driver can start: `npm run lab:ext -- --spike <name>`.
 import { getAdapterReport } from '@lab-web/gpu';
 import type { Cue } from '@kinora/core';
-import { lab } from '@lab-web/bridge';
-import { callOffscreen, type Reply } from './rpc';
+import { lab, labEvent } from '@lab-web/bridge';
+import { type Reply } from './rpc';
+import { channelCall } from './channel';
+import { call, callOffscreen } from './rpc';
 import { buildSearch } from './search';
+
+/** The clip the driver put into the lab page's file input (`--clip`). */
+async function clipAudio(range?: { fromSec: number; toSec: number }) {
+  const file = document.querySelector<HTMLInputElement>('input[data-lab="clip"]')?.files?.[0];
+  if (!file) throw new Error('no clip: pass --clip to lab:ext');
+  const { decodeToMono16k } = await import('@lab-web/audio/decode');
+  return { name: file.name, audio: await decodeToMono16k(file, range) };
+}
+
+type JobLog = { started: number; done: boolean; events: { wallMs: number; type: string; i?: number; n?: number }[]; result: unknown; error: string | null };
+async function waitJob(): Promise<JobLog> {
+  for (;;) {
+    const j = await callOffscreen<JobLog>({ type: 'off:job' });
+    if (j.done) return j;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
 
 type Params = Record<string, unknown>;
 
@@ -131,6 +150,177 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
       spa = { nav, after: await geom() };
     }
     return { videoId: cap.videoId, cues: cap.cues.length, indexMs: s.indexMs, windows: s.windows, searches, seeks, placed, views, perf, spa };
+  },
+
+  /** X2: one model run in the offscreen document or in the panel page (Phase 1 numbers to compare). */
+  'x2-models': async (p) => {
+    const m = await import('./models');
+    const context = String(p.context ?? 'offscreen');
+    const model = String(p.model) as keyof typeof m.MODELS;
+    const where = { context, crossOriginIsolated: context === 'panel' ? self.crossOriginIsolated : undefined };
+    if (model === 'e5') {
+      const params = { ...m.MODELS.e5, device: p.device, dtype: p.dtype };
+      if (context !== 'panel') await call({ type: 'lab:ensure-offscreen' });
+      const r = context === 'panel' ? await m.embedTexts(params) : await channelCall('embed', params);
+      return { ...where, model, r };
+    }
+    const range = p.toSec !== undefined ? { fromSec: Number(p.fromSec ?? 0), toSec: Number(p.toSec) } : undefined;
+    const { name, audio } = p.loadOnly ? { name: null, audio: new Float32Array(16000) } : await clipAudio(range);
+    const audioSec = audio.length / 16000;
+    const req = { ...m.MODELS[model], device: p.device as 'webgpu' | 'wasm', dtype: String(p.dtype), language: null, timestamps: true as const, audio, loadOnly: !!p.loadOnly };
+    let r: Record<string, unknown>;
+    if (context === 'panel') r = { ...(await m.transcribe(req)) };
+    else {
+      await call({ type: 'lab:ensure-offscreen' });
+      r = await channelCall('asr', req);
+    }
+    return { ...where, model, clip: name, audioSec, rtf: p.loadOnly ? null : Number(r.inferMs) / 1000 / audioSec, loadMs: r.loadMs, netBytes: r.netBytes, netHosts: r.netHosts, crossOriginIsolatedOffscreen: r.crossOriginIsolated, threads: r.threads, words: String(r.text ?? '').split(/\s+/).length, text: r.text };
+  },
+
+  /** X2: a 10-minute job in the offscreen document; the driver closes the panel page meanwhile. */
+  'x2-close': async (p) => {
+    const { audio } = await clipAudio({ fromSec: 0, toSec: Number(p.toSec ?? 600) });
+    const m = await import('./models');
+    const segments: Float32Array[] = [];
+    for (let i = 0; i < audio.length; i += 30 * 16000) segments.push(audio.slice(i, i + 30 * 16000));
+    await call({ type: 'lab:ensure-offscreen' });
+    await channelCall('asr-job', { ...m.MODELS.swift, device: 'webgpu', dtype: 'fp32', language: null, timestamps: false, audio: new Float32Array(0), segments });
+    return waitJob();
+  },
+  'x2-close-resume': async () => waitJob(),
+
+  /** X6: save a lecture's index in the extension's IndexedDB, then time reopening it to a first result. */
+  'x6-reopen': async (p) => {
+    const tab = await youtubeTab();
+    const cap = await toTab<{ videoId: string; cues: Cue[] }>(tab, { type: 'cs:cues' });
+    const { store } = await import('./store');
+    const { openSaved } = await import('./search');
+    const built = buildSearch(cap.videoId, cap.cues);
+    const t0 = performance.now();
+    await store.lectures.put(await built.save());
+    const saveMs = Math.round(performance.now() - t0);
+    await browser.tabs.reload(tab); // the user comes back to the video
+    const t1 = performance.now();
+    const saved = await store.lectures.get(cap.videoId);
+    const search = saved ? await openSaved(saved) : null;
+    const first = search?.(String(p.query ?? 'introduction'));
+    const reopenMs = Math.round(performance.now() - t1);
+    const est = await navigator.storage.estimate();
+    return {
+      videoId: cap.videoId, cues: cap.cues.length, indexMs: built.indexMs, saveMs, snapshotKB: Math.round((saved?.snapshot.length ?? 0) / 1024),
+      reopenToFirstResultMs: reopenMs, firstResultMoments: first?.moments.length ?? null,
+      quotaMB: Math.round((est.quota ?? 0) / 2 ** 20), usageMB: Math.round((est.usage ?? 0) / 2 ** 20),
+      persisted: await navigator.storage.persisted(), persist: await navigator.storage.persist(),
+    };
+  },
+
+  /**
+   * X4 Listen mode: tab audio → offscreen ASR while the video plays at `rate` for `minutes`;
+   * optional handling script (seek back, pause, speed change); Done-when 3 search over what was heard.
+   */
+  x4: async (p) => {
+    const m = await import('./models');
+    const tab = await youtubeTab();
+    const minutes = Number(p.minutes ?? 1);
+    const model = String(p.model ?? 'swift') as 'swift' | 'apex';
+    await call({ type: 'lab:ensure-offscreen' });
+    if (p.startSec !== undefined) await toTab(tab, { type: 'cs:seek', sec: Number(p.startSec) });
+    await toTab(tab, { type: 'cs:rate', rate: Number(p.rate ?? 1) });
+    await toTab(tab, { type: 'cs:pause', pause: false });
+    await toTab(tab, { type: 'cs:stamps', on: true });
+    let streamId: string;
+    try {
+      streamId = await call<string>({ type: 'lab:stream-id', tabId: tab });
+    } catch (e) {
+      await toTab(tab, { type: 'cs:stamps', on: false });
+      return { streamIdOk: false, streamIdError: String(e) };
+    }
+    const t0 = Date.now();
+    await channelCall('listen-start', { streamId, ...m.MODELS[model], device: p.device ?? 'webgpu', dtype: p.dtype ?? 'fp32' });
+    const audible: unknown[] = [];
+    const handled: unknown[] = [];
+    const steps = p.handling ? [
+      { at: 120, name: 'seek back 60 s', run: async () => toTab(tab, { type: 'cs:seekBy', by: -60 }) },
+      { at: 240, name: 'pause 30 s', run: async () => {
+        await toTab(tab, { type: 'cs:pause', pause: true });
+        await new Promise((r) => setTimeout(r, 30_000));
+        return toTab(tab, { type: 'cs:pause', pause: false });
+      } },
+      { at: 330, name: 'speed 1.5x', run: async () => toTab(tab, { type: 'cs:rate', rate: 1.5 }) },
+    ] : [];
+    for (let sec = 0; sec < minutes * 60; sec += 5) {
+      await new Promise((r) => setTimeout(r, 5000));
+      const st = await callOffscreen<Record<string, unknown>>({ type: 'off:listen' });
+      labEvent('listen', { sec, ...st });
+      if (sec % 30 === 0) audible.push({ sec, ...(await call<object>({ type: 'lab:tab-audible', tabId: tab })) });
+      const step = steps.find((x) => x.at === sec);
+      if (step) handled.push({ name: step.name, at: sec, r: await step.run() });
+    }
+    const state = await channelCall<{ heard: { start: number; end: number; text: string }[]; pieces: { audioSec: number; inferMs?: number; wallEnd: number; doneAt?: number; dropped?: string }[]; levels: { t: number; rms: number; playing: boolean }[]; loaded: unknown; errors: string[] }>('listen-stop', null);
+    await new Promise((r) => setTimeout(r, 3000));
+    const audibleAfterStop = await call({ type: 'lab:tab-audible', tabId: tab });
+    await toTab(tab, { type: 'cs:stamps', on: false });
+    await toTab(tab, { type: 'cs:rate', rate: 1 });
+    const done = state.pieces.filter((x) => x.inferMs !== undefined);
+    const audioSec = done.reduce((a, x) => a + x.audioSec, 0);
+    const lags = done.map((x) => (x.doneAt! - x.wallEnd) / 1000);
+    // Audible: a 5 s stretch of playback with any level above about -54 dBFS.
+    const buckets = new Map<number, boolean>();
+    for (const l of state.levels) if (l.playing) buckets.set(Math.floor(l.t / 5000), (buckets.get(Math.floor(l.t / 5000)) ?? false) || l.rms > 0.002);
+    let search: unknown = null;
+    if (p.searchQuery && state.heard.length) {
+      const s2 = buildSearch(String(p.videoId ?? 'listen'), state.heard);
+      search = (p.searchQuery as string[]).map((q) => ({ query: q, moments: s2.search(q).moments.length }));
+    }
+    return {
+      streamIdOk: true, model, device: p.device ?? 'webgpu', dtype: p.dtype ?? 'fp32', rate: Number(p.rate ?? 1), minutes, wallSec: (Date.now() - t0) / 1000,
+      loaded: state.loaded, pieces: state.pieces.length, piecesDone: done.length, droppedPieces: state.pieces.filter((x) => x.dropped).map((x) => x.dropped),
+      audioSec, rtf: audioSec ? done.reduce((a, x) => a + x.inferMs!, 0) / 1000 / audioSec : null,
+      lagSec: { last: lags.at(-1) ?? null, max: lags.length ? Math.max(...lags) : null, median: lags.length ? [...lags].sort((a, b) => a - b)[Math.floor(lags.length / 2)] : null },
+      audibleShare: buckets.size ? [...buckets.values()].filter(Boolean).length / buckets.size : null,
+      audible, audibleAfterStop, handled, errors: state.errors, search, heard: state.heard,
+    };
+  },
+
+  /**
+   * X5 frames while the video plays: source canvas (page <video>) or capture (tab stream), one quality
+   * level, `minutes` long; OCR + SigLIP in the offscreen document; usability numbers alongside.
+   */
+  x5: async (p) => {
+    const tab = await youtubeTab();
+    const source = String(p.source ?? 'canvas');
+    const everySec = Number(p.everySec ?? 2);
+    await call({ type: 'lab:ensure-offscreen' });
+    const initMs = await channelCall('frames-init', { siglip: p.siglip ?? 'webgpu' });
+    const quality = await toTab(tab, { type: 'cs:quality', level: p.quality ?? 'hd720' });
+    if (p.startSec !== undefined) await toTab(tab, { type: 'cs:seek', sec: Number(p.startSec) });
+    await toTab(tab, { type: 'cs:pause', pause: false });
+    await toTab(tab, { type: 'cs:stamps', on: true });
+    const perfBefore = await toTab<{ droppedFrames: number | null; totalFrames: number | null; longTasks: number }>(tab, { type: 'cs:perf' });
+    // Another window's smoothness (Krishna's "no lag in other tabs"): a small popup timing its frames.
+    const jank = { frames: 0, over50: 0, maxMs: 0 };
+    const jc = new BroadcastChannel('kinora-jank');
+    jc.onmessage = (e: MessageEvent<typeof jank>) => Object.assign(jank, e.data);
+    const popup = await call<number | null>({ type: 'lab:jank-window' });
+    let capture: unknown = null;
+    if (source === 'canvas') await toTab(tab, { type: 'cs:frames', on: true, everySec });
+    else capture = await channelCall('capture-start', { streamId: await call<string>({ type: 'lab:stream-id', tabId: tab }), everySec });
+    for (let sec = 0; sec < Number(p.minutes ?? 1) * 60; sec += 10) {
+      await new Promise((r) => setTimeout(r, 10_000));
+      labEvent('frames', { sec, ...jank });
+    }
+    const canvasStats = source === 'canvas' ? await toTab(tab, { type: 'cs:frames', on: false }) : null;
+    const report = await channelCall('frames-report', { queries: (p.queries as string[]) ?? [] });
+    const perfAfter = await toTab<{ droppedFrames: number | null; totalFrames: number | null; longTasks: number; longTaskMaxMs: number }>(tab, { type: 'cs:perf' });
+    await toTab(tab, { type: 'cs:stamps', on: false });
+    if (popup !== null) await call({ type: 'lab:jank-window', close: popup });
+    jc.close();
+    return {
+      source, quality: p.quality ?? 'hd720', qualityNow: quality, everySec, siglip: p.siglip ?? 'webgpu', initMs, capture, canvasStats, report,
+      droppedFramesDelta: perfAfter.droppedFrames !== null && perfBefore.droppedFrames !== null ? perfAfter.droppedFrames - perfBefore.droppedFrames : null,
+      totalFramesDelta: perfAfter.totalFrames !== null && perfBefore.totalFrames !== null ? perfAfter.totalFrames - perfBefore.totalFrames : null,
+      longTasksDelta: perfAfter.longTasks - perfBefore.longTasks, longTaskMaxMs: perfAfter.longTaskMaxMs, otherWindow: jank,
+    };
   },
 
   /** Checks Krishna's manual "Run X1" button: click it, wait, report the status line. */

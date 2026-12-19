@@ -16,6 +16,7 @@ import { findGaps, isNvidiaAdapter } from './monitor.mjs';
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const EXT = join(ROOT, 'apps', 'extension', '.output', 'chrome-mv3-dev');
 const OUT = join(ROOT, 'evals', 'private', 'spikes', 'extension');
+const CLIPS = 'D:\\kinora-test-clips';
 
 const { values: args } = parseArgs({
   options: {
@@ -28,6 +29,8 @@ const { values: args } = parseArgs({
     'fresh-profile': { type: 'boolean', default: false },
     'gpu-limit-mib': { type: 'string' },
     profile: { type: 'string', default: 'kinora-ext-lab-chrome' },
+    clip: { type: 'string' }, // a file in D:\\kinora-test-clips, put into the lab page's clip input
+    'close-panel': { type: 'string' }, // "a,b": close the lab page after a s, reopen it after b more s
   },
 });
 if (!args.spike) throw new Error('--spike is required');
@@ -58,7 +61,7 @@ async function main() {
     execSync('npm run build:extension:lab', {
       cwd: ROOT,
       stdio: 'inherit',
-      env: { ...process.env, ...(args.isolated && { LAB_ISOLATED: '1' }) },
+      env: { ...process.env, ...(args.isolated && { LAB_ISOLATED: '1' }), ...(args.listen && { LAB_LISTEN: '1' }) },
     });
   if (args['fresh-profile']) rmSync(PROFILE, { recursive: true, force: true });
   mkdirSync(PROFILE, { recursive: true });
@@ -75,8 +78,9 @@ async function main() {
     const yt = context.pages()[0] ?? (await context.newPage());
     await yt.goto(`https://www.youtube.com/watch?v=${args.video}`, { waitUntil: 'domcontentloaded' });
   }
-  const page = await context.newPage();
+  let page = await context.newPage();
   await page.goto(`chrome-extension://${id}/lab.html`);
+  if (args.clip) await page.locator('input[data-lab="clip"]').setInputFiles(join(CLIPS, args.clip));
   await page.waitForFunction(() => window.__lab?.adapter !== undefined, null, { timeout: 120_000 });
   const adapter = await page.evaluate(() => window.__lab.adapter);
   console.log('GPU adapter (offscreen document):', JSON.stringify(adapter));
@@ -120,6 +124,20 @@ async function main() {
       await sleep(300);
     }
   })();
+  let panelClosed = null;
+  if (args['close-panel']) {
+    // X2: the job must keep going in the offscreen document while no extension page is open.
+    const [a, b] = args['close-panel'].split(',').map(Number);
+    await sleep(a * 1000);
+    panelClosed = { from: Date.now() };
+    await page.close();
+    await sleep(b * 1000);
+    page = await context.newPage();
+    await page.goto(`chrome-extension://${id}/lab.html`);
+    panelClosed.to = Date.now();
+    await page.waitForFunction(() => window.__lab?.adapter !== undefined, null, { timeout: 120_000 });
+    await page.evaluate((s) => window.__labStart({ spike: `${s}-resume` }), args.spike);
+  }
   const lab = await pollLab(page, monitor);
   driving = false;
   await driverLoop;
@@ -153,6 +171,7 @@ async function main() {
         result: lab?.result ?? null,
         error: lab?.error ?? null,
         aborted,
+        panelClosed,
       },
       null,
       1,

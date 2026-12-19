@@ -497,9 +497,9 @@ Captions from the transcript panel → `packages/core` search (BM25 + phonetic, 
 
 | lecture | cues | index | query | search | moments | top 3 (jump, label) | seeks landed |
 |---|---|---|---|---|---|---|---|
-| #14 `zWg7U0OEAoE` (English, 56 min) | 341 | 65 ms | time complexity / linked list / array insertion | 26–53 ms | 12 / 3 / 9 | 20:15, 45:48, 38:00 (MENTIONED) | 3 / 3 exact |
-| #1 `yE6tIle64tU` (Hinglish, 3 h 25 min) | 1781 | 393 ms | primary key kya hota hai / join kaise lagate hain / group by | 157–188 ms | 14 / 9 / 2 | 2:02:21 EXAMPLE, 2:00:32 EXPLAINED, 41:04 | 3 / 3 exact |
-| #19 `h5Gc1n8ZuU8` (English, 2 h 50 min) | 1326 | 239 ms | array memory / segmentation fault / string | 88–125 ms | 13 / 6 / 11 | 2:08:20, 1:12:41, 1:15:47 (MENTIONED) | 3 / 3 exact |
+| #14 `zWg7U0OEAoE` (English, 53 min) | 341 | 65 ms | time complexity / linked list / array insertion | 26–53 ms | 12 / 3 / 9 | 20:15, 45:48, 38:00 (MENTIONED) | 3 / 3 exact |
+| #1 `yE6tIle64tU` (Hinglish, 3 h 58 min) | 1781 | 393 ms | primary key kya hota hai / join kaise lagate hain / group by | 157–188 ms | 14 / 9 / 2 | 2:02:21 EXAMPLE, 2:00:32 EXPLAINED, 41:04 | 3 / 3 exact |
+| #19 `h5Gc1n8ZuU8` (English, 2 h 25 min) | 1326 | 239 ms | array memory / segmentation fault / string | 88–125 ms | 13 / 6 / 11 | 2:08:20, 1:12:41, 1:15:47 (MENTIONED) | 3 / 3 exact |
 
 - **Click → seek:** 9 / 9 landed exactly (≤ 1 s required), once the run waits for ads to end. The first #14 run seeked during a pre-roll ad, and YouTube ignores seeks during ads. The real extension must queue a seek until the ad ends (`cs:ad-wait`, which also clicks "Skip ad" when it appears).
 - **Dots:** maximum error **0 px** in all 6 views on all 3 lectures (normal, theater, fullscreen, hover, window resized to 900×700, restored). After SPA navigation to another video the dots are removed (no stale dots).

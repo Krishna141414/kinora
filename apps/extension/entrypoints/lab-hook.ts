@@ -102,10 +102,10 @@ export default defineUnlistedScript(() => {
       const t =
         list.find((x) => x.vss_id === vssId) ??
         list.find((x) => x.languageCode === languageCode && (x.kind === 'asr') === (kind === 'asr'));
-      if (!t && list.length) return { set: false, tracklist: list.map((x) => `${x.languageCode}:${x.kind ?? ''}:${x.vss_id ?? ''}`) };
-      // Empty tracklist (auto-only videos until captions are on): set the track from the player data.
+      // Not in the tracklist (it can be empty, or list only manual tracks while an auto track exists
+      // in the player data, X1 #6): set the track from the player data directly.
       p.setOption('captions', 'track', t ?? { languageCode, kind: kind === 'asr' ? 'asr' : '', vss_id: vssId });
-      return { set: true, direct: !t };
+      return { set: true, direct: !t, tracklist: list.map((x) => `${x.languageCode}:${x.kind ?? ''}:${x.vss_id ?? ''}`) };
     },
     translate: ({ tlang }) => {
       const p = player();

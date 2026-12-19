@@ -43,6 +43,14 @@ const count = (k, ok) => {
 for (const l of lectures) {
   const a = auto.get(l.id);
   const m = manual.get(l.id);
+  // Chapters render lazily (count whichever read saw more); cues/min falls back to the player's duration.
+  for (const r of [a, m]) {
+    if (!r?.player || !r?.panel) continue;
+    const ch = Math.max(r.player.chapters ?? 0, r.panel.chapters ?? 0);
+    r.player.chapters = r.panel.chapters = ch;
+    const dur = r.player.durationSec;
+    if (dur && r.panel.ok && r.panel.cuesPerMin == null) r.panel.cuesPerMin = +(r.panel.cues / (dur / 60)).toFixed(1);
+  }
   out.push(row(l, 'lab', 'player', a?.player), row(l, 'lab', 'panel', a?.panel));
   if (a) {
     count('lab player', a.player?.ok);

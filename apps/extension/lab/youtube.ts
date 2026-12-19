@@ -158,6 +158,18 @@ export async function readPlayerCaptions(hook: Hook, o: { tlang?: string } = {})
 }
 
 const ROW = 'transcript-segment-view-model, ytd-transcript-segment-renderer';
+/**
+ * Rows of the open transcript panel only. After SPA navigation YouTube keeps earlier videos'
+ * transcript panels in the page (hidden): a document-wide query mixed their rows in (X1 SPA run).
+ */
+const openRows = () => {
+  const panel = [...document.querySelectorAll('ytd-engagement-panel-section-list-renderer')].find(
+    (p) => p.getAttribute('visibility') === 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED' && p.querySelector(ROW),
+  );
+  return panel ? [...panel.querySelectorAll(ROW)] : [];
+};
+let lastRead: { videoId: string; sig: string } | null = null;
+const signature = (rows: Element[]) => rows.slice(0, 5).map((r) => r.textContent?.trim()).join('|');
 const rowOf = (el: Element) => ({
   time:
     el.querySelector('.ytwTranscriptSegmentViewModelTimestamp, .segment-timestamp')?.textContent?.trim() ?? '',
@@ -175,19 +187,30 @@ export async function readTranscriptPanel() {
   );
   if (!button) return { method: 'panel' as const, videoId, ok: false, error: 'no "Show transcript" button' };
   button.click();
-  const first = await waitFor(() => document.querySelectorAll(ROW).length > 0, 15_000);
+  const first = await waitFor(() => openRows().length > 0, 15_000);
   if (!first) return { method: 'panel' as const, videoId, ok: false, error: 'transcript rows never appeared' };
+  // The previous video's rows still showing (same first rows, other video): wait for the new ones.
+  let staleWaitMs = 0;
+  if (lastRead && lastRead.videoId !== videoId) {
+    const prev = lastRead.sig;
+    const t1 = performance.now();
+    const fresh = await waitFor(() => signature(openRows()) !== prev, 10_000);
+    staleWaitMs = Math.round(performance.now() - t1);
+    if (!fresh) return { method: 'panel' as const, videoId, ok: false, error: 'transcript panel still shows the previous video', staleWaitMs };
+  }
   // Scroll to the end until the row count stops growing (the list may be virtualised).
   let count = 0;
   for (let stable = 0; stable < 3; ) {
-    const rows = document.querySelectorAll(ROW);
+    const rows = openRows();
     rows[rows.length - 1]?.scrollIntoView({ block: 'end' });
     await sleep(400);
-    const n = document.querySelectorAll(ROW).length;
+    const n = openRows().length;
     stable = n === count ? stable + 1 : 0;
     count = n;
   }
-  const rows = [...document.querySelectorAll(ROW)].map(rowOf);
+  const rowEls = openRows();
+  lastRead = { videoId, sig: signature(rowEls) };
+  const rows = rowEls.map(rowOf);
   const msToText = Math.round(performance.now() - t0);
   // Close the panel again (leave YouTube as we found it).
   document
@@ -205,6 +228,7 @@ export async function readTranscriptPanel() {
     ok: true,
     msToText,
     rowsSeen: rows.length,
+    staleWaitMs,
     ...summarise(parsed.value, durationSec, videoId),
     privateText: JSON.stringify(rows), // evals/private only
   };

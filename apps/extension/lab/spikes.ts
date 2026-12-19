@@ -85,9 +85,9 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     const steps = [];
     for (const [i, videoId] of ids.entries()) {
       const nav = i === 0 ? { arrived: true, ms: 0, first: true } : await toTab(tab, { type: 'cs:navigate', videoId });
-      type Read = { ok: boolean; videoId: string; cues?: number; error?: string };
+      type Read = { ok: boolean; videoId: string; cues?: number; error?: string; rowsSeen?: number; attempts?: number };
       const r = await toTab<Read>(tab, { type: 'cs:x1', method: String(p.method ?? 'panel') }).catch((e: unknown): Read => ({ ok: false, videoId: '', error: String(e) }));
-      steps.push({ videoId, nav, ok: r.ok, cues: r.cues ?? null, readFrom: r.videoId, wrongVideo: r.ok && r.videoId !== videoId, error: r.error ?? null });
+      steps.push({ videoId, nav, ok: r.ok, cues: r.cues ?? null, rowsSeen: r.rowsSeen ?? null, attempts: r.attempts ?? null, readFrom: r.videoId, wrongVideo: r.ok && r.videoId !== videoId, error: r.error ?? null });
     }
     return { steps, dropped: await toTab(tab, { type: 'cs:dropped' }) };
   },
@@ -99,6 +99,7 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
   x3: async (p) => {
     const tab = await youtubeTab();
     const geom = () => toTab<Record<string, unknown>>(tab, { type: 'cs:geom' });
+    const adWait = await toTab<{ adWaitMs: number }>(tab, { type: 'cs:ad-wait' });
     const cap = await toTab<{ videoId: string; durationSec: number; cues: Cue[] }>(tab, { type: 'cs:cues' });
     const s = buildSearch(cap.videoId, cap.cues);
     const queries = (p.queries as string[]) ?? [];
@@ -149,7 +150,7 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
       const nav = await toTab(tab, { type: 'cs:navigate', videoId: p.next });
       spa = { nav, after: await geom() };
     }
-    return { videoId: cap.videoId, cues: cap.cues.length, indexMs: s.indexMs, windows: s.windows, searches, seeks, placed, views, perf, spa };
+    return { videoId: cap.videoId, adWaitMs: adWait.adWaitMs, cues: cap.cues.length, indexMs: s.indexMs, windows: s.windows, searches, seeks, placed, views, perf, spa };
   },
 
   /** X2: one model run in the offscreen document or in the panel page (Phase 1 numbers to compare). */

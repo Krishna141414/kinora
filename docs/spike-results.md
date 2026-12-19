@@ -386,3 +386,122 @@ Terms: retina, photoreceptor, cone, rod, fovea, optic nerve, LGN, thalamus, cort
 - **Plural variant:** removes the only remaining wrong change at no cost. Off for now (as planned); recommended on, Krishna to decide.
 - **Two-word variant:** stays off. A one-word term within 1 edit of two joined words matches everyday pairs everywhere (6–34 per 10-minute transcript); the 5 right ones don't pay for that. Apex's "core tax" / "ratna" stay a search problem (vectors, Phase 3), not a rewrite one.
 
+
+---
+
+# Extension spikes — Phase X (2026-12-19)
+
+> Lab build of `apps/extension` (WXT, MV3) loaded unpacked into the lab Chrome 158 profile, logged out of YouTube. Raw JSON in `evals/private/spikes/extension/` (gitignored, includes caption text). Plan: `docs/plans/phase-x.md`. GPU adapter logged at the start of every run: `nvidia` / `blackwell`.
+
+## X1 — captions on real YouTube lectures (automated half, 27 lectures)
+
+**YouTube bot wall (stop condition, decision 2026-12-19):** in the automated, logged-out lab Chrome the player's own caption request (`timedtext`, `fmt=json3`, with its `pot` token) returns **HTTP 200 with an empty body** on every lecture, even on a second ask, and CC shows nothing. A plain request to the same URL (E1) is also 200 / 0 bytes. No workaround was attempted. The transcript panel is unaffected. Krishna's manual half (10 lectures, his own Chrome, the "Run X1" button) measures the player path where YouTube treats the browser as a person.
+
+- **Panel method: 24 / 27**. The 3 failures are the 3 lectures with no captions at all (#10, #21, #22), where "no Show transcript button" is the right answer. Listen mode covers them.
+- **Time to text (panel):** 2.3–7.5 s, longest on 3 h lectures (scrolls the whole list).
+- **Track choice** (player path, from the default *audio* track): right on all 24 lectures with captions. Fixed during the run: `defaultCaptionTrackIndex` can point at a dub, so the spoken language now comes from `audioTracks[defaultAudioTrackIndex].audioTrackId` (`spokenLang`, 3 unit tests).
+- **Panel language = YouTube's choice, not ours:** on #6 (Hindi audio, manual English track) the panel showed the English track (Devanagari 0 %). The player path picks the spoken-language track; the panel can't. Spot-check list for Krishna: #4, #5, #6, #7, #13.
+- **SPA navigation (6 videos in one tab, no reload):** 6 / 6 right after two fixes. Before them, rows from earlier videos' hidden panels mixed in (169 + 118 = 287 rows), and the next video's rows appeared before their text. Now rows are scoped to the expanded panel, the reader waits for text and for `ytd-watch-flexy[video-id]`, and it retries a stale read by closing and reopening. No wrong-video reads, and 0 late responses for another video.
+- **Auto-translate** (`tlang`): not measurable behind the bot wall (no response). Moved to the manual half.
+- **Ads:** the player path waits for ads to finish (`adWaitMs` up to 58 s on #2). Two first-pass runs timed out at 180 s with an ad stuck in a background tab. Both re-ran fine.
+
+| # | video | method | ok | time to text | cues | cues/min | track | right track? | Devanagari % | chapters | error |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `yE6tIle64tU` | lab player | ❌ |  |  |  | manual:hi | yes |  | 31 | only empty timedtext responses |
+| 1 | `yE6tIle64tU` | lab panel | ✅ | 4.1 s | 1781 | 7.5 |  |  | 0 | 31 |  |
+| 2 | `qHJjMvHLJdg` | lab player | ❌ |  |  |  | asr:hi | yes |  | 23 | only empty timedtext responses |
+| 2 | `qHJjMvHLJdg` | lab panel | ✅ | 3.8 s | 464 | 7.7 |  |  | 99 | 23 |  |
+| 3 | `hlGoQC332VM` | lab player | ❌ |  |  |  | asr:hi | yes |  | 39 | only empty timedtext responses |
+| 3 | `hlGoQC332VM` | lab panel | ✅ | 7.5 s | 1467 | 7.5 |  |  | 100 | 39 |  |
+| 4 | `81ymPYEtFOw` | lab player | ❌ |  |  |  | asr:hi | yes |  | 6 | only empty timedtext responses |
+| 4 | `81ymPYEtFOw` | lab panel | ✅ | 3.0 s | 207 | 7.5 |  |  | 99 | 6 |  |
+| 5 | `GToyQTGDOS4` | lab player | ❌ |  |  |  | asr:hi | yes |  | 16 | only empty timedtext responses |
+| 5 | `GToyQTGDOS4` | lab panel | ✅ | 4.5 s | 649 | 7.5 |  |  | 99 | 16 |  |
+| 6 | `EGEwkad_llA` | lab player | ❌ |  |  |  | asr:hi | yes |  | 1 | only empty timedtext responses |
+| 6 | `EGEwkad_llA` | lab panel | ✅ | 2.3 s | 110 | 9.8 |  |  | 0 | 1 |  |
+| 7 | `NlgZy30Dv9A` | lab player | ❌ |  |  |  | manual:en | yes |  | 1 | only empty timedtext responses |
+| 7 | `NlgZy30Dv9A` | lab panel | ✅ | 2.6 s | 77 | 9.1 |  |  | 0 | 1 |  |
+| 8 | `ynTCUngbFHA` | lab player | ❌ |  |  |  | asr:hi | yes |  | 9 | only empty timedtext responses |
+| 8 | `ynTCUngbFHA` | lab panel | ✅ | 3.4 s | 257 | 7.5 |  |  | 99 | 9 |  |
+| 9 | `prx1psByp7U` | lab player | ❌ |  |  |  | asr:en | yes |  | 7 | only empty timedtext responses |
+| 9 | `prx1psByp7U` | lab panel | ✅ | 2.4 s | 169 | 7.4 |  |  | 0 | 7 |  |
+| 10 | `XaXsJJh-Q5Y` | lab player | ❌ |  |  |  |  |  |  | 1 | E_YT_NO_CAPTIONS |
+| 10 | `XaXsJJh-Q5Y` | lab panel | ❌ |  |  |  |  |  |  | 1 | no "Show transcript" button |
+| 11 | `zXhWPrMLXGo` | lab player | ❌ |  |  |  | asr:hi | yes |  | 1 | only empty timedtext responses |
+| 11 | `zXhWPrMLXGo` | lab panel | ✅ | 2.4 s | 118 | 7.1 |  |  | 99 | 1 |  |
+| 12 | `yVdKa8dnKiE` | lab player | ❌ |  |  |  | asr:en | yes |  | 6 | only empty timedtext responses |
+| 12 | `yVdKa8dnKiE` | lab panel | ✅ | 3.2 s | 170 | 7.5 |  |  | 0 | 6 |  |
+| 13 | `eAN5rFF53dA` | lab player | ❌ |  |  |  | asr:en | yes |  | 9 | only empty timedtext responses |
+| 13 | `eAN5rFF53dA` | lab panel | ✅ | 3.8 s | 391 | 7.5 |  |  | 0 | 9 |  |
+| 14 | `zWg7U0OEAoE` | lab player | ❌ |  |  |  | manual:en | yes |  | 1 | only empty timedtext responses |
+| 14 | `zWg7U0OEAoE` | lab panel | ✅ | 3.7 s | 341 | 6.4 |  |  | 0 | 1 |  |
+| 15 | `O9Tjcc0Dm-E` | lab player | ❌ |  |  |  | asr:hi | yes |  | 1 | only empty timedtext responses |
+| 15 | `O9Tjcc0Dm-E` | lab panel | ✅ | 2.5 s | 59 | 6.9 |  |  | 100 | 1 |  |
+| 16 | `HtSuA80QTyo` | lab player | ❌ |  |  |  | manual:en | yes |  | 9 | only empty timedtext responses |
+| 16 | `HtSuA80QTyo` | lab panel | ✅ | 3.7 s | 426 | 8 |  |  | 0 | 9 |  |
+| 17 | `CHhwJjR0mZA` | lab player | ❌ |  |  |  | manual:en | yes |  | 12 | only empty timedtext responses |
+| 17 | `CHhwJjR0mZA` | lab panel | ✅ | 3.9 s | 416 | 8.3 |  |  | 0 | 12 |  |
+| 18 | `zg9ih6SVACc` | lab player | ❌ |  |  |  | manual:en | yes |  | 26 | only empty timedtext responses |
+| 18 | `zg9ih6SVACc` | lab panel | ✅ | 2.8 s | 1425 | 7.9 |  |  | 0 | 26 |  |
+| 19 | `h5Gc1n8ZuU8` | lab player | ❌ |  |  |  | manual:en | yes |  | 15 | only empty timedtext responses |
+| 19 | `h5Gc1n8ZuU8` | lab panel | ✅ | 6.4 s | 1326 | 9.1 |  |  | 0 | 15 |  |
+| 20 | `1HuD2ryeOLg` | lab player | ❌ |  |  |  | manual:en | yes |  | 14 | only empty timedtext responses |
+| 20 | `1HuD2ryeOLg` | lab panel | ✅ | 3.8 s | 468 | 8.4 |  |  | 0 | 14 |  |
+| 21 | `3kuTzqEPQ18` | lab player | ❌ |  |  |  |  |  |  | 1 | E_YT_NO_CAPTIONS |
+| 21 | `3kuTzqEPQ18` | lab panel | ❌ |  |  |  |  |  |  | 1 | no "Show transcript" button |
+| 22 | `8THKAHMMwY8` | lab player | ❌ |  |  |  |  |  |  | 1 | E_YT_NO_CAPTIONS |
+| 22 | `8THKAHMMwY8` | lab panel | ❌ |  |  |  |  |  |  | 1 | no "Show transcript" button |
+| 23 | `klwW5v4QTJo` | lab player | ❌ |  |  |  | asr:hi | yes |  | 1 | only empty timedtext responses |
+| 23 | `klwW5v4QTJo` | lab panel | ✅ | 6.7 s | 868 | 7.9 |  |  | 100 | 1 |  |
+| 24 | `QpcACa39YtA` | lab player | ❌ |  |  |  | manual:en | yes |  | 1 | only empty timedtext responses |
+| 24 | `QpcACa39YtA` | lab panel | ✅ | 3.0 s | 79 | 8.9 |  |  | 0 | 1 |  |
+| 25 | `hA-4Sk4WlaQ` | lab player | ❌ |  |  |  | asr:hi | yes |  | 1 | only empty timedtext responses |
+| 25 | `hA-4Sk4WlaQ` | lab panel | ✅ | 2.8 s | 142 | 7.5 |  |  | 99 | 1 |  |
+| 26 | `1MLUQPS_71A` | lab player | ❌ |  |  |  | asr:en | yes |  | 16 | only empty timedtext responses |
+| 26 | `1MLUQPS_71A` | lab panel | ✅ | 4.6 s | 1170 | 7.5 |  |  | 0 | 16 |  |
+| 27 | `xamYVlNF5Zo` | lab player | ❌ |  |  |  | manual:en | yes |  | 4 | only empty timedtext responses |
+| 27 | `xamYVlNF5Zo` | lab panel | ✅ | 2.7 s | 191 | 8 |  |  | 0 | 4 |  |
+
+| Success rate | ok / runs |
+|---|---|
+| lab player | 0 / 27 |
+| lab panel | 24 / 27 |
+
+(3 lectures have no captions at all: both methods are expected to fail there; Listen mode covers them.)
+
+| SPA step | arrived | ms | ok | cues | wrong video |
+|---|---|---|---|---|---|
+| `prx1psByp7U` | yes | 0 | ✅ | 169 | no |
+| `XaXsJJh-Q5Y` | yes | 25 | ❌ |  | no |
+| `zXhWPrMLXGo` | yes | 3 | ✅ | 118 | no |
+| `yVdKa8dnKiE` | yes | 3 | ✅ | 170 | no |
+| `EGEwkad_llA` | yes | 3 | ✅ | 110 | no |
+| `NlgZy30Dv9A` | yes | 3 | ✅ | 77 | no |
+
+Late responses for another video dropped by the hook: 0.
+
+| E1 (plain request to the caption URL) | status | body bytes |
+|---|---|---|
+| `HtSuA80QTyo` | 200 | 0 |
+| `yE6tIle64tU` | 200 | 0 |
+| `zWg7U0OEAoE` | 200 | 0 |
+
+| Auto-translate | asked | response tagged as translation | track choice unchanged |
+|---|---|---|---|
+| `HtSuA80QTyo` | hi | no response |  |
+| `QpcACa39YtA` | hi | no response |  |
+
+## X3 — moments in the panel, seek, dots on the progress bar (Done-when 2)
+
+Captions from the transcript panel → `packages/core` search (BM25 + phonetic, no embeddings in this spike) → the moment list in the lab side panel → click → `seekTo` in YouTube's player. Dots are drawn in a Shadow DOM root anchored to `.ytp-progress-bar`.
+
+| lecture | cues | index | query | search | moments | top 3 (jump, label) | seeks landed |
+|---|---|---|---|---|---|---|---|
+| #14 `zWg7U0OEAoE` (English, 56 min) | 341 | 65 ms | time complexity / linked list / array insertion | 26–53 ms | 12 / 3 / 9 | 20:15, 45:48, 38:00 (MENTIONED) | 3 / 3 exact |
+| #1 `yE6tIle64tU` (Hinglish, 3 h 25 min) | 1781 | 393 ms | primary key kya hota hai / join kaise lagate hain / group by | 157–188 ms | 14 / 9 / 2 | 2:02:21 EXAMPLE, 2:00:32 EXPLAINED, 41:04 | 3 / 3 exact |
+| #19 `h5Gc1n8ZuU8` (English, 2 h 50 min) | 1326 | 239 ms | array memory / segmentation fault / string | 88–125 ms | 13 / 6 / 11 | 2:08:20, 1:12:41, 1:15:47 (MENTIONED) | 3 / 3 exact |
+
+- **Click → seek:** 9 / 9 landed exactly (≤ 1 s required), once the run waits for ads to end. The first #14 run seeked during a pre-roll ad, and YouTube ignores seeks during ads. The real extension must queue a seek until the ad ends (`cs:ad-wait`, which also clicks "Skip ad" when it appears).
+- **Dots:** maximum error **0 px** in all 6 views on all 3 lectures (normal, theater, fullscreen, hover, window resized to 900×700, restored). After SPA navigation to another video the dots are removed (no stale dots).
+- **Our cost on YouTube's page:** 1–2 ms of main-thread time for placing dots. YouTube's own long tasks over the run: 11–12, max 371 ms (theirs, not ours). Dropped frames 0–17 of 47–214.
+- **Search quality is not judged here** (that's Phase 15's evals). `missingWords` shows words not in the lecture (e.g. "segmentation fault" in #19), which the panel can show as "not said in this video".

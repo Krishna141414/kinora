@@ -21,6 +21,14 @@ export default defineContentScript({
       dots = null;
     });
     const video = () => document.querySelector<HTMLVideoElement>('video.html5-main-video, video');
+    const adGone = async (maxMs = 180_000) => {
+      const t0 = performance.now();
+      while (document.querySelector('#movie_player.ad-showing') && performance.now() - t0 < maxMs) {
+        (document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button-modern') as HTMLElement | null)?.click();
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      return Math.round(performance.now() - t0);
+    };
     let stampTimer: ReturnType<typeof setInterval> | undefined;
     let frameTimer: ReturnType<typeof setInterval> | undefined;
     const frameStats = { ticks: 0, black: 0, tainted: 0, unchanged: 0, sent: 0, busySkips: 0, ms: 0, width: 0, height: 0 };
@@ -129,11 +137,14 @@ export default defineContentScript({
           ad: !!document.querySelector('#movie_player.ad-showing'),
         };
       },
+      // Ads replace the progress bar and ignore seeks (X3 first run): wait them out, up to 3 min.
+      'cs:ad-wait': async () => ({ adWaitMs: await adGone() }),
       'cs:seek': async (m) => {
+        const adWaitMs = await adGone();
         await hook.cmd('seek', { sec: m.sec });
         await new Promise((r) => setTimeout(r, 800));
         const v = video();
-        return { asked: m.sec, currentTime: v?.currentTime ?? null, paused: v?.paused ?? null };
+        return { asked: m.sec, currentTime: v?.currentTime ?? null, paused: v?.paused ?? null, adWaitMs };
       },
       'cs:perf': async () => {
         const q = video()?.getVideoPlaybackQuality();

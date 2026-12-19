@@ -177,8 +177,32 @@ const rowOf = (el: Element) => ({
     el.querySelector('.ytAttributedStringHost, .segment-text')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
 });
 
+const closePanel = () =>
+  document
+    .querySelector<HTMLElement>(
+      'ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"] #visibility-button button',
+    )
+    ?.click();
+
+/**
+ * After SPA navigation the URL changes at once but the watch page's data (description, transcript
+ * section) catches up later, so the first click can reopen the previous video's transcript (X1 SPA
+ * runs). Wait for the page to carry the new id, and on a stale read close, wait and try again.
+ */
 export async function readTranscriptPanel() {
   const videoId = videoIdOnScreen() ?? '';
+  await waitFor(() => document.querySelector('ytd-watch-flexy')?.getAttribute('video-id') === videoId, 10_000);
+  let r = await readTranscriptPanelOnce(videoId);
+  let attempts = 1;
+  for (; !r.ok && attempts < 3 && /previous video|never appeared|E_YT_NO_CAPTIONS/.test(String(r.error)); attempts++) {
+    closePanel();
+    await sleep(2000);
+    r = await readTranscriptPanelOnce(videoId);
+  }
+  return { ...r, attempts };
+}
+
+async function readTranscriptPanelOnce(videoId: string) {
   const t0 = performance.now();
   (document.querySelector('#description-inline-expander #expand') as HTMLElement | null)?.click();
   const button = await waitFor(
@@ -187,14 +211,17 @@ export async function readTranscriptPanel() {
   );
   if (!button) return { method: 'panel' as const, videoId, ok: false, error: 'no "Show transcript" button' };
   button.click();
-  const first = await waitFor(() => openRows().length > 0, 15_000);
+  // After SPA navigation the rows appear before their text does (X1 SPA run: empty rows parsed as
+  // "no captions"), so wait for text, not just rows.
+  const filled = () => openRows().some((r) => rowOf(r).text !== '');
+  const first = await waitFor(filled, 15_000);
   if (!first) return { method: 'panel' as const, videoId, ok: false, error: 'transcript rows never appeared' };
   // The previous video's rows still showing (same first rows, other video): wait for the new ones.
   let staleWaitMs = 0;
   if (lastRead && lastRead.videoId !== videoId) {
     const prev = lastRead.sig;
     const t1 = performance.now();
-    const fresh = await waitFor(() => signature(openRows()) !== prev, 10_000);
+    const fresh = await waitFor(() => filled() && signature(openRows()) !== prev, 10_000);
     staleWaitMs = Math.round(performance.now() - t1);
     if (!fresh) return { method: 'panel' as const, videoId, ok: false, error: 'transcript panel still shows the previous video', staleWaitMs };
   }
@@ -213,11 +240,7 @@ export async function readTranscriptPanel() {
   const rows = rowEls.map(rowOf);
   const msToText = Math.round(performance.now() - t0);
   // Close the panel again (leave YouTube as we found it).
-  document
-    .querySelector<HTMLElement>(
-      'ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"] #visibility-button button',
-    )
-    ?.click();
+  closePanel();
   window.scrollTo(0, 0);
   const parsed = parsePanelRows(rows);
   if (!parsed.ok) return { method: 'panel' as const, videoId, ok: false, error: parsed.error.code, rowsSeen: rows.length };

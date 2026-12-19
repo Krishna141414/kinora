@@ -53,10 +53,21 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     for (const [i, videoId] of ids.entries()) {
       const nav = i === 0 ? { arrived: true, ms: 0, first: true } : await toTab(tab, { type: 'cs:navigate', videoId });
       type Read = { ok: boolean; videoId: string; cues?: number; error?: string };
-      const r = await toTab<Read>(tab, { type: 'cs:x1', method: 'player' }).catch((e: unknown): Read => ({ ok: false, videoId: '', error: String(e) }));
+      const r = await toTab<Read>(tab, { type: 'cs:x1', method: String(p.method ?? 'panel') }).catch((e: unknown): Read => ({ ok: false, videoId: '', error: String(e) }));
       steps.push({ videoId, nav, ok: r.ok, cues: r.cues ?? null, readFrom: r.videoId, wrongVideo: r.ok && r.videoId !== videoId, error: r.error ?? null });
     }
     return { steps, dropped: await toTab(tab, { type: 'cs:dropped' }) };
+  },
+
+  /** Checks Krishna's manual "Run X1" button: click it, wait, report the status line. */
+  'x1-button': async () => {
+    const buttons = [...document.querySelectorAll('button')];
+    const run = buttons.find((b) => b.textContent?.startsWith('Run X1'));
+    if (!run) throw new Error('no Run X1 button');
+    run.click();
+    await new Promise((r) => setTimeout(r, 500));
+    while (run.disabled) await new Promise((r) => setTimeout(r, 500));
+    return { status: document.querySelector('[role=status]')?.textContent, saved: document.querySelectorAll('p')[1]?.textContent };
   },
 
   /** Research E1 (lab only): does a plain request to the caption URL come back empty? */

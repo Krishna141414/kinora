@@ -110,7 +110,7 @@ export async function readPlayerCaptions(hook: Hook, o: { tlang?: string } = {})
   const captionsVisible = !!(await waitFor(() => document.querySelector('.ytp-caption-segment'), 6000));
 
   let translated: unknown = null;
-  if (o.tlang && got) {
+  if (o.tlang) {
     const mark2 = hook.captured.length;
     await hook.cmd('translate', { tlang: o.tlang });
     const tr = await waitFor(() => hook.captured.slice(mark2).find((c) => timedTextInfo(c.url)?.tlang === o.tlang), 15_000);

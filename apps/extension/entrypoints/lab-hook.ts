@@ -13,11 +13,12 @@ type Player = HTMLElement & {
   getPlayerResponse(): PlayerResponse | undefined;
   getVideoData(): { video_id?: string };
   getDuration(): number;
+  seekTo(sec: number, allowSeekAhead: boolean): void;
 };
 type RawTrack = { languageCode: string; kind?: string; vssId: string; name?: { simpleText?: string }; baseUrl?: string };
 type PlayerResponse = {
   captions?: {
-    playerCaptionsTracklistRenderer?: { captionTracks?: RawTrack[]; audioTracks?: unknown[] };
+    playerCaptionsTracklistRenderer?: { captionTracks?: RawTrack[]; audioTracks?: unknown[]; defaultAudioTrackIndex?: number };
   };
 };
 type TracklistEntry = { languageCode?: string; kind?: string; vss_id?: string } & Record<string, unknown>;
@@ -82,19 +83,26 @@ export default defineUnlistedScript(() => {
           vssId: t.vssId,
         })),
         audioTracks: r?.audioTracks ?? [],
+        defaultAudioTrackIndex: r?.defaultAudioTrackIndex ?? null,
       };
     },
-    setTrack: ({ vssId, languageCode, kind }) => {
+    setTrack: async ({ vssId, languageCode, kind }) => {
       const p = player();
       if (!p) throw new Error('no player');
       p.loadModule('captions');
-      const list = (p.getOption('captions', 'tracklist') as TracklistEntry[] | undefined) ?? [];
+      // The tracklist fills in a moment after the module loads (empty at once on auto-only videos).
+      let list: TracklistEntry[] = [];
+      for (let i = 0; i < 50 && !list.length; i++) {
+        list = (p.getOption('captions', 'tracklist') as TracklistEntry[] | undefined) ?? [];
+        if (!list.length) await new Promise((r) => setTimeout(r, 100));
+      }
       const t =
         list.find((x) => x.vss_id === vssId) ??
         list.find((x) => x.languageCode === languageCode && (x.kind === 'asr') === (kind === 'asr'));
-      if (!t) return { set: false, tracklist: list.map((x) => `${x.languageCode}:${x.kind ?? ''}:${x.vss_id ?? ''}`) };
-      p.setOption('captions', 'track', t);
-      return { set: true };
+      if (!t && list.length) return { set: false, tracklist: list.map((x) => `${x.languageCode}:${x.kind ?? ''}:${x.vss_id ?? ''}`) };
+      // Empty tracklist (auto-only videos until captions are on): set the track from the player data.
+      p.setOption('captions', 'track', t ?? { languageCode, kind: kind === 'asr' ? 'asr' : '', vss_id: vssId });
+      return { set: true, direct: !t };
     },
     translate: ({ tlang }) => {
       const p = player();
@@ -122,6 +130,13 @@ export default defineUnlistedScript(() => {
       const res = await origFetch(`${url}&fmt=json3`);
       const body = await res.text();
       return { tried: true, status: res.status, bodyLength: body.length };
+    },
+    /** X3: seek through the player API (keeps YouTube's own UI in step). */
+    seek: ({ sec }) => {
+      const p = player();
+      if (!p?.seekTo) throw new Error('no player');
+      p.seekTo(Number(sec), true);
+      return { ok: true };
     },
     /** SPA navigation the way YouTube's own links do it (no page reload). */
     navigate: ({ videoId }) => {

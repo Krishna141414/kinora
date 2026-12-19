@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptCaption,
+  spokenLang,
   type CaptionTrack,
   captionVideoId,
   devanagariShare,
@@ -80,5 +81,23 @@ describe('devanagariShare', () => {
     expect(devanagariShare('hello')).toBe(0);
     expect(devanagariShare('नमस्ते')).toBe(1);
     expect(devanagariShare('12 :: 34')).toBe(0);
+  });
+});
+
+describe('spokenLang', () => {
+  it('takes the language of the default audio track (the original, not a dub)', () => {
+    const audio = [{ audioTrackId: 'hi.4' }, { audioTrackId: 'bn.10' }];
+    expect(spokenLang(audio, undefined)).toBe('hi');
+    expect(spokenLang(audio, 1)).toBe('bn');
+  });
+  it('keeps a region code and returns undefined without an audio track id', () => {
+    expect(spokenLang([{ audioTrackId: 'en-US.4' }], 0)).toBe('en-US');
+    expect(spokenLang([{}], 0)).toBeUndefined();
+    expect(spokenLang([], 0)).toBeUndefined();
+  });
+  it('makes pickTrack choose the spoken auto track over a wrong-language one', () => {
+    const bn = { languageCode: 'bn', kind: 'asr' as const, name: '', vssId: 'a.bn' };
+    const hi = { languageCode: 'hi', kind: 'asr' as const, name: '', vssId: 'a.hi' };
+    expect(pickTrack([bn, hi], spokenLang([{ audioTrackId: 'hi.4' }], 0))).toBe(hi);
   });
 });

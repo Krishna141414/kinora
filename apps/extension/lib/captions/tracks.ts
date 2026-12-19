@@ -62,6 +62,16 @@ export function pickTrack(tracks: CaptionTrack[], spokenLang?: string): CaptionT
   return order(inSpoken) ?? order(tracks);
 }
 
+/**
+ * The video's spoken language: the language part of the default audio track's id (`hi.4` → `hi`).
+ * With auto-dubbing, YouTube's default caption track can point at a dub's language; the default
+ * audio track is the original (X1, #4 and #5).
+ */
+export function spokenLang(audioTracks: readonly { audioTrackId?: string }[], defaultIndex: number | undefined): string | undefined {
+  const id = audioTracks[defaultIndex ?? 0]?.audioTrackId;
+  return id ? id.split('.')[0] : undefined;
+}
+
 /** Share of letters (incl. vowel signs) written in Devanagari, 0–1; 0 when there are no letters. */
 export function devanagariShare(text: string): number {
   const letters = text.match(/[\p{L}\p{M}]/gu)?.length ?? 0;

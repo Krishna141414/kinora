@@ -91,7 +91,38 @@ async function main() {
   const { gpuSamples, memSamples } = monitor;
   const startedAt = new Date().toISOString();
   await page.evaluate((p) => window.__labStart(p), params);
+  // Driver actions a spike asks for (real input the page can't fake: keys, hover, resize, screenshots).
+  let driving = true;
+  const driverLoop = (async () => {
+    while (driving) {
+      const a = await page.evaluate(() => { const a = window.__lab.driver; delete window.__lab.driver; return a ?? null; }).catch(() => null);
+      if (a) {
+        const yt = context.pages().find((p) => p.url().includes('youtube.com/watch'));
+        let done = { ok: true };
+        try {
+          if (!yt) throw new Error('no YouTube tab');
+          await yt.bringToFront();
+          if (a.action === 'press') await yt.keyboard.press(a.key);
+          else if (a.action === 'hover') {
+            const box = await yt.locator(a.selector).first().boundingBox();
+            if (!box) throw new Error(`nothing to hover: ${a.selector}`);
+            await yt.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          } else if (a.action === 'resize') await yt.setViewportSize({ width: a.width, height: a.height });
+          else if (a.action === 'shot') {
+            mkdirSync(join(OUT, 'shots'), { recursive: true });
+            await yt.screenshot({ path: join(OUT, 'shots', `${args.spike}-${args.video}-${a.name}.png`) });
+          } else throw new Error(`unknown driver action ${a.action}`);
+        } catch (e) {
+          done = { ok: false, error: String(e) };
+        }
+        await page.evaluate((d) => (window.__lab.driverDone = d), done).catch(() => {});
+      }
+      await sleep(300);
+    }
+  })();
   const lab = await pollLab(page, monitor);
+  driving = false;
+  await driverLoop;
   const aborted = monitor.aborted;
   monitor.stop();
   await Promise.race([context.close(), sleep(15_000)]);

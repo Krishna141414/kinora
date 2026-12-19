@@ -13,6 +13,7 @@ import {
   type CaptionTrack,
   devanagariShare,
   pickTrack,
+  spokenLang,
   timedTextInfo,
 } from '../lib/captions/tracks';
 
@@ -30,7 +31,8 @@ type Info = {
   adShowing: boolean;
   currentTrack: Record<string, unknown>;
   tracks: CaptionTrack[];
-  audioTracks: unknown[];
+  audioTracks: { audioTrackId?: string }[];
+  defaultAudioTrackIndex: number | null;
 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -76,8 +78,9 @@ function summarise(cues: Cue[], durationSec: number | null, videoId: string) {
 export async function readPlayerCaptions(hook: Hook, o: { tlang?: string } = {}) {
   const videoId = videoIdOnScreen() ?? '';
   const { info, adWaitMs } = await readyInfo(hook);
-  const base: Record<string, unknown> = { method: 'player' as const, videoId, adWaitMs, durationSec: info.durationSec, tracksOffered: info.tracks, audioTracks: info.audioTracks };
-  const picked = pickTrack(info.tracks);
+  const spoken = spokenLang(info.audioTracks, info.defaultAudioTrackIndex ?? undefined);
+  const base: Record<string, unknown> = { method: 'player' as const, videoId, adWaitMs, durationSec: info.durationSec, tracksOffered: info.tracks, audioTracks: info.audioTracks, spoken };
+  const picked = pickTrack(info.tracks, spoken);
   if (!picked) return { ...base, ok: false, error: 'E_YT_NO_CAPTIONS' };
   const mark = hook.captured.length;
   const t0 = performance.now();
@@ -120,7 +123,7 @@ export async function readPlayerCaptions(hook: Hook, o: { tlang?: string } = {})
       arrived: !!tr,
       info: tr ? timedTextInfo(tr.url) : null,
       // Translations are requested with tlang and never join the track list: the pick stays the same.
-      pickUnchanged: pickTrack(during.tracks)?.vssId === picked.vssId,
+      pickUnchanged: pickTrack(during.tracks, spoken)?.vssId === picked.vssId,
     };
   }
 

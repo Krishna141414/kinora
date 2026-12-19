@@ -1,6 +1,9 @@
 // Lab spikes the driver can start: `npm run lab:ext -- --spike <name>`.
 import { getAdapterReport } from '@lab-web/gpu';
+import type { Cue } from '@kinora/core';
+import { lab } from '@lab-web/bridge';
 import { callOffscreen, type Reply } from './rpc';
+import { buildSearch } from './search';
 
 type Params = Record<string, unknown>;
 
@@ -30,6 +33,17 @@ export async function toTab<T>(tabId: number, m: { type: string } & Params): Pro
   }
 }
 
+type DriverAction = { action: 'press'; key: string } | { action: 'hover'; selector: string } | { action: 'resize'; width: number; height: number } | { action: 'shot'; name: string };
+/** Asks scripts/lab/ext.mjs for real input on the YouTube tab and waits for it. */
+async function driver(a: DriverAction): Promise<{ ok: boolean; error?: string }> {
+  const state = lab() as ReturnType<typeof lab> & { driver?: DriverAction; driverDone?: { ok: boolean; error?: string } };
+  delete state.driverDone;
+  state.driver = a;
+  for (let i = 0; i < 100 && !state.driverDone; i++) await new Promise((r) => setTimeout(r, 300));
+  await new Promise((r) => setTimeout(r, 1200)); // let YouTube re-lay out
+  return state.driverDone ?? { ok: false, error: 'driver timeout' };
+}
+
 export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
   /** GPU guard check: the adapter seen by the offscreen document and by the panel page. */
   gpu: async () => ({
@@ -57,6 +71,66 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
       steps.push({ videoId, nav, ok: r.ok, cues: r.cues ?? null, readFrom: r.videoId, wrongVideo: r.ok && r.videoId !== videoId, error: r.error ?? null });
     }
     return { steps, dropped: await toTab(tab, { type: 'cs:dropped' }) };
+  },
+
+  /**
+   * X3 + Done-when 2: captions → moments in the panel → click one → the video seeks; dots on the
+   * progress bar through theater, fullscreen, hover, resize and SPA navigation.
+   */
+  x3: async (p) => {
+    const tab = await youtubeTab();
+    const geom = () => toTab<Record<string, unknown>>(tab, { type: 'cs:geom' });
+    const cap = await toTab<{ videoId: string; durationSec: number; cues: Cue[] }>(tab, { type: 'cs:cues' });
+    const s = buildSearch(cap.videoId, cap.cues);
+    const queries = (p.queries as string[]) ?? [];
+    const searches = queries.map((q) => {
+      const r = s.search(q);
+      return { query: q, ms: r.ms, moments: r.moments.length, missingWords: r.missingWords, top: r.moments.slice(0, 5).map((m) => ({ start: m.start, end: m.end, jumpAt: m.jumpAt, depth: m.depth, tags: m.tags })) };
+    });
+    const first = s.search(queries[0] ?? '');
+    // The panel's results list, as a user sees it: one button per moment; click → seek.
+    const list = document.createElement('ol');
+    const seeks: unknown[] = [];
+    for (const m of first.moments.slice(0, 10)) {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = `${Math.floor(m.jumpAt / 60)}:${String(Math.floor(m.jumpAt % 60)).padStart(2, '0')} ${m.depth ?? ''}`;
+      b.onclick = async () => seeks.push(await toTab(tab, { type: 'cs:seek', sec: m.jumpAt }));
+      li.append(b);
+      list.append(li);
+    }
+    document.body.append(list);
+    for (const b of [...list.querySelectorAll('button')].slice(0, 3)) {
+      b.click();
+      while (seeks.length < [...list.querySelectorAll('button')].indexOf(b) + 1) await new Promise((r) => setTimeout(r, 200));
+    }
+    const placed = await toTab(tab, { type: 'cs:dots', starts: first.moments.map((m) => m.jumpAt) });
+    const views: Record<string, unknown> = {};
+    views.normal = await geom();
+    await driver({ action: 'shot', name: 'normal' });
+    await driver({ action: 'press', key: 't' });
+    views.theater = await geom();
+    await driver({ action: 'shot', name: 'theater' });
+    await driver({ action: 'press', key: 't' });
+    await driver({ action: 'press', key: 'f' });
+    views.fullscreen = await geom();
+    await driver({ action: 'shot', name: 'fullscreen' });
+    await driver({ action: 'press', key: 'f' });
+    await driver({ action: 'hover', selector: '.ytp-progress-bar' });
+    views.hover = await geom();
+    await driver({ action: 'shot', name: 'hover' });
+    await driver({ action: 'resize', width: 900, height: 700 });
+    views.resized = await geom();
+    await driver({ action: 'resize', width: 1280, height: 720 });
+    views.restored = await geom();
+    const perf = await toTab(tab, { type: 'cs:perf' });
+    let spa: unknown = null;
+    if (p.next) {
+      const nav = await toTab(tab, { type: 'cs:navigate', videoId: p.next });
+      spa = { nav, after: await geom() };
+    }
+    return { videoId: cap.videoId, cues: cap.cues.length, indexMs: s.indexMs, windows: s.windows, searches, seeks, placed, views, perf, spa };
   },
 
   /** Checks Krishna's manual "Run X1" button: click it, wait, report the status line. */

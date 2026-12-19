@@ -79,6 +79,8 @@ async function main() {
     await yt.goto(`https://www.youtube.com/watch?v=${args.video}`, { waitUntil: 'domcontentloaded' });
   }
   let page = await context.newPage();
+  page.on('pageerror', (e) => console.error('lab page error:', e.message));
+  page.on('console', (m) => m.type() === 'error' && console.error('lab console:', m.text().slice(0, 300)));
   await page.goto(`chrome-extension://${id}/lab.html`);
   if (args.clip) await page.locator('input[data-lab="clip"]').setInputFiles(join(CLIPS, args.clip));
   await page.waitForFunction(() => window.__lab?.adapter !== undefined, null, { timeout: 120_000 });

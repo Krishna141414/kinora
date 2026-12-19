@@ -11,7 +11,12 @@ const isProduction = process.argv.includes('build') && !process.argv.includes('d
 export default defineConfig({
   webExt: { disabled: true }, // branded Chrome ignores --load-extension; scripts/lab/ext.mjs loads the build
   ...(isProduction && { filterEntrypoints: entrypointNames.filter((n) => !n.startsWith('lab')) }),
-  alias: { '@lab-web': resolve(import.meta.dirname, '../web/app/lab') },
+  alias: {
+    '@lab-web': resolve(import.meta.dirname, '../web/app/lab'),
+    // Orama's persistence plugin imports dpack, whose main entry pulls in Node streams; dpack ships
+    // a browser entry without them (found in Phase X: the lab page failed to load).
+    dpack: resolve(import.meta.dirname, '../../node_modules/dpack/browser.js'),
+  },
   manifest: ({ mode }) => ({
     name: mode === 'development' ? 'Kinora (lab)' : 'Kinora',
     description: 'Search inside YouTube lectures and jump to any moment.',

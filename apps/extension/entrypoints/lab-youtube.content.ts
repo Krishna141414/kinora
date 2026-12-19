@@ -51,6 +51,7 @@ export default defineContentScript({
           ? await readTranscriptPanel()
           : await readPlayerCaptions(hook, m.tlang ? { tlang: String(m.tlang) } : {})),
         chapters: chapterCount(),
+        signedIn: !!document.querySelector('#avatar-btn'), // logged-out vs signed-in YouTube
       }),
       'cs:e1': () => hook.cmd('e1'),
       'cs:navigate': async (m) => {

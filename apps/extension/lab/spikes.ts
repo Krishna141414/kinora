@@ -4,14 +4,19 @@ import { callOffscreen, type Reply } from './rpc';
 
 type Params = Record<string, unknown>;
 
-async function youtubeTab(): Promise<number> {
-  const [tab] = await browser.tabs.query({ url: 'https://www.youtube.com/watch*' });
+/** The watch tab in this window that is in front (manual runs), else any watch tab (driver runs). */
+export async function youtubeTab(): Promise<number> {
+  const watch = 'https://www.youtube.com/watch*';
+  const [tab] = [
+    ...(await browser.tabs.query({ url: watch, active: true, currentWindow: true })),
+    ...(await browser.tabs.query({ url: watch })),
+  ];
   if (tab?.id === undefined) throw new Error('no YouTube watch tab open');
   return tab.id;
 }
 
 /** A message to the YouTube tab's content script, retried while it is still starting. */
-async function toTab<T>(tabId: number, m: { type: string } & Params): Promise<T> {
+export async function toTab<T>(tabId: number, m: { type: string } & Params): Promise<T> {
   for (let i = 0; ; i++) {
     try {
       const reply = (await browser.tabs.sendMessage(tabId, m)) as Reply<T> | undefined;

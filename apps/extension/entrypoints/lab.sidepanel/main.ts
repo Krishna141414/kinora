@@ -2,12 +2,14 @@
 // (the same contract as the website /lab: apps/web/app/lab/bridge.ts).
 import { lab, labDone, labEvent, labFail } from '@lab-web/bridge';
 import { getAdapterReport } from '@lab-web/gpu';
+import { mountManualX1 } from '../../lab/manual-x1';
 import { callOffscreen } from '../../lab/rpc';
 import { spikes } from '../../lab/spikes';
 
 type OffAdapter = { adapter: Awaited<ReturnType<typeof getAdapterReport>>; crossOriginIsolated: boolean };
 
 const state = lab();
+mountManualX1(document.getElementById('app')!);
 window.__labStart = (params) => {
   const run = spikes[String(params.spike)];
   if (!run) return labFail(`unknown spike ${String(params.spike)}`);

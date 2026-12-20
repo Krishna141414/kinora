@@ -1,30 +1,19 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. **Resumed 2026-12-20 in Task 6 (X2).** X1 automated half, X3 done; Krishna's manual X1 half (10 lectures, steps in `apps/extension/README.md`) pending, done with Task 11. Resume steps under "Phase X — resume here".
+**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. **Resumed 2026-12-20; Task 6 (X2) done, Task 7 (X6) next.** X1 automated half, X3 done; Krishna's manual X1 half (10 lectures, steps in `apps/extension/README.md`) pending, done with Task 11. Resume steps under "Phase X — resume here".
 
 ### Phase X — resume here
 
 **Lab profiles moved 2026-12-20** from `%LOCALAPPDATA%\Temp` to **`D:\kinora-lab\profiles\`** (outside the repo; `profilePath` in `scripts/lab/chrome.mjs`), so Windows Storage Sense can be on. Moved: `kinora-ext-lab-chrome` (Phase X) and the Phase 1 ones `kinora-lab-chrome`, `kinora-lab-b`, `kinora-lab-b-firefox`, `kinora-lab-b-msedge`, `kinora-lab-f` (7.1 GB, all 2,262 files SHA-256 compared before the originals were removed). Cache checked from the new place: Swift loads in 4.7 s with 6 bytes fetched. Keep this folder; deleting it means downloading again.
 
-**Cached in `kinora-ext-lab-chrome`** (extension origin):
-- ✅ Swift WebGPU fp32 (`Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @5f3742e, 290.9 MB)
-- ✅ Swift WASM q8 (same repo, 102.5 MB)
+**Cached in `kinora-ext-lab-chrome`** (extension origin), nothing left to download for X2: Swift WebGPU fp32 + WASM q8 (`Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @5f3742e), e5 WebGPU fp16 + WASM q8 (`Xenova/multilingual-e5-small` @761b726).
 
-**Left to download** (at ~65–80 KB/s that is ~75–90 min; on a faster connection much less):
-- ⬜ e5 WebGPU fp16 (`Xenova/multilingual-e5-small` @761b726, ~235 MB)
-- ⬜ e5 WASM q8 (same repo, ~118 MB)
-
-**X2 runs:** ✅ swift-gpu-offscreen, ✅ swift-gpu-panel, ✅ swift-wasm-offscreen, ✅ swift-wasm-panel · ⬜ e5-gpu-offscreen, ⬜ e5-gpu-panel, ⬜ e5-wasm-offscreen, ⬜ e5-wasm-panel · ⬜ swift-gpu-offscreen and swift-wasm-offscreen again from the cache (open question above) · ⬜ x2-close (10-min job, panel closed 60 s → reopened 60 s later) · ⬜ isolated build.
-
-**Steps** (Claude Code does these; PowerShell, from `D:\projects\Kinora`, branch `feat/phase-x-extension-spikes`):
-1. `git status` clean; `npm run build:extension:lab` (the lab build in `.output/chrome-mv3-dev`).
-2. ✅ 2026-12-20: per-run time limit in `scripts/lab/ext.mjs` (`--limit-min`, default 90; the result is written as aborted and the batch goes on) and download progress in its log (`download` events with MB so far).
-3. Remaining X2 model runs, one at a time (each prints the GPU adapter; stop if it's not `nvidia`/`blackwell`):
-   `foreach ($n in 'e5-gpu-offscreen','e5-gpu-panel','e5-wasm-offscreen','e5-wasm-panel','swift-gpu-offscreen','swift-wasm-offscreen') { npm run lab:ext -- --spike x2-models --params "scripts/lab/x2/x2-$n.json" --clip "GROUP BY.mp4" --no-build }`
-4. Panel-close job: `npm run lab:ext -- --spike x2-close --params scripts/lab/x2/x2-close.json --clip long-algo.mp4 --close-panel 60,60 --no-build`
-5. Isolated build: `npm run lab:ext -- --spike x2-models --params scripts/lab/x2/x2-swift-wasm-offscreen.json --clip "GROUP BY.mp4" --isolated` (builds with COEP/COOP), then `npm run lab:ext -- --spike x1 --video zWg7U0OEAoE --isolated --no-build` (YouTube content script still works?), then `npm run build:extension:lab` to go back to the normal lab build.
-6. X2 table into `docs/spike-results.md`, commit, then Task 7 (X6), 8 (X4 smoke), 9 (X5 smoke), **10 (Turbo session: remind Krishna and wait for his "go")**, 11 (Krishna's manual checks + his manual X1 half), 12 (X7, review, PR; show the PR summary and the features-5/6/8 recommendation before merging).
+**Steps left** (PowerShell, from `D:\projects\Kinora`, branch `feat/phase-x-extension-spikes`; the lab build must be the normal one: `npm run build:extension:lab`):
+1. Task 7 (X6): `npm run lab:ext -- --spike x6-reopen --video yE6tIle64tU --no-build`; cached models with Hugging Face cut off: `--spike x2-models --params scripts/lab/x2/x2-<name>.json --clip "GROUP BY.mp4" --offline --no-build`.
+2. Task 8 (X4 smoke), Task 9 (X5 smoke).
+3. **Task 10 (Turbo session): remind Krishna and wait for his "go".**
+4. Task 11 (Krishna's manual checks + his manual X1 half), Task 12 (X7, review, PR; show the PR summary and the features-5/6/8 recommendation before merging).
 
 ### Phase X steps
 | Step | What | Status |
@@ -39,7 +28,7 @@
 | T3b | Manual X1 for Krishna: lab panel "Run X1 on this video" (both methods on the tab in front; runs kept in the extension's IndexedDB `kinora-lab-x1-manual`), "Save results file" (file picker, else a normal download to move into `evals/private/spikes/extension/`), "Clear". Steps + 10-lecture list in `apps/extension/README.md`. Lab build scanned: the only hosts in its code are youtube.com plus library strings (Tesseract's jsDelivr defaults, overridden and blocked by the extension CSP; a Dexie error link; a JSON-schema id). Button checked in the lab on #14 | ✅ 2026-12-19 |
 | T4 | X1 automated half, 27 lectures (`docs/spike-results.md` → Extension spikes): transcript panel **24 / 27** (the 3 failures are the 3 no-caption lectures), 2.3–7.5 s to text; player method 0 / 27 (bot wall, empty 200s; E1 also 200 / 0 bytes); track choice right on all (fixed mid-run: spoken language from the default **audio** track, `spokenLang` + 3 tests); SPA 6 / 6 after two reader fixes (rows scoped to the expanded panel; wait for row text + `ytd-watch-flexy[video-id]`, retry a stale read); auto-translate not measurable (manual half). Found: `dpack` (Orama persistence) pulled Node `stream` into extension pages → WXT alias to `dpack/browser.js` (**the website needs the same in Phase 4**) | ✅ 2026-12-19 |
 | T5 | X3 on #14, #1, #19: moments from panel captions, click → seek **9 / 9 exact**, dots **0 px** error in normal / theater / fullscreen / hover / resize / restored, removed on SPA navigation; our main-thread cost 1–2 ms. Seeks during an ad are ignored by YouTube → wait out ads first (`cs:ad-wait`) | ✅ 2026-12-19 |
-| T6 | **In progress (paused).** X2 runs on `GROUP BY.mp4` (2:53), params in `scripts/lab/x2/`. Done: Swift WebGPU fp32 offscreen (RTF 0.229, first load 63 min = download of 290.9 MB at ~77 KB/s), Swift WebGPU fp32 panel (**RTF 0.049**, load 4.2 s, **0 bytes** fetched = served from the extension's cache), Swift WASM q8 offscreen (RTF 0.90, load 654 s = download of 102.5 MB), Swift WASM q8 panel (**RTF 0.143**, load 3.7 s, 0 bytes). All 1 thread (not cross-origin isolated, as expected). Open question: both offscreen runs were 4–6× slower than the panel, but both were also the runs that downloaded; re-run offscreen from the cache to separate the two. Not run yet: e5 ×4, the panel-close job, the isolated build. The e5 WebGPU download had started when the batch was stopped (by Krishna's call, batch stopped at 20:20); a cut-off download is not stored, so it starts again from zero | ⏸ |
+| T6 | X2 on `GROUP BY.mp4` (table in `docs/spike-results.md`), 2026-12-20: offscreen is **not** slower than the panel (WebGPU 0.060 vs 0.061 the same evening; the 2026-12-19 slow runs were the downloading runs); single-thread WASM 0.14–0.17 in both, with rare 3–4× slower runs in both (cause not proven); panel closed 60 s → 47 of 100 segments done meanwhile; isolated build: 4 threads, WASM 0.086–0.090, Hugging Face downloads and the YouTube script still work. Panel-close job changed from 10 to 50 min of audio (10 min finished before the panel closed) | ✅ 2026-12-20 |
 
 ### After the Phase 2 merge (2026-12-16)
 - ✅ PR #6 squash-merged as `a0846a7` (CI `lint · typecheck · test · build` + Vercel green on `30dae08`); branch `feat/phase-2-core` deleted locally and on GitHub; `main` CI green on `a0846a7`.

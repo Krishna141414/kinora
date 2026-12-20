@@ -505,3 +505,27 @@ Captions from the transcript panel → `packages/core` search (BM25 + phonetic, 
 - **Dots:** maximum error **0 px** in all 6 views on all 3 lectures (normal, theater, fullscreen, hover, window resized to 900×700, restored). After SPA navigation to another video the dots are removed (no stale dots).
 - **Our cost on YouTube's page:** 1–2 ms of main-thread time for placing dots. YouTube's own long tasks over the run: 11–12, max 371 ms (theirs, not ours). Dropped frames 0–17 of 47–214.
 - **Search quality is not judged here** (that's Phase 15's evals). `missingWords` shows words not in the lecture (e.g. "segmentation fault" in #19), which the panel can show as "not said in this video".
+
+## X2 — models in the offscreen document, panel closed, isolation (2026-12-20)
+
+Clip `GROUP BY.mp4` (2:53), a fresh Chrome per run, 24 logical cores, Windows "Silent" power mode throughout. Swift ONNX port @`5f3742e`, e5 @`761b726`. RTF = transcribe time ÷ audio length. **All numbers are from cached models**; runs that also downloaded are listed separately because their timings are not comparable.
+
+| model | device | build | offscreen | panel | threads | load from cache |
+|---|---|---|---|---|---|---|
+| Swift fp32 | WebGPU | normal | RTF **0.060** | 0.049, 0.061 | – | 3.6–4.7 s |
+| Swift fp32 | WebGPU | isolated | RTF **0.051** | – | – | 3.3 s |
+| Swift q8 | WASM | normal | RTF 0.146, 0.159, 0.169, *0.610* | 0.143, 0.145, 0.150, 0.163, *0.468* | 1 | 2.1–3.7 s |
+| Swift q8 | WASM | isolated | RTF **0.086, 0.089, 0.090** | 0.090 | 4 | 2.3–2.7 s |
+| e5 fp16 | WebGPU | normal | 121 ms/text | 120 ms/text | – | 2.6–2.8 s |
+| e5 q8 | WASM | normal | 7.6 ms/text | 8.6 ms/text | – | 2.2 s |
+| e5 q8 | WASM | isolated | 5.4 ms/text | – | – | 2.6 s |
+
+- **The offscreen document is not slower than the panel** (yesterday's open question). The two slow offscreen runs of 2026-12-19 (WebGPU 0.229, WASM 0.900) were the runs that also downloaded the model. From the cache, WebGPU is level on both sides.
+- **Single-thread WASM sometimes runs 3–4× slower** (the italic runs: one offscreen, one panel, out of 9 cached runs). It happens in both contexts, with one core fully busy each time. Likely cause, **not proven**: Windows putting the one thread on a slow efficiency core. None of the 4 isolated runs did it, but 4 runs are too few to promise that.
+- **e5 was timed on two short texts per run** (first inference, including WebGPU shader compilation), so these are not batch speeds. Phase 3 measures indexing a real lecture.
+- **Panel closed (`x2-close`):** 50 min of `long-algo.mp4` in 100 segments, Swift WebGPU. The plan's 10 minutes of audio would have finished before the panel closed at 60 s. With every extension page closed for 60 s, the offscreen document went on from segment 40 to 86 (47 segments, longest pause 6.1 s). The reopened page read the progress and the finished result. Total 122.6 s (RTF 0.041). In the lab the "panel" is the panel page in a tab; the real side panel is in Krishna's manual checks.
+- **Isolation (`cross_origin_embedder_policy: require-corp` + `cross_origin_opener_policy: same-origin` in the manifest) works:** `crossOriginIsolated` is true in the offscreen document and in the panel page, ORT uses 4 threads instead of 1, WASM is about 1.7× faster than a normal single-thread run (Phase 1's website test: 5.1× on a longer clip). A fresh profile downloaded e5 (135 MB) from `huggingface.co` and `us.aws.cdn.hf.co` without a CORP/CORS problem, and the YouTube content script still read #14's transcript panel (341 cues, same as X1).
+- **Downloads:** e5 fp16 235 MB in 7.1 min and q8 118 MB in 5.9 min (Swift fp32 291 MB took 63 min on 2026-12-19): the connection, not Kinora, sets the first-run wait.
+- **Cached loads still contact Hugging Face:** Transformers.js sends 1-byte size checks (3 for e5, 6 for Swift) on every load. Whether a cached model loads with no network is checked in X6.
+
+**Proposed (final row in DECISIONS with Task 12):** models run in the offscreen document; ship the extension isolated.

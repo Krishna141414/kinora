@@ -10,8 +10,12 @@ export const CHROME = 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chr
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sh = promisify(execFile);
 
-/** Profile names must not contain one another: Chrome processes are found by name in their command line. */
-export const profilePath = (name) => join(process.env.LOCALAPPDATA ?? '', 'Temp', name);
+/**
+ * Lab profiles hold the cached models (GBs), so they live outside the repo and outside Temp, which
+ * Windows Storage Sense empties. Profile names must not contain one another: Chrome processes are
+ * found by name in their command line.
+ */
+export const profilePath = (name) => join('D:\\kinora-lab\\profiles', name);
 
 /**
  * Chrome flags for the extension lab. Branded Chrome ignores --load-extension, so the build is
@@ -86,10 +90,18 @@ export async function startMonitor(profile, limits) {
   return m;
 }
 
-/** Waits until the page's window.__lab leaves 'running' (or the safety stop fires), with a 30 s heartbeat. */
-export async function pollLab(page, monitor) {
+/**
+ * Waits until the page's window.__lab leaves 'running', with a 30 s heartbeat. The safety stop or
+ * the time limit ends the wait through `monitor.aborted`, so a hung run can't stall a batch.
+ */
+export async function pollLab(page, monitor, limitMs = Infinity) {
   let ticks = 0;
+  const started = Date.now();
   while (!monitor.aborted) {
+    if (Date.now() - started > limitMs) {
+      monitor.aborted = `time limit: ${Math.round(limitMs / 60_000)} min`;
+      break;
+    }
     const state = await page
       .evaluate(() => ({ status: window.__lab.status, n: window.__lab.events.length }))
       .catch(() => null);

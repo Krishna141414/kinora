@@ -28,6 +28,7 @@ const { values: args } = parseArgs({
     'no-build': { type: 'boolean', default: false },
     'fresh-profile': { type: 'boolean', default: false },
     'gpu-limit-mib': { type: 'string' },
+    'limit-min': { type: 'string', default: '90' }, // a run still going after this is stopped and written as aborted
     profile: { type: 'string', default: 'kinora-ext-lab-chrome' },
     clip: { type: 'string' }, // a file in D:\\kinora-test-clips, put into the lab page's clip input
     'close-panel': { type: 'string' }, // "a,b": close the lab page after a s, reopen it after b more s
@@ -140,7 +141,7 @@ async function main() {
     await page.waitForFunction(() => window.__lab?.adapter !== undefined, null, { timeout: 120_000 });
     await page.evaluate((s) => window.__labStart({ spike: `${s}-resume` }), args.spike);
   }
-  const lab = await pollLab(page, monitor);
+  const lab = await pollLab(page, monitor, Number(args['limit-min']) * 60_000);
   driving = false;
   await driverLoop;
   const aborted = monitor.aborted;

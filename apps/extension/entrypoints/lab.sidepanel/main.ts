@@ -27,6 +27,8 @@ if (new URLSearchParams(location.search).has('jank')) {
   throw new Error('jank meter only'); // stop here: no lab controls in the popup
 }
 const state = lab();
+// Download progress from whichever context loads a model (lab/ort-env.ts).
+new BroadcastChannel('kinora-lab-downloads').onmessage = (e: MessageEvent<Record<string, unknown>>) => labEvent('download', e.data);
 mountManualX1(document.getElementById('app')!);
 // The driver's `--clip` goes here (X2 model runs).
 const clip = Object.assign(document.createElement('input'), { type: 'file', hidden: true });

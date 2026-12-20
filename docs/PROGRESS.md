@@ -1,11 +1,13 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. **Paused 2026-12-19 20:20 in Task 6 (X2), Krishna offline.** X1 automated half, X3 done; Krishna's manual X1 half (10 lectures, steps in `apps/extension/README.md`) pending, done with Task 11. Resume steps under "Phase X — resume here".
+**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. **Resumed 2026-12-20 in Task 6 (X2).** X1 automated half, X3 done; Krishna's manual X1 half (10 lectures, steps in `apps/extension/README.md`) pending, done with Task 11. Resume steps under "Phase X — resume here".
 
-### Phase X — resume here (paused 2026-12-19)
+### Phase X — resume here
 
-**Cached in the lab Chrome profile** (`%LOCALAPPDATA%\Temp\kinora-ext-lab-chrome`, extension origin, ~443 MB on disk; keep this folder, deleting it means downloading again):
+**Lab profiles moved 2026-12-20** from `%LOCALAPPDATA%\Temp` to **`D:\kinora-lab\profiles\`** (outside the repo; `profilePath` in `scripts/lab/chrome.mjs`), so Windows Storage Sense can be on. Moved: `kinora-ext-lab-chrome` (Phase X) and the Phase 1 ones `kinora-lab-chrome`, `kinora-lab-b`, `kinora-lab-b-firefox`, `kinora-lab-b-msedge`, `kinora-lab-f` (7.1 GB, all 2,262 files SHA-256 compared before the originals were removed). Cache checked from the new place: Swift loads in 4.7 s with 6 bytes fetched. Keep this folder; deleting it means downloading again.
+
+**Cached in `kinora-ext-lab-chrome`** (extension origin):
 - ✅ Swift WebGPU fp32 (`Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @5f3742e, 290.9 MB)
 - ✅ Swift WASM q8 (same repo, 102.5 MB)
 
@@ -17,7 +19,7 @@
 
 **Steps** (Claude Code does these; PowerShell, from `D:\projects\Kinora`, branch `feat/phase-x-extension-spikes`):
 1. `git status` clean; `npm run build:extension:lab` (the lab build in `.output/chrome-mv3-dev`).
-2. Before the runs, two small lab-script fixes found in this run: a per-run time limit in `scripts/lab/ext.mjs` (write an error result and go on, so a real hang can't stall a batch), and download progress in its log (a slow download looked like a hang). Commit.
+2. ✅ 2026-12-20: per-run time limit in `scripts/lab/ext.mjs` (`--limit-min`, default 90; the result is written as aborted and the batch goes on) and download progress in its log (`download` events with MB so far).
 3. Remaining X2 model runs, one at a time (each prints the GPU adapter; stop if it's not `nvidia`/`blackwell`):
    `foreach ($n in 'e5-gpu-offscreen','e5-gpu-panel','e5-wasm-offscreen','e5-wasm-panel','swift-gpu-offscreen','swift-wasm-offscreen') { npm run lab:ext -- --spike x2-models --params "scripts/lab/x2/x2-$n.json" --clip "GROUP BY.mp4" --no-build }`
 4. Panel-close job: `npm run lab:ext -- --spike x2-close --params scripts/lab/x2/x2-close.json --clip long-algo.mp4 --close-panel 60,60 --no-build`

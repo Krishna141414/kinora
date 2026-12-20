@@ -6,6 +6,7 @@
 import { spawn } from 'node:child_process';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { profilePath } from './chrome.mjs';
 
 const MATRICES = [
   ['ASR (Spike A)', 'scripts/lab/matrices/A.json', 'kinora-lab-chrome'],
@@ -35,7 +36,6 @@ const dirMB = (dir) => {
   walk(dir);
   return Math.round(n / 1e6);
 };
-const profileDir = (name) => join(process.env.LOCALAPPDATA, 'Temp', name);
 
 function run(file) {
   return new Promise((done) => {
@@ -59,10 +59,10 @@ for (let pass = 1; pass <= PASSES; pass++) {
   let failures = 0;
   for (const [label, file, profile] of MATRICES) {
     console.log(
-      `\n== Pass ${pass}/${PASSES}: ${label} -> profile ${profile} (${dirMB(profileDir(profile))} MB now)`,
+      `\n== Pass ${pass}/${PASSES}: ${label} -> profile ${profile} (${dirMB(profilePath(profile))} MB now)`,
     );
     const tick = setInterval(
-      () => console.log(`   ... ${profile}: ${dirMB(profileDir(profile))} MB on disk`),
+      () => console.log(`   ... ${profile}: ${dirMB(profilePath(profile))} MB on disk`),
       60_000,
     );
     const { code, failed } = await run(file);

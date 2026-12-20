@@ -12,7 +12,7 @@
 
 ## Global Constraints
 - Branch `feat/phase-x-extension-spikes`; Ponytail **Full**; Conventional Commits; never commit to `main`; update `docs/PROGRESS.md` and commit after every task.
-- **Chrome:** `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`, headed, profile `%LOCALAPPDATA%\Temp\kinora-ext-lab-chrome`, flags `--enable-unsafe-extension-debugging` (+ `--auto-accept-this-tab-capture --allowlisted-extension-id=<lab id>` for automated Listen runs only), Playwright `ignoreDefaultArgs: ['--disable-extensions']`. Never bundled Chromium, never Krishna's real profile, logged out of YouTube.
+- **Chrome:** `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`, headed, profile `D:\kinora-lab\profiles\kinora-ext-lab-chrome` (moved out of Temp 2026-12-20), flags `--enable-unsafe-extension-debugging` (+ `--auto-accept-this-tab-capture --allowlisted-extension-id=<lab id>` for automated Listen runs only), Playwright `ignoreDefaultArgs: ['--disable-extensions']`. Never bundled Chromium, never Krishna's real profile, logged out of YouTube.
 - **GPU guard on every run:** the offscreen document's adapter (vendor, architecture, description, `shader-f16`) goes into the results; `isNvidiaAdapter` false → exit code 3, nothing recorded.
 - **Safety stop:** `overLimit` from `scripts/lab/monitor.mjs` (GPU > 7,600 MiB, Chrome private > 10,240 MB).
 - **Turbo session (Task 10): tell Krishna first, wait for his "go".**

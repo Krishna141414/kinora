@@ -71,7 +71,10 @@ function pageScript(rows) {
   });
 }
 
-const html = (rows) => `<!doctype html><meta charset="utf-8"><title>Kinora local test page (not YouTube)</title>
+/** The driver checks this title, so a run can never use the real YouTube by mistake. */
+export const LOCAL_TITLE = 'Kinora local test page (not YouTube)';
+
+const html = (rows) => `<!doctype html><meta charset="utf-8"><title>${LOCAL_TITLE}</title>
 <style>body{margin:16px;font:16px system-ui}video{width:100%;max-height:75vh;background:black}.ytp-progress-bar{position:relative;height:6px;background:gray}</style>
 <p>Kinora local test page. Not YouTube: this plays a clip from this laptop.</p>
 <ytd-watch-flexy><div id="movie_player" class="html5-video-player"><video class="html5-main-video" src="/kinora-clip.mp4" preload="auto"></video><div class="ytp-progress-bar"></div></div></ytd-watch-flexy>
@@ -80,6 +83,10 @@ ${rows.length ? '<ytd-video-description-transcript-section-renderer><button>Show
 
 /** Every youtube.com request of this page is answered from disk; anything unknown gets a 404. */
 export async function serveFakeYouTube(page, clip) {
+  // A profile that has visited YouTube keeps its service worker, which loads the real site past page.route.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Storage.clearDataForOrigin', { origin: 'https://www.youtube.com', storageTypes: 'service_workers' });
+  await cdp.detach();
   const srt = clip.replace(/\.mp4$/i, '.srt');
   const list = existsSync(srt) ? cues(srt) : [];
   const rows = list.map((c) => ({ time: clock(c.start), text: c.text }));

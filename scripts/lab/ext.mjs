@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CHROME, killLabChrome, labArgs, pollLab, profilePath, sleep, startMonitor } from './chrome.mjs';
-import { serveFakeYouTube } from './fake-youtube.mjs';
+import { LOCAL_TITLE, serveFakeYouTube } from './fake-youtube.mjs';
 import { findGaps, isNvidiaAdapter } from './monitor.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -101,6 +101,10 @@ async function main() {
     const yt = context.pages()[0] ?? (await context.newPage());
     if (args.local) await serveFakeYouTube(yt, join(CLIPS, args.local));
     await yt.goto(`https://www.youtube.com/watch?v=${args.video}`, { waitUntil: 'domcontentloaded' });
+    if (args.local && (await yt.title()) !== LOCAL_TITLE) {
+      await context.close();
+      throw new Error('STOP: the real YouTube loaded instead of the local page');
+    }
   }
   let page = await context.newPage();
   page.on('pageerror', (e) => console.error('lab page error:', e.message));

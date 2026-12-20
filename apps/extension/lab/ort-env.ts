@@ -8,7 +8,7 @@ env.backends.onnx.wasm!.wasmPaths = {
   wasm: `${base}ort-wasm-simd-threaded.asyncify.wasm`,
 };
 env.useWasmCache = false;
-// Krishna's session build carries the Swift model files, so his session needs no download.
+// Krishna's session build carries the Swift model files, so the session needs no download.
 env.allowLocalModels = import.meta.env.WXT_LAB_SESSION === '1';
 
 export const ortThreadsAfterLoad = () => env.backends.onnx.wasm?.numThreads ?? null;

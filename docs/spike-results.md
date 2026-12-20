@@ -501,7 +501,7 @@ Captions from the transcript panel → `packages/core` search (BM25 + phonetic, 
 | #1 `yE6tIle64tU` (Hinglish, 3 h 58 min) | 1781 | 393 ms | primary key kya hota hai / join kaise lagate hain / group by | 157–188 ms | 14 / 9 / 2 | 2:02:21 EXAMPLE, 2:00:32 EXPLAINED, 41:04 | 3 / 3 exact |
 | #19 `h5Gc1n8ZuU8` (English, 2 h 25 min) | 1326 | 239 ms | array memory / segmentation fault / string | 88–125 ms | 13 / 6 / 11 | 2:08:20, 1:12:41, 1:15:47 (MENTIONED) | 3 / 3 exact |
 
-- **Click → seek:** 9 / 9 landed exactly (≤ 1 s required), once the run waits for ads to end. The first #14 run seeked during a pre-roll ad, and YouTube ignores seeks during ads. The real extension must queue a seek until the ad ends (`cs:ad-wait`, which also clicks "Skip ad" when it appears).
+- **Click → seek: the player accepted the position 9 / 9 times; playing on from there is NOT shown (corrected 2026-12-20).** The check read the player's position 0.8 s after the seek, not whether the lecture then played. A re-check on #14 found it does not play on in the lab Chrome, and neither does YouTube's own "3" key with our extension off (see "YouTube stops playback" below). To be confirmed in Krishna's own Chrome. The first #14 run seeked during a pre-roll ad, and YouTube ignores seeks during ads. The real extension must queue a seek until the ad ends (`cs:ad-wait`, which also clicks "Skip ad" when it appears).
 - **Dots:** maximum error **0 px** in all 6 views on all 3 lectures (normal, theater, fullscreen, hover, window resized to 900×700, restored). After SPA navigation to another video the dots are removed (no stale dots).
 - **Our cost on YouTube's page:** 1–2 ms of main-thread time for placing dots. YouTube's own long tasks over the run: 11–12, max 371 ms (theirs, not ours). Dropped frames 0–17 of 47–214.
 - **Search quality is not judged here** (that's Phase 15's evals). `missingWords` shows words not in the lecture (e.g. "segmentation fault" in #19), which the panel can show as "not said in this video".
@@ -566,3 +566,25 @@ Phase 1's website figure (45 ms) was for 60 minutes of synthetic data, so it is 
 - 10 GB would hold the models (~0.5–1.2 GB) and a large library, so the quota alone does not force the permission. **Eviction does:** `persist()` is refused, so Chrome may delete models and saved lectures when the disk is low. Chrome's docs say `unlimitedStorage` exempts an extension from quota and eviction; `persist()` still answers false with it, so the code can't use that answer as proof.
 
 **Proposed (final row in DECISIONS with Task 12):** request `unlimitedStorage`.
+
+## YouTube stops playback in the automated lab Chrome (2026-12-20, stop condition)
+
+| run (logged-out lab Chrome driven by Playwright) | extension | played until | then |
+|---|---|---|---|
+| #14, plain playback, no seek, no capture | on, idle | 48 s | "Something went wrong. Refresh or try again later." |
+| #19, plain playback, no seek, no capture | on, idle | 43 s | same error |
+| #14 in Listen mode | capturing | 45–50 s | same error |
+| #14, seek to 20:15 through the player API | on | 5 s, then the seek | no data, back to 0:00, paused |
+| #14, YouTube's own "3" key | **off** | 5 s, then the key | same error |
+
+- Kinora is not the cause of the seek failure (it also happens with the extension off). Plain playback was not repeated with the extension off.
+- The player's video requests came back as HTTP 200/204, and `playabilityStatus` was OK in the one run where it was read. YouTube treating this Chrome as automated is the likely reason (X1 hit the same kind of wall with captions), **not proven**.
+- **No workaround attempted.** Automated YouTube runs longer than ~40 s, or with a seek, are not possible. That blocks the planned automated X4 and X5 runs (Task 10) until Krishna picks another way.
+
+## X4 — Listen mode, smoke run (2026-12-20, partial)
+
+#14 from 0:00, 1×, Swift WebGPU, one minute, two runs with the same result:
+
+- **Works:** tab audio reaches the offscreen document and is transcribed: 50.6 s of audio in 3 pieces, RTF 0.021–0.023, each piece ready about 4.2 s after it was heard. The tab was audible in every 5 s stretch of playback.
+- **Not shown:** text quality (the first 36 s are opening titles: one word per piece), and whether the sound continues after Listen stops (YouTube had already stopped the video). Both need a longer run.
+- **Capture needs a user gesture on the extension:** without Chrome's test flags, `tabCapture.getMediaStreamId` fails with "Extension has not been invoked for the current page (see activeTab permission)", even with `tabCapture` granted. Listen mode has to start from the toolbar icon or the shortcut on that page, or ask the user to press it first. A button in the panel alone is not enough. Krishna's manual check covers the real flow.

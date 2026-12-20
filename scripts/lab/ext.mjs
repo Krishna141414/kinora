@@ -53,6 +53,14 @@ async function launch(extensionId) {
     ignoreDefaultArgs: ['--disable-extensions'],
     args: labArgs({ listen: args.listen, offline: args.offline, extensionId }),
   });
+  if (extensionId) {
+    // Chrome kept running a service worker script cached days earlier (found in X4). Clears only the
+    // worker registration; cached models (cache_storage) and saved lectures (indexeddb) stay.
+    const page = context.pages()[0] ?? (await context.newPage());
+    const tab = await context.newCDPSession(page);
+    await tab.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${extensionId}`, storageTypes: 'service_workers' });
+    await tab.detach();
+  }
   const cdp = await context.browser().newBrowserCDPSession();
   const { id } = await cdp.send('Extensions.loadUnpacked', { path: EXT });
   return { context, id };
@@ -74,6 +82,14 @@ async function main() {
   writeFileSync(ID_FILE, id);
   const hosts = new Set();
   context.on('request', (r) => hosts.add(new URL(r.url()).host));
+  // Status codes of the player's own video requests (never their content): is YouTube sending the stream?
+  const media = {};
+  const countMedia = (url, what) => {
+    if (!new URL(url).host.endsWith('.googlevideo.com')) return;
+    media[what] = (media[what] ?? 0) + 1;
+  };
+  context.on('response', (r) => countMedia(r.url(), r.status()));
+  context.on('requestfailed', (r) => countMedia(r.url(), r.failure()?.errorText ?? 'failed'));
 
   // The video tab first (spikes find it by its URL), then the lab panel as a tab.
   if (args.video) {
@@ -146,6 +162,27 @@ async function main() {
   driving = false;
   await driverLoop;
   const aborted = monitor.aborted;
+  // A stopped run: what was YouTube showing (stall, ad, sign-in or bot check)?
+  let stuck = null;
+  const ytStuck = aborted && context.pages().find((p) => p.url().includes('youtube.com/'));
+  if (ytStuck) {
+    mkdirSync(join(OUT, 'shots'), { recursive: true });
+    await ytStuck.screenshot({ path: join(OUT, 'shots', `${args.spike}-stuck-${Date.now()}.png`), timeout: 10_000 }).catch(() => {});
+    const look = ytStuck.evaluate(() => {
+      const v = document.querySelector('video');
+      const mp = document.querySelector('#movie_player');
+      const ps = mp?.getPlayerResponse?.()?.playabilityStatus;
+      return {
+        playerState: mp?.getPlayerState?.() ?? null, playability: ps && { status: ps.status, reason: ps.reason ?? null }, playerTime: mp?.getCurrentTime?.() ?? null,
+        url: location.pathname, visibility: document.visibilityState, player: document.querySelector('#movie_player')?.className,
+        error: document.querySelector('.ytp-error')?.textContent ?? null,
+        video: v && { t: v.currentTime, paused: v.paused, seeking: v.seeking, readyState: v.readyState, networkState: v.networkState, rate: v.playbackRate, error: v.error?.message ?? null,
+          buffered: [...Array(v.buffered.length).keys()].map((i) => [v.buffered.start(i), v.buffered.end(i)]) },
+      };
+    });
+    stuck = await Promise.race([look.catch((e) => ({ error: String(e) })), sleep(10_000).then(() => ({ error: 'page did not answer' }))]);
+    console.log('stuck:', JSON.stringify({ ...stuck, media }));
+  }
   monitor.stop();
   await Promise.race([context.close(), sleep(15_000)]);
   await killLabChrome(PROFILE);
@@ -177,6 +214,8 @@ async function main() {
         error: lab?.error ?? null,
         aborted,
         panelClosed,
+        stuck,
+        media,
       },
       null,
       1,

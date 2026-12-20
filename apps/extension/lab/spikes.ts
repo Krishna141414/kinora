@@ -39,6 +39,7 @@ export async function youtubeTab(): Promise<number> {
 
 /** A message to the YouTube tab's content script, retried while it is still starting. */
 export async function toTab<T>(tabId: number, m: { type: string } & Params): Promise<T> {
+  labEvent('to-tab', { message: m.type }); // a stalled run shows its last step in the driver's log
   for (let i = 0; ; i++) {
     try {
       const reply = (await browser.tabs.sendMessage(tabId, m)) as Reply<T> | undefined;
@@ -153,6 +154,36 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     return { videoId: cap.videoId, adWaitMs: adWait.adWaitMs, cues: cap.cues.length, indexMs: s.indexMs, windows: s.windows, searches, seeks, placed, views, perf, spa };
   },
 
+  /** X3 follow-up: after a seek, does the lecture really play on from there (not just accept the position)? */
+  'x3-seek': async (p) => {
+    type State = { t: number; paused: boolean | null; readyState: number; ad: boolean; error: string | null };
+    const tab = await youtubeTab();
+    await browser.tabs.update(tab, { active: true });
+    await toTab(tab, { type: 'cs:pause', pause: false });
+    const playsPast = async (sec: number, maxMs: number) => {
+      const t0 = performance.now();
+      const samples: (State & { ms: number })[] = [];
+      for (;;) {
+        const s = await toTab<State>(tab, { type: 'cs:state' });
+        const ms = Math.round(performance.now() - t0);
+        samples.push({ ms, ...s });
+        const ok = !s.ad && s.t > sec && s.t < sec + 60;
+        const maxT = Math.max(0, ...samples.filter((x) => !x.ad).map((x) => x.t));
+        // Give up early on a player error, or when nothing has moved for 30 s.
+        const dead = !!s.error || (samples.length > 30 && samples.slice(-30).every((x) => x.t === s.t));
+        if (ok || dead || ms > maxMs) return { maxT, errorAtMs: samples.find((x) => x.error)?.ms ?? null, ok, ms, adSamples: samples.filter((x) => x.ad).length, first: samples[0], last: samples.at(-1) };
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    };
+    const before = await playsPast(Number(p.playFirstSec ?? 0), 300_000);
+    const seeks = [];
+    for (const sec of p.seeks as number[]) {
+      const seek = await toTab(tab, { type: 'cs:seek', sec });
+      seeks.push({ sec, seek, plays: await playsPast(sec + 3, 120_000) });
+    }
+    return { before, seeks };
+  },
+
   /** X2: one model run in the offscreen document or in the panel page (Phase 1 numbers to compare). */
   'x2-models': async (p) => {
     const m = await import('./models');
@@ -225,6 +256,9 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     const minutes = Number(p.minutes ?? 1);
     const model = String(p.model ?? 'swift') as 'swift' | 'apex';
     await call({ type: 'lab:ensure-offscreen' });
+    await browser.tabs.update(tab, { active: true }); // watched, not in the background: ads can hang there (X1)
+    await toTab(tab, { type: 'cs:pause', pause: false }); // a pre-roll ad only shows once playback starts
+    await toTab(tab, { type: 'cs:ad-wait' }); // YouTube ignores seeks during ads (X3)
     if (p.startSec !== undefined) await toTab(tab, { type: 'cs:seek', sec: Number(p.startSec) });
     await toTab(tab, { type: 'cs:rate', rate: Number(p.rate ?? 1) });
     await toTab(tab, { type: 'cs:pause', pause: false });
@@ -252,14 +286,14 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     for (let sec = 0; sec < minutes * 60; sec += 5) {
       await new Promise((r) => setTimeout(r, 5000));
       const st = await callOffscreen<Record<string, unknown>>({ type: 'off:listen' });
-      labEvent('listen', { sec, ...st });
+      labEvent('listen', { sec, ...st, player: await toTab(tab, { type: 'cs:state' }) });
       if (sec % 30 === 0) audible.push({ sec, ...(await call<object>({ type: 'lab:tab-audible', tabId: tab })) });
       const step = steps.find((x) => x.at === sec);
       if (step) handled.push({ name: step.name, at: sec, r: await step.run() });
     }
     const state = await channelCall<{ heard: { start: number; end: number; text: string }[]; pieces: { audioSec: number; inferMs?: number; wallEnd: number; doneAt?: number; dropped?: string }[]; levels: { t: number; rms: number; playing: boolean }[]; loaded: unknown; errors: string[] }>('listen-stop', null);
     await new Promise((r) => setTimeout(r, 3000));
-    const audibleAfterStop = await call({ type: 'lab:tab-audible', tabId: tab });
+    const audibleAfterStop = { ...(await call<object>({ type: 'lab:tab-audible', tabId: tab })), player: await toTab(tab, { type: 'cs:state' }) };
     await toTab(tab, { type: 'cs:stamps', on: false });
     await toTab(tab, { type: 'cs:rate', rate: 1 });
     const done = state.pieces.filter((x) => x.inferMs !== undefined);
@@ -294,6 +328,9 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     await call({ type: 'lab:ensure-offscreen' });
     const initMs = await channelCall('frames-init', { siglip: p.siglip ?? 'webgpu' });
     const quality = await toTab(tab, { type: 'cs:quality', level: p.quality ?? 'hd720' });
+    await browser.tabs.update(tab, { active: true }); // watched, not in the background: ads can hang there (X1)
+    await toTab(tab, { type: 'cs:pause', pause: false }); // a pre-roll ad only shows once playback starts
+    await toTab(tab, { type: 'cs:ad-wait' }); // YouTube ignores seeks during ads (X3)
     if (p.startSec !== undefined) await toTab(tab, { type: 'cs:seek', sec: Number(p.startSec) });
     await toTab(tab, { type: 'cs:pause', pause: false });
     await toTab(tab, { type: 'cs:stamps', on: true });

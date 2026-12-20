@@ -29,6 +29,21 @@ export default defineContentScript({
       }
       return Math.round(performance.now() - t0);
     };
+    // Plays until the lecture itself is running. YouTube swaps the media while it loads and around
+    // ads, so play()'s promise can reject or never settle: the player's state is the answer.
+    const play = async (maxMs = 180_000) => {
+      const t0 = performance.now();
+      let lastError = '';
+      for (;;) {
+        await adGone();
+        const v = video();
+        if (v && !v.paused && v.readyState >= 3 && !document.querySelector('#movie_player.ad-showing')) return;
+        if (performance.now() - t0 > maxMs)
+          throw new Error(`video did not start: paused ${v?.paused}, readyState ${v?.readyState}, at ${v?.currentTime}; ${lastError}`);
+        if (v?.paused) v.play().catch((e: unknown) => (lastError = String(e)));
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    };
     let stampTimer: ReturnType<typeof setInterval> | undefined;
     let frameTimer: ReturnType<typeof setInterval> | undefined;
     const frameStats = { ticks: 0, black: 0, tainted: 0, unchanged: 0, sent: 0, busySkips: 0, ms: 0, width: 0, height: 0 };
@@ -146,6 +161,10 @@ export default defineContentScript({
         const v = video();
         return { asked: m.sec, currentTime: v?.currentTime ?? null, paused: v?.paused ?? null, adWaitMs };
       },
+      'cs:state': async () => {
+        const v = video();
+        return { t: v?.currentTime ?? 0, paused: v?.paused ?? null, readyState: v?.readyState ?? 0, ad: !!document.querySelector('#movie_player.ad-showing'), error: document.querySelector('.ytp-error')?.textContent?.trim() || null };
+      },
       'cs:perf': async () => {
         const q = video()?.getVideoPlaybackQuality();
         return { longTasks: longTasks.length, longTaskMaxMs: Math.max(0, ...longTasks), ourMs: Math.round(ourMs), droppedFrames: q?.droppedVideoFrames ?? null, totalFrames: q?.totalVideoFrames ?? null };
@@ -174,8 +193,8 @@ export default defineContentScript({
       'cs:pause': async (m) => {
         const v = video();
         if (m.pause) v?.pause();
-        else await v?.play();
-        return { paused: v?.paused ?? null };
+        else await play();
+        return { paused: video()?.paused ?? null };
       },
       // X5 source a: the page <video> on a canvas every `everySec`; a tiny dHash decides what changed,
       // only changed frames go on (JPEG) to the offscreen document. Never queues: one frame in flight.

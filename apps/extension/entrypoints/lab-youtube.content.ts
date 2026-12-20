@@ -169,6 +169,12 @@ export default defineContentScript({
         const q = video()?.getVideoPlaybackQuality();
         return { longTasks: longTasks.length, longTaskMaxMs: Math.max(0, ...longTasks), ourMs: Math.round(ourMs), droppedFrames: q?.droppedVideoFrames ?? null, totalFrames: q?.totalVideoFrames ?? null };
       },
+      // Page-load spot check: how long this page took to open, in ms from the click.
+      'cs:load': async () => {
+        const n = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+        const paint = performance.getEntriesByName('first-contentful-paint')[0];
+        return { firstPaint: paint ? Math.round(paint.startTime) : null, domReady: n ? Math.round(n.domContentLoadedEventEnd) : null, loaded: n?.loadEventEnd ? Math.round(n.loadEventEnd) : null, longTasks: longTasks.length, longTaskMaxMs: Math.round(Math.max(0, ...longTasks)) };
+      },
       // X4/X5: player state for the offscreen document every 250 ms (maps heard audio/frames to video time).
       'cs:stamps': async (m) => {
         clearInterval(stampTimer);

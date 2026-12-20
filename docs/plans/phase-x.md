@@ -201,15 +201,22 @@
 ### Task 10: The Turbo session — X4 + X5 runs (Krishna's "go" first)
 
 - [ ] **Step 1: Message Krishna:** "Turbo session next (~2 h): plug in the charger, switch to Turbo, leave the laptop alone. Reply 'go'." **Wait.**
+> **Changed 2026-12-20 (option A, DECISIONS):** Steps 2–4 run on Krishna's own clips on the local page (`--local`), not on YouTube:
+> - **X4** `long-algo.mp4`: Swift WebGPU 1× 10 min, 1.5× 5 min, 2× 10 min; Apex WebGPU 1× and 2× 10 min; Swift WASM 1× 10 min, 2× 5 min, isolated 2× 5 min; handling run 7 min. `MIT9_04F13_lec01_300k.mp4`: Swift and Apex 1× 5 min. WER against each clip's `.srt`.
+> - **X5** `CODECLIP`, `GROUP BY`, `long-algo` from the canvas; `long-algo` from the capture; a lighter setting (every 4 s, SigLIP off).
+> - Qualities 360p to 1080p, the protected film and the no-caption lecture need real YouTube → the manual session (Task 11).
+
 - [ ] **Step 2: X4 runs** (each with the GPU guard + monitor): #14 10 min Swift WebGPU at 1×, 1.5×, 2×; Apex WebGPU at 1×, 2×; Swift WASM at 1×, 2× (and multi-threaded if Task 6 isolation worked); #1 10 min at 1× Swift + Apex; handling run on #14 (seek back 60 s, pause 30 s, speed change, panel close/reopen; an ad if served). WER vs the manual track from X1's private JSON (Phase 1 `metrics/srt.ts` WER).
 - [ ] **Step 3: Done-when 3:** #21 (no captions) 10 min Listen at 1× → searchable in the lab panel; audio audible throughout.
 - [ ] **Step 4: X5 runs:** #1, #19, #18 × qualities 360/480/720/1080 × source canvas (and capture at 720); 5 min each; one DRM film (fails cleanly?). Usability: if any run shows lag, Chrome CPU sustained > 50 %, or a fan/heat spike (Krishna tells me if he hears the fan), re-run with lighter settings (frame check every 4 s / 8 s, OCR only on changed frames, SigLIP WASM or off) and record the lightest acceptable setting.
 - [ ] **Step 5:** X4 + X5 tables, proposed verdicts for features 5/6/8 by the design's rule; PROGRESS; commit `docs(spikes): X4 Listen mode and X5 frames on YouTube`.
 
-### Task 11: Krishna's manual checks (~5 minutes)
+### Task 11: Krishna's one manual session (~40 minutes, real YouTube, normal Chrome)
 
-- [ ] **Step 1:** Give Krishna: the `.output/chrome-mv3-dev` path and the steps — Load unpacked in a **new** Chrome profile → open lecture #14 → toolbar icon opens the panel; `Alt+Shift+K` opens it; the panel is disabled on a non-watch page; "Listen" shows the real permission prompt → allow → the audio keeps playing → stop.
-- [ ] **Step 2:** Record his results in the X2/X4 tables; commit.
+> **Changed 2026-12-20 (option A):** one guided session replaces this step, the manual X1 run and the real-YouTube parts of X3–X5. Steps: `apps/extension/README.md`.
+
+- [ ] **Step 1 (replaced, kept for the record):** Give Krishna: the `.output/chrome-mv3-dev` path and the steps — Load unpacked in a **new** Chrome profile → open lecture #14 → toolbar icon opens the panel; `Alt+Shift+K` opens it; the panel is disabled on a non-watch page; "Listen" shows the real permission prompt → allow → the audio keeps playing → stop.
+- [ ] **Step 2:** Record the results in the X2/X4 tables; commit.
 
 ### Task 12: X7 review, results, decisions, PR
 

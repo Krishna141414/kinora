@@ -2,7 +2,7 @@
 // (the same contract as the website /lab: apps/web/app/lab/bridge.ts).
 import { lab, labDone, labEvent, labFail } from '@lab-web/bridge';
 import { getAdapterReport } from '@lab-web/gpu';
-import { mountManualX1 } from '../../lab/manual-x1';
+import { mountSession } from '../../lab/session';
 import { callOffscreen } from '../../lab/rpc';
 import { spikes } from '../../lab/spikes';
 
@@ -29,7 +29,7 @@ if (new URLSearchParams(location.search).has('jank')) {
 const state = lab();
 // Download progress from whichever context loads a model (lab/ort-env.ts).
 new BroadcastChannel('kinora-lab-downloads').onmessage = (e: MessageEvent<Record<string, unknown>>) => labEvent('download', e.data);
-mountManualX1(document.getElementById('app')!);
+void mountSession(document.getElementById('app')!);
 // The driver's `--clip` goes here (X2 model runs).
 const clip = Object.assign(document.createElement('input'), { type: 'file', hidden: true });
 clip.dataset.lab = 'clip';

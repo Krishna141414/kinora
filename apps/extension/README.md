@@ -6,17 +6,31 @@ The Kinora Chrome extension (Manifest V3, built with WXT): a side panel next to 
 
 `scripts/copy-runtime.mjs` copies ONNX Runtime's WASM files and Tesseract's worker, cores and English data into `public/vendor/` before each build, so no code or WASM is loaded from a CDN.
 
-## Manual X1 run (Krishna, in his own Chrome)
+## The one manual session (Krishna, in normal Chrome)
 
-YouTube gives the automated lab Chrome empty caption responses (bot check), so the player-caption method is measured by hand on 10 lectures. The lab build only acts on `youtube.com` (and loads model files from Hugging Face in later spikes); the X1 button uses no models and sends nothing anywhere. Runs stay inside the extension until you save them.
+Everything only the real YouTube and a real click can show: captions on 10 lectures, page speed, jumping to a moment, Listen mode (permission, text quality, sound after stopping), reading the screen at 360p to 1080p, one protected film, the toolbar icon and the shortcut. The panel shows one step at a time and has the button for it. About 40 minutes including the install.
 
-1. In PowerShell at `D:\projects\Kinora`: `npm run build:extension:lab`.
-2. In Chrome open `chrome://extensions`, switch **Developer mode** on (top right).
-3. Click **Load unpacked** and pick `D:\projects\Kinora\apps\extension\.output\chrome-mv3-dev`. "Kinora (lab)" appears. Pin it from the puzzle-piece menu.
-4. Open the first lecture (list below). Let any ad finish. Click the Kinora icon: the lab side panel opens.
-5. Click **Run X1 on this video** and wait for the status line (up to about a minute; captions may flash on and then go back to how they were). Don't touch the video meanwhile.
-6. Open the next lecture in the same tab and repeat step 5. The panel lists the runs saved so far.
-7. After the last one click **Save results file** and save it into `D:\projects\Kinora\evals\private\spikes\extension\` (keep the suggested name). If Chrome downloads it instead, move it from Downloads into that folder.
-8. Tell Claude it's saved. Then remove the extension (step 3 page → **Remove**), which also deletes the runs stored inside it.
+**Before you start:** sign-in doesn't matter. Turn the sound on and close other heavy programs.
 
-Lectures (10): `zWg7U0OEAoE` (manual), `prx1psByp7U` (English auto), `qHJjMvHLJdg` (Hindi auto), `XaXsJJh-Q5Y` (no captions), `yE6tIle64tU` (4 h, manual + auto), `1HuD2ryeOLg` (live recording), `NlgZy30Dv9A` (Gate Smashers, English manual on Hindi speech), `eAN5rFF53dA` (21 tracks), `81ymPYEtFOw` (Bengali + Hindi auto), `klwW5v4QTJo` (live, Hindi auto). Open each as `https://www.youtube.com/watch?v=<id>`.
+**Install (2 minutes)**
+
+1. Open `chrome://extensions` in Chrome.
+2. Switch **Developer mode** on (top right).
+3. Click **Load unpacked** and choose `D:\kinora-lab\session-extension`.
+4. Click the puzzle-piece icon next to the address bar and pin **Kinora (lab)**.
+
+**Run**
+
+5. Open https://www.youtube.com/watch?v=zWg7U0OEAoE
+6. Click the Kinora icon. The panel opens on the right.
+7. Click **Choose the folder evals\private**, pick `D:\projects\Kinora\evals\private` and allow saving.
+8. Follow the steps in the panel. If one doesn't work, click **Try again** once, then **Skip this step**.
+
+Results save after every step to `evals\private\spikes\extension\manual-session-<time>.json`. You can close the panel and carry on later; it remembers the step.
+
+**After**
+
+9. Tell Claude "session done".
+10. On `chrome://extensions` click **Remove** on Kinora (lab).
+
+It runs only on youtube.com and contacts nothing else: the speech model is inside the folder. For Claude: `npm run build:extension:session` builds that folder (it refuses a half-downloaded model).

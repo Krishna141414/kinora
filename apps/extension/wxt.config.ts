@@ -9,6 +9,8 @@ const entrypointNames = readdirSync(resolve(import.meta.dirname, 'entrypoints'))
 const isProduction = process.argv.includes('build') && !process.argv.includes('development');
 
 export default defineConfig({
+  // Krishna's guided session gets its own folder, so later lab builds can't change the copy he loaded.
+  ...(process.env.WXT_LAB_SESSION === '1' && { outDirTemplate: 'session-mv{{manifestVersion}}' }),
   webExt: { disabled: true }, // branded Chrome ignores --load-extension; scripts/lab/ext.mjs loads the build
   ...(isProduction && { filterEntrypoints: entrypointNames.filter((n) => !n.startsWith('lab')) }),
   alias: {
@@ -28,6 +30,7 @@ export default defineConfig({
       'storage',
       'offscreen',
       ...(process.env.LAB_LISTEN === '1' ? ['tabCapture'] : []),
+      ...(mode === 'development' ? ['system.cpu'] : []), // lab load checks; never in a release build
       ...(process.env.LAB_UNLIMITED === '1' ? ['unlimitedStorage'] : []),
     ],
     optional_permissions: ['tabCapture'],

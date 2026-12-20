@@ -11,10 +11,10 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CHROME, killLabChrome, labArgs, pollLab, profilePath, sleep, startMonitor } from './chrome.mjs';
+import { serveFakeYouTube } from './fake-youtube.mjs';
 import { findGaps, isNvidiaAdapter } from './monitor.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
-const EXT = join(ROOT, 'apps', 'extension', '.output', 'chrome-mv3-dev');
 const OUT = join(ROOT, 'evals', 'private', 'spikes', 'extension');
 const CLIPS = 'D:\\kinora-test-clips';
 
@@ -31,15 +31,20 @@ const { values: args } = parseArgs({
     'gpu-limit-mib': { type: 'string' },
     'limit-min': { type: 'string', default: '90' }, // a run still going after this is stopped and written as aborted
     profile: { type: 'string', default: 'kinora-ext-lab-chrome' },
+    'ext-dir': { type: 'string' }, // another unpacked build (Krishna's session build)
+    local: { type: 'string' }, // a clip in D:\\kinora-test-clips, played in the local stand-in for YouTube
+    invoke: { type: 'boolean', default: false }, // press the toolbar icon on the video tab first (opens the real side panel)
     clip: { type: 'string' }, // a file in D:\\kinora-test-clips, put into the lab page's clip input
     'close-panel': { type: 'string' }, // "a,b": close the lab page after a s, reopen it after b more s
   },
 });
 if (!args.spike) throw new Error('--spike is required');
+const EXT = args['ext-dir'] ? resolve(args['ext-dir']) : join(ROOT, 'apps', 'extension', '.output', 'chrome-mv3-dev');
+if (args.local) args.video ??= 'kinoralocal';
 const PROFILE = profilePath(args.profile);
 const ID_FILE = join(PROFILE, 'kinora-lab-extension-id.txt'); // the id is stable per build path
 const params = {
-  ...(args.params ? JSON.parse(readFileSync(args.params, 'utf8')) : {}),
+  ...(args.params ? JSON.parse(args.params.startsWith('{') ? args.params : readFileSync(args.params, 'utf8')) : {}),
   spike: args.spike,
   ...(args.video && { video: args.video }),
 };
@@ -51,7 +56,7 @@ async function launch(extensionId) {
     headless: false,
     viewport: null,
     ignoreDefaultArgs: ['--disable-extensions'],
-    args: labArgs({ listen: args.listen, offline: args.offline, extensionId }),
+    args: labArgs({ listen: args.listen, offline: args.offline, local: !!args.local, extensionId }),
   });
   if (extensionId) {
     // Chrome kept running a service worker script cached days earlier (found in X4). Clears only the
@@ -63,7 +68,7 @@ async function launch(extensionId) {
   }
   const cdp = await context.browser().newBrowserCDPSession();
   const { id } = await cdp.send('Extensions.loadUnpacked', { path: EXT });
-  return { context, id };
+  return { context, id, cdp };
 }
 
 async function main() {
@@ -77,7 +82,7 @@ async function main() {
   mkdirSync(PROFILE, { recursive: true });
   const knownId = existsSync(ID_FILE) ? readFileSync(ID_FILE, 'utf8').trim() : undefined;
   if (args.listen && !knownId) throw new Error('Run any spike once without --listen first (it records the extension id).');
-  const { context, id } = await launch(knownId);
+  const { context, id, cdp } = await launch(knownId);
   if (knownId && knownId !== id) console.warn(`extension id changed: ${knownId} → ${id}`);
   writeFileSync(ID_FILE, id);
   const hosts = new Set();
@@ -94,6 +99,7 @@ async function main() {
   // The video tab first (spikes find it by its URL), then the lab panel as a tab.
   if (args.video) {
     const yt = context.pages()[0] ?? (await context.newPage());
+    if (args.local) await serveFakeYouTube(yt, join(CLIPS, args.local));
     await yt.goto(`https://www.youtube.com/watch?v=${args.video}`, { waitUntil: 'domcontentloaded' });
   }
   let page = await context.newPage();
@@ -111,6 +117,15 @@ async function main() {
     process.exit(3);
   }
 
+  if (args.invoke) {
+    const yt = context.pages().find((p) => p.url().includes('youtube.com/watch'));
+    await yt.bringToFront();
+    // The action needs the tab's own target, not the page inside it.
+    const { targetInfos } = await cdp.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+    const target = targetInfos.find((t) => t.url.includes('youtube.com/watch'));
+    if (!target) throw new Error('no tab target for the YouTube tab');
+    await cdp.send('Extensions.triggerAction', { id, targetId: target.targetId });
+  }
   const monitor = await startMonitor(PROFILE, limits);
   const { gpuSamples, memSamples } = monitor;
   const startedAt = new Date().toISOString();
@@ -196,6 +211,7 @@ async function main() {
       {
         spike: args.spike,
         video: args.video ?? null,
+        local: args.local ?? null,
         params,
         startedAt,
         extensionId: id,

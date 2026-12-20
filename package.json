@@ -15,6 +15,7 @@
     "build": "npm run build -w @kinora/web",
     "dev:extension": "npm run dev -w @kinora/extension",
     "build:extension:lab": "npm run build:lab -w @kinora/extension",
+    "build:extension:session": "npm run build:session -w @kinora/extension",
     "build:extension": "npm run build -w @kinora/extension",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",

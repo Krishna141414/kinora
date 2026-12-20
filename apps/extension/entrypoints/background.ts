@@ -20,7 +20,13 @@ async function ensureOffscreen(): Promise<void> {
 }
 
 export default defineBackground(() => {
-  void browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+  // The icon and the shortcut both land here. open() must run inside the click, so nothing is awaited before it.
+  void browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
+  browser.action.onClicked.addListener((tab) => {
+    if (tab.id === undefined || !isWatch(tab.url)) return;
+    void browser.sidePanel.setOptions({ tabId: tab.id, path: 'lab.html', enabled: true });
+    browser.sidePanel.open({ tabId: tab.id }).catch((e: unknown) => console.error('side panel did not open:', e));
+  });
   // The panel exists only on YouTube watch pages (SECURITY §10); off by default, on per tab.
   void browser.sidePanel.setOptions({ enabled: false });
   browser.tabs.onUpdated.addListener((tabId, _info, tab) => {

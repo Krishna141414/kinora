@@ -64,6 +64,44 @@ async function driver(a: DriverAction): Promise<{ ok: boolean; error?: string }>
   return state.driverDone ?? { ok: false, error: 'driver timeout' };
 }
 
+export type PlayerState = { t: number; paused: boolean | null; readyState: number; ad: boolean; error: string | null };
+/** Does the lecture really play past `sec` (not just accept the position)? Gives up on an error or 30 s without movement. */
+export async function playsPast(tab: number, sec: number, maxMs: number) {
+  const t0 = performance.now();
+  const samples: (PlayerState & { ms: number })[] = [];
+  for (;;) {
+    const s = await toTab<PlayerState>(tab, { type: 'cs:state' });
+    const ms = Math.round(performance.now() - t0);
+    samples.push({ ms, ...s });
+    const ok = !s.ad && s.t > sec && s.t < sec + 60;
+    const maxT = Math.max(0, ...samples.filter((x) => !x.ad).map((x) => x.t));
+    const dead = !!s.error || (samples.length > 30 && samples.slice(-30).every((x) => x.t === s.t));
+    if (ok || dead || ms > maxMs) return { ok, ms, maxT, errorAtMs: samples.find((x) => x.error)?.ms ?? null, adSamples: samples.filter((x) => x.ad).length, first: samples[0], last: samples.at(-1) };
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
+type Perf = { droppedFrames: number | null; totalFrames: number | null; longTasks: number };
+/** Whole-laptop CPU and YouTube's smoothness between this call and the returned function's. */
+async function loadMeter(tab: number) {
+  const cpu = async () => {
+    const { processors } = await browser.system.cpu.getInfo();
+    return processors.reduce((a, p) => ({ idle: a.idle + (p.usage?.idle ?? 0), total: a.total + (p.usage?.total ?? 0) }), { idle: 0, total: 0 });
+  };
+  const t0 = performance.now();
+  const [c0, p0] = [await cpu(), await toTab<Perf>(tab, { type: 'cs:perf' })];
+  return async () => {
+    const [c1, p1] = [await cpu(), await toTab<Perf>(tab, { type: 'cs:perf' })];
+    return {
+      sec: Math.round((performance.now() - t0) / 1000),
+      laptopCpuPct: Math.round(100 * (1 - (c1.idle - c0.idle) / (c1.total - c0.total))),
+      droppedFrames: (p1.droppedFrames ?? 0) - (p0.droppedFrames ?? 0),
+      totalFrames: (p1.totalFrames ?? 0) - (p0.totalFrames ?? 0),
+      longTasks: p1.longTasks - p0.longTasks,
+    };
+  };
+}
+
 export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
   /** GPU guard check: the adapter seen by the offscreen document and by the panel page. */
   gpu: async () => ({
@@ -156,30 +194,14 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
 
   /** X3 follow-up: after a seek, does the lecture really play on from there (not just accept the position)? */
   'x3-seek': async (p) => {
-    type State = { t: number; paused: boolean | null; readyState: number; ad: boolean; error: string | null };
     const tab = await youtubeTab();
     await browser.tabs.update(tab, { active: true });
     await toTab(tab, { type: 'cs:pause', pause: false });
-    const playsPast = async (sec: number, maxMs: number) => {
-      const t0 = performance.now();
-      const samples: (State & { ms: number })[] = [];
-      for (;;) {
-        const s = await toTab<State>(tab, { type: 'cs:state' });
-        const ms = Math.round(performance.now() - t0);
-        samples.push({ ms, ...s });
-        const ok = !s.ad && s.t > sec && s.t < sec + 60;
-        const maxT = Math.max(0, ...samples.filter((x) => !x.ad).map((x) => x.t));
-        // Give up early on a player error, or when nothing has moved for 30 s.
-        const dead = !!s.error || (samples.length > 30 && samples.slice(-30).every((x) => x.t === s.t));
-        if (ok || dead || ms > maxMs) return { maxT, errorAtMs: samples.find((x) => x.error)?.ms ?? null, ok, ms, adSamples: samples.filter((x) => x.ad).length, first: samples[0], last: samples.at(-1) };
-        await new Promise((r) => setTimeout(r, 1000));
-      }
-    };
-    const before = await playsPast(Number(p.playFirstSec ?? 0), 300_000);
+    const before = await playsPast(tab, Number(p.playFirstSec ?? 0), 300_000);
     const seeks = [];
     for (const sec of p.seeks as number[]) {
       const seek = await toTab(tab, { type: 'cs:seek', sec });
-      seeks.push({ sec, seek, plays: await playsPast(sec + 3, 120_000) });
+      seeks.push({ sec, seek, plays: await playsPast(tab, sec + 3, 120_000) });
     }
     return { before, seeks };
   },
@@ -263,6 +285,13 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     await toTab(tab, { type: 'cs:rate', rate: Number(p.rate ?? 1) });
     await toTab(tab, { type: 'cs:pause', pause: false });
     await toTab(tab, { type: 'cs:stamps', on: true });
+    let idle: unknown = null; // the video alone, before Kinora works
+    if (p.baselineSec) {
+      const stopMeter = await loadMeter(tab);
+      await new Promise((r) => setTimeout(r, Number(p.baselineSec) * 1000));
+      idle = await stopMeter();
+    }
+    if (p.frames) await channelCall('frames-init', { siglip: p.siglip ?? 'off' });
     let streamId: string;
     try {
       streamId = await call<string>({ type: 'lab:stream-id', tabId: tab });
@@ -272,6 +301,8 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     }
     const t0 = Date.now();
     await channelCall('listen-start', { streamId, ...m.MODELS[model], device: p.device ?? 'webgpu', dtype: p.dtype ?? 'fp32' });
+    if (p.frames) await toTab(tab, { type: 'cs:frames', on: true, everySec: 2 });
+    const stopWorkMeter = await loadMeter(tab);
     const audible: unknown[] = [];
     const handled: unknown[] = [];
     const steps = p.handling ? [
@@ -291,6 +322,9 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
       const step = steps.find((x) => x.at === sec);
       if (step) handled.push({ name: step.name, at: sec, r: await step.run() });
     }
+    const working = await stopWorkMeter();
+    const canvasStats = p.frames ? await toTab(tab, { type: 'cs:frames', on: false }) : null;
+    const frames = p.frames ? { canvasStats, report: await channelCall('frames-report', { queries: [] }) } : null;
     const state = await channelCall<{ heard: { start: number; end: number; text: string }[]; pieces: { audioSec: number; inferMs?: number; wallEnd: number; doneAt?: number; dropped?: string }[]; levels: { t: number; rms: number; playing: boolean }[]; loaded: unknown; errors: string[] }>('listen-stop', null);
     await new Promise((r) => setTimeout(r, 3000));
     const audibleAfterStop = { ...(await call<object>({ type: 'lab:tab-audible', tabId: tab })), player: await toTab(tab, { type: 'cs:state' }) };
@@ -313,7 +347,7 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
       audioSec, rtf: audioSec ? done.reduce((a, x) => a + x.inferMs!, 0) / 1000 / audioSec : null,
       lagSec: { last: lags.at(-1) ?? null, max: lags.length ? Math.max(...lags) : null, median: lags.length ? [...lags].sort((a, b) => a - b)[Math.floor(lags.length / 2)] : null },
       audibleShare: buckets.size ? [...buckets.values()].filter(Boolean).length / buckets.size : null,
-      audible, audibleAfterStop, handled, errors: state.errors, search, heard: state.heard,
+      load: { idle, working }, frames, audible, audibleAfterStop, handled, errors: state.errors, search, heard: state.heard,
     };
   },
 
@@ -339,7 +373,7 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     const jank = { frames: 0, over50: 0, maxMs: 0 };
     const jc = new BroadcastChannel('kinora-jank');
     jc.onmessage = (e: MessageEvent<typeof jank>) => Object.assign(jank, e.data);
-    const popup = await call<number | null>({ type: 'lab:jank-window' });
+    const popup = p.jank === false ? null : await call<number | null>({ type: 'lab:jank-window' });
     let capture: unknown = null;
     if (source === 'canvas') await toTab(tab, { type: 'cs:frames', on: true, everySec });
     else capture = await channelCall('capture-start', { streamId: await call<string>({ type: 'lab:stream-id', tabId: tab }), everySec });
@@ -361,15 +395,57 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     };
   },
 
-  /** Checks Krishna's manual "Run X1" button: click it, wait, report the status line. */
-  'x1-button': async () => {
-    const buttons = [...document.querySelectorAll('button')];
-    const run = buttons.find((b) => b.textContent?.startsWith('Run X1'));
-    if (!run) throw new Error('no Run X1 button');
-    run.click();
-    await new Promise((r) => setTimeout(r, 500));
-    while (run.disabled) await new Promise((r) => setTimeout(r, 500));
-    return { status: document.querySelector('[role=status]')?.textContent, saved: document.querySelectorAll('p')[1]?.textContent };
+  /**
+   * Dry run of Krishna's session on the local page: presses each step's main button like he would
+   * (results go to the extension's private file system instead of evals/private).
+   */
+  'session-dry': async (p) => {
+    const root = document.getElementById('app')!;
+    (window as unknown as { __labDir: () => Promise<FileSystemDirectoryHandle> }).__labDir = () => navigator.storage.getDirectory();
+    const log: { title: string; sec: number; status: string }[] = [];
+    const only = p.only as string | undefined;
+    for (const end = Date.now() + Number(p.maxMin ?? 30) * 60_000; Date.now() < end; ) {
+      const title = root.querySelector('h1')?.textContent ?? '';
+      if (title.startsWith('All done')) return { finished: true, log };
+      const skip = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Skip this step');
+      if (only && skip && !new RegExp(only).test(title)) {
+        skip.click();
+        while (root.querySelector('h1')?.textContent === title) await new Promise((r) => setTimeout(r, 50));
+        continue;
+      }
+      const t0 = Date.now();
+      while ((root.querySelector('h1')?.textContent ?? '') === title) {
+        const status = root.querySelector('[role=status]')?.textContent ?? '';
+        if (status.startsWith('Did not work')) return { finished: false, log, stoppedAt: title, status };
+        const b = root.querySelector<HTMLButtonElement>('button[data-main]');
+        if (b) {
+          if (/Next step|Yes|Good|Normal/.test(b.textContent ?? '')) log.push({ title, sec: Math.round((Date.now() - t0) / 1000), status });
+          b.click();
+        }
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      labEvent('session', { done: title });
+    }
+    return { finished: false, log, stoppedAt: 'time limit' };
+  },
+
+  /** Task 11, after ext.mjs --invoke: does the toolbar icon open the panel and allow capture, also on the next lecture? */
+  'invoke-check': async () => {
+    const tab = await youtubeTab();
+    const look = async () => ({
+      panels: (await browser.runtime.getContexts({ contextTypes: ['SIDE_PANEL'] })).map((c) => c.documentId),
+      capture: await call<string>({ type: 'lab:stream-id', tabId: tab }).then(() => 'allowed', (e: unknown) => String(e).split('\n')[0]),
+    });
+    for (let i = 0; i < 20 && !(await browser.runtime.getContexts({ contextTypes: ['SIDE_PANEL'] })).length; i++) await new Promise((r) => setTimeout(r, 250));
+    const afterIcon = await look();
+    const open = async (url: string, ready: () => Promise<boolean>) => {
+      await browser.tabs.update(tab, { url });
+      for (let i = 0; i < 60 && !(await ready().catch(() => false)); i++) await new Promise((r) => setTimeout(r, 250));
+      return look();
+    };
+    const nextLecture = await open('https://www.youtube.com/watch?v=kinoralocal2', async () => (await toTab<{ videoId: string }>(tab, { type: 'cs:geom' })).videoId === 'kinoralocal2');
+    const homePage = await open('https://www.youtube.com/', async () => (await browser.tabs.get(tab)).status === 'complete');
+    return { afterIcon, nextLecture, homePage };
   },
 
   /** Research E1 (lab only): does a plain request to the caption URL come back empty? */

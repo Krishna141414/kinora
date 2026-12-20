@@ -1,7 +1,7 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. **Resumed 2026-12-20; Tasks 6 (X2) and 7 (X6) done. ⛔ **Task 8 stopped 2026-12-20: YouTube ends playback in the automated lab Chrome after ~45 s; waiting for Krishna to choose how X4 and X5 run.** X1 automated half, X3 done; Krishna's manual X1 half (10 lectures, steps in `apps/extension/README.md`) pending, done with Task 11. Resume steps under "Phase X — resume here".
+**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. **Resumed 2026-12-20; Tasks 6 (X2) and 7 (X6) done. **Krishna chose option A (2026-12-20): long X4/X5 runs on their own clips on a local page, and ONE manual session for everything that needs real YouTube (steps in `apps/extension/README.md`).** X1 automated half and X3 done. Resume steps under "Phase X — resume here".
 
 ### Phase X — resume here
 
@@ -11,9 +11,12 @@
 
 **Steps left** (PowerShell, from `D:\projects\Kinora`, branch `feat/phase-x-extension-spikes`; the lab build must be the normal one: `npm run build:extension:lab`):
 1. ✅ Task 7 (X6).
-2. ⛔ **Krishna decides how X4 and X5 run** (no automated YouTube playback past ~40 s or with a seek; no workaround). Proposed: long X4/X5 measurements on Krishna's own clips in a local test page, plus a short manual session in his own Chrome for what only real YouTube can answer (sound after Listen stops, playing on after a seek, frames at 360–1080p, DRM).
-3. Then the rest of Task 8, Task 9 and Task 10 in that form. **Turbo session: remind Krishna and wait for his "go".**
-4. Task 11 (Krishna's manual checks + his manual X1 half), Task 12 (X7, review, PR; show the PR summary and the features-5/6/8 recommendation before merging).
+2. Session build: `npm run build:extension:session` → `D:\kinora-lab\session-extension` (needs the complete Swift files in `D:\kinora-lab\models\…`; the script checks every size against `files.txt`). Dry-run it on the local page: `node scripts/lab/ext.mjs --spike session-dry --local long-algo.mp4 --ext-dir D:\kinora-lab\session-extension --profile kinora-session-test --fresh-profile --no-build --invoke`.
+3. Models still to cache in `kinora-ext-lab-chrome`: Apex q4f16 (`scripts/lab/x2/x2-apex-download.json`) and SigLIP fp16 (any `x5` run on the local page).
+4. Smoke-test `x4` and `x5` on the local page (`--local <clip in D:\kinora-test-clips>`), not in Turbo.
+5. **Turbo session (~2 h, Task 10): remind Krishna, wait for "go".** Runs in `docs/plans/phase-x.md` Task 10.
+6. Krishna's manual session (~40 min). They say "session done"; results are in `evals/private/spikes/extension/manual-session-*.json`.
+7. Task 12 (X7, decisions, `/review`, PR).
 
 ### Phase X steps
 | Step | What | Status |
@@ -30,7 +33,8 @@
 | T5 | X3 on #14, #1, #19: moments from panel captions, click → seek: position accepted 9 / 9 (**corrected 2026-12-20:** playing on after the seek is not shown, see T8), dots **0 px** error in normal / theater / fullscreen / hover / resize / restored, removed on SPA navigation; our main-thread cost 1–2 ms. Seeks during an ad are ignored by YouTube → wait out ads first (`cs:ad-wait`) | ✅ 2026-12-19 |
 | T6 | X2 on `GROUP BY.mp4` (table in `docs/spike-results.md`), 2026-12-20: offscreen is **not** slower than the panel (WebGPU 0.060 vs 0.061 the same evening; the 2026-12-19 slow runs were the downloading runs); single-thread WASM 0.14–0.17 in both, with rare 3–4× slower runs in both (cause not proven); panel closed 60 s → 47 of 100 segments done meanwhile; isolated build: 4 threads, WASM 0.086–0.090, Hugging Face downloads and the YouTube script still work. Panel-close job changed from 10 to 50 min of audio (10 min finished before the panel closed) | ✅ 2026-12-20 |
 | T7 | X6 (table in `docs/spike-results.md`): relaunch downloads 0 model bytes; **found and fixed:** cached models failed to load with Hugging Face unreachable (Transformers.js size-checks without our pinned revision, so it misses its own cache); now 0 requests and faster loads (Swift WebGPU ~4 s → 1.3–1.5 s). **Phase 3 must carry this into `packages/ml`.** Reopen to first result 319 ms (4 h lecture) / 179–219 ms (2.4 h). `persist()` refused → propose `unlimitedStorage` (Task 12) | ✅ 2026-12-20 |
-| T8 | X4 smoke: capture, playback and transcription work for ~45 s (RTF 0.02, text ~4 s after it is heard). Not shown: text quality, sound after stopping. Capture is refused unless the extension was invoked on the page (toolbar icon or shortcut). **YouTube stops playback after ~45 s** (stop condition). Lab fixes: Chrome kept running a service worker cached on 2026-12-16 (the driver now clears that registration at launch); playback start checks the player's state, not `play()`'s promise; aborted runs save a screenshot and the player's state | ⛔ waiting for Krishna |
+| T8 | X4 smoke: capture, playback and transcription work for ~45 s (RTF 0.02, text ~4 s after it is heard). Not shown: text quality, sound after stopping. Capture is refused unless the extension was invoked on the page (toolbar icon or shortcut). **YouTube stops playback after ~45 s** (stop condition). Lab fixes: Chrome kept running a service worker cached on 2026-12-16 (the driver now clears that registration at launch); playback start checks the player's state, not `play()`'s promise; aborted runs save a screenshot and the player's state | ✅ smoke; long runs → T10 |
+| T8b | **Option A** (Krishna, 2026-12-20). (1) Local watch page `scripts/lab/fake-youtube.mjs`: the driver answers `www.youtube.com` from disk with Krishna's own clip, so the extension runs unchanged and nothing reaches YouTube. (2) Guided session `apps/extension/lab/session.ts`: one panel, one step at a time, saved to `evals/private/` after every step; dry-run on the local page passes for captions, page load, jump, frames and film steps (Listen steps wait for the model files). (3) **Found:** opening the panel from `action.onClicked` with `sidePanel.open({ tabId })` opens it and allows tab capture; both carry over to the next lecture in the tab, and the panel closes off watch pages. With Chrome's built-in `openPanelOnActionClick` the DevTools click allowed capture but opened no panel (a limit of the DevTools click or of Chrome, not checked). Phase 7 uses `onClicked` | 🔨 |
 
 ### After the Phase 2 merge (2026-12-16)
 - ✅ PR #6 squash-merged as `a0846a7` (CI `lint · typecheck · test · build` + Vercel green on `30dae08`); branch `feat/phase-2-core` deleted locally and on GitHub; `main` CI green on `a0846a7`.

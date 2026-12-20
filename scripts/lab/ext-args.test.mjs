@@ -12,6 +12,10 @@ describe('labArgs', () => {
     expect(a).toContain('--auto-accept-this-tab-capture');
     expect(a).toContain('--allowlisted-extension-id=abc');
   });
+  it('cuts off Hugging Face only for offline runs', () => {
+    expect(labArgs({ offline: true }).some((x) => x.includes('MAP huggingface.co ~NOTFOUND'))).toBe(true);
+    expect(labArgs().some((x) => x.includes('NOTFOUND'))).toBe(false);
+  });
   it('refuses Listen flags without the extension id', () => {
     expect(() => labArgs({ listen: true })).toThrow(/extension id/);
   });

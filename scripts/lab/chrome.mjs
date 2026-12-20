@@ -22,8 +22,10 @@ export const profilePath = (name) => join('D:\\kinora-lab\\profiles', name);
  * loaded with the DevTools command Extensions.loadUnpacked, which needs this flag. Automated
  * Listen runs skip the tab-capture click with Chrome's test flags (Krishna, 2026-12-16).
  */
-export function labArgs({ listen = false, extensionId } = {}) {
+export function labArgs({ listen = false, offline = false, extensionId } = {}) {
   const args = ['--enable-unsafe-extension-debugging'];
+  // X6: Hugging Face unreachable for every context, workers included.
+  if (offline) args.push('--host-resolver-rules=MAP huggingface.co ~NOTFOUND, MAP *.hf.co ~NOTFOUND');
   if (listen) {
     if (!extensionId) throw new Error('Listen flags need the extension id');
     args.push('--auto-accept-this-tab-capture', `--allowlisted-extension-id=${extensionId}`);

@@ -25,6 +25,7 @@ const { values: args } = parseArgs({
     params: { type: 'string' },
     listen: { type: 'boolean', default: false },
     isolated: { type: 'boolean', default: false },
+    offline: { type: 'boolean', default: false }, // Hugging Face unreachable (X6: do cached models still load?)
     'no-build': { type: 'boolean', default: false },
     'fresh-profile': { type: 'boolean', default: false },
     'gpu-limit-mib': { type: 'string' },
@@ -50,7 +51,7 @@ async function launch(extensionId) {
     headless: false,
     viewport: null,
     ignoreDefaultArgs: ['--disable-extensions'],
-    args: labArgs({ listen: args.listen, extensionId }),
+    args: labArgs({ listen: args.listen, offline: args.offline, extensionId }),
   });
   const cdp = await context.browser().newBrowserCDPSession();
   const { id } = await cdp.send('Extensions.loadUnpacked', { path: EXT });
@@ -162,6 +163,7 @@ async function main() {
         startedAt,
         extensionId: id,
         isolatedBuild: args.isolated,
+        offline: args.offline,
         adapter,
         limits,
         gpuBaselineMiB: gpuSamples[0].usedMiB,

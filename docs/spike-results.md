@@ -526,6 +526,43 @@ Clip `GROUP BY.mp4` (2:53), a fresh Chrome per run, 24 logical cores, Windows "S
 - **Panel closed (`x2-close`):** 50 min of `long-algo.mp4` in 100 segments, Swift WebGPU. The plan's 10 minutes of audio would have finished before the panel closed at 60 s. With every extension page closed for 60 s, the offscreen document went on from segment 40 to 86 (47 segments, longest pause 6.1 s). The reopened page read the progress and the finished result. Total 122.6 s (RTF 0.041). In the lab the "panel" is the panel page in a tab; the real side panel is in Krishna's manual checks.
 - **Isolation (`cross_origin_embedder_policy: require-corp` + `cross_origin_opener_policy: same-origin` in the manifest) works:** `crossOriginIsolated` is true in the offscreen document and in the panel page, ORT uses 4 threads instead of 1, WASM is about 1.7× faster than a normal single-thread run (Phase 1's website test: 5.1× on a longer clip). A fresh profile downloaded e5 (135 MB) from `huggingface.co` and `us.aws.cdn.hf.co` without a CORP/CORS problem, and the YouTube content script still read #14's transcript panel (341 cues, same as X1).
 - **Downloads:** e5 fp16 235 MB in 7.1 min and q8 118 MB in 5.9 min (Swift fp32 291 MB took 63 min on 2026-12-19): the connection, not Kinora, sets the first-run wait.
-- **Cached loads still contact Hugging Face:** Transformers.js sends 1-byte size checks (3 for e5, 6 for Swift) on every load. Whether a cached model loads with no network is checked in X6.
+- **Cached loads still contacted Hugging Face:** Transformers.js sent 1-byte size checks (3 for e5, 6 for Swift) on every load. Explained and fixed in X6; the load times above include those checks.
 
 **Proposed (final row in DECISIONS with Task 12):** models run in the offscreen document; ship the extension isolated.
+
+## X6 — storage and cache in the extension origin (2026-12-20)
+
+**Model cache**
+
+- **Chrome closed and reopened, same profile:** 0 model bytes downloaded again (every X2 run is a fresh Chrome).
+- **Found: a fully cached model did not load with Hugging Face unreachable** ("Failed to fetch"). Cause, confirmed in the source: Transformers.js 4.3.2 size-checks files before loading (`get_file_metadata(model, file)`) **without passing our pinned revision**. It looks for the `main` copy, misses the pinned one in the cache, and asks the network. A first guess (missing optional files) was wrong and was removed.
+- **Fix (lab `ort-env.ts`, must move to `packages/ml` in Phase 3; the website needs it too):** the `env.fetch` wrapper answers a size check from our own cached copy of the file, at any revision.
+
+| cached model, offscreen | before the fix, offline | after, offline | after, online | requests after |
+|---|---|---|---|---|
+| Swift fp32 WebGPU | ❌ | ✅ load 1.3 s, RTF 0.052 | load 1.5 s (was 3.6–4.7 s) | 0 |
+| Swift q8 WASM | not run | ✅ load 0.9 s, RTF 0.163 | – | 0 |
+| e5 fp16 WebGPU | ❌ | ✅ load 1.5 s | – | 0 |
+| e5 q8 WASM | ❌ | ✅ load 1.1 s | load 1.1 s (was 2.2 s) | 0 |
+
+"Offline" = `--offline`: Chrome can't resolve `huggingface.co` or `*.hf.co`, in any page or worker. YouTube itself was not cut off.
+
+**Saved lecture (Dexie, keyed by the YouTube video id; keyword + phonetic index, no embeddings yet)**
+
+| lecture | cues | build index | save | snapshot | reopen → first result |
+|---|---|---|---|---|---|
+| #1 `yE6tIle64tU` (3 h 58 min) | 1781 | 405–412 ms | 96–107 ms | 8.9 MB | **319–326 ms** |
+| #19 `h5Gc1n8ZuU8` (2 h 25 min) | 1326 | 254–259 ms | 51–53 ms | 5.8 MB | **179–219 ms** |
+
+Phase 1's website figure (45 ms) was for 60 minutes of synthetic data, so it is not a like-for-like comparison. For #1, reopening saves only about 80 ms against rebuilding from saved cues; it will matter more once the snapshot holds embeddings, which are slow to recompute.
+
+**Quota**
+
+| build | quota Chrome reports | used | `persist()` |
+|---|---|---|---|
+| normal | 10,978 MB | 738 MB | false |
+| with `unlimitedStorage` | 264,717 MB (the free disk) | 738 MB | false |
+
+- 10 GB would hold the models (~0.5–1.2 GB) and a large library, so the quota alone does not force the permission. **Eviction does:** `persist()` is refused, so Chrome may delete models and saved lectures when the disk is low. Chrome's docs say `unlimitedStorage` exempts an extension from quota and eviction; `persist()` still answers false with it, so the code can't use that answer as proof.
+
+**Proposed (final row in DECISIONS with Task 12):** request `unlimitedStorage`.

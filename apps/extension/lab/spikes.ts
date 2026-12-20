@@ -175,7 +175,7 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
       await call({ type: 'lab:ensure-offscreen' });
       r = await channelCall('asr', req);
     }
-    return { ...where, model, clip: name, audioSec, rtf: p.loadOnly ? null : Number(r.inferMs) / 1000 / audioSec, loadMs: r.loadMs, netBytes: r.netBytes, netHosts: r.netHosts, crossOriginIsolatedOffscreen: r.crossOriginIsolated, threads: r.threads, words: String(r.text ?? '').split(/\s+/).length, text: r.text };
+    return { ...where, model, clip: name, audioSec, rtf: p.loadOnly ? null : Number(r.inferMs) / 1000 / audioSec, loadMs: r.loadMs, netBytes: r.netBytes, netHosts: r.netHosts, netFiles: r.netFiles, crossOriginIsolatedOffscreen: r.crossOriginIsolated, threads: r.threads, words: String(r.text ?? '').split(/\s+/).length, text: r.text };
   },
 
   /** X2: a 10-minute job in the offscreen document; the driver closes the panel page meanwhile. */

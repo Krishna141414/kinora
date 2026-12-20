@@ -157,7 +157,7 @@
 
 **Interfaces:**
 - Consumes: Task 5 index (`serialiseIndex` / `restoreIndex` from `@kinora/core`), Task 6 model loads.
-- Produces: `--spike x6-cache` (launch → load models → close Chrome → relaunch → load again; counts bytes fetched from `huggingface.co`/`*.hf.co`), `--spike x6-reopen` (save #1 → reload tab → ms to first result), quota from `navigator.storage.estimate()`, `persist()` result.
+- Produces: cache check through `x2-models` runs (each is a fresh Chrome; counts bytes fetched from `huggingface.co`/`*.hf.co`; `--offline` cuts those hosts off), so no separate `x6-cache` spike; `--spike x6-reopen` (save #1 → reload tab → ms to first result), quota from `navigator.storage.estimate()`, `persist()` result.
 
 - [ ] **Step 1:** Context7: Dexie in extension pages; Transformers.js cache (Cache API) in `chrome-extension://`.
 - [ ] **Step 2:** Runs: second launch re-downloads 0 model bytes; reopen-to-first-result time; quota numbers; whether `unlimitedStorage` is needed for models (~0.5–1.2 GB) + library.

@@ -1,7 +1,7 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. **Resumed 2026-12-20; Task 6 (X2) done, Task 7 (X6) next.** X1 automated half, X3 done; Krishna's manual X1 half (10 lectures, steps in `apps/extension/README.md`) pending, done with Task 11. Resume steps under "Phase X — resume here".
+**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. **Resumed 2026-12-20; Tasks 6 (X2) and 7 (X6) done, Task 8 (X4 smoke) next.** X1 automated half, X3 done; Krishna's manual X1 half (10 lectures, steps in `apps/extension/README.md`) pending, done with Task 11. Resume steps under "Phase X — resume here".
 
 ### Phase X — resume here
 
@@ -10,7 +10,7 @@
 **Cached in `kinora-ext-lab-chrome`** (extension origin), nothing left to download for X2: Swift WebGPU fp32 + WASM q8 (`Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @5f3742e), e5 WebGPU fp16 + WASM q8 (`Xenova/multilingual-e5-small` @761b726).
 
 **Steps left** (PowerShell, from `D:\projects\Kinora`, branch `feat/phase-x-extension-spikes`; the lab build must be the normal one: `npm run build:extension:lab`):
-1. Task 7 (X6): `npm run lab:ext -- --spike x6-reopen --video yE6tIle64tU --no-build`; cached models with Hugging Face cut off: `--spike x2-models --params scripts/lab/x2/x2-<name>.json --clip "GROUP BY.mp4" --offline --no-build`.
+1. ✅ Task 7 (X6).
 2. Task 8 (X4 smoke), Task 9 (X5 smoke).
 3. **Task 10 (Turbo session): remind Krishna and wait for his "go".**
 4. Task 11 (Krishna's manual checks + his manual X1 half), Task 12 (X7, review, PR; show the PR summary and the features-5/6/8 recommendation before merging).
@@ -29,6 +29,7 @@
 | T4 | X1 automated half, 27 lectures (`docs/spike-results.md` → Extension spikes): transcript panel **24 / 27** (the 3 failures are the 3 no-caption lectures), 2.3–7.5 s to text; player method 0 / 27 (bot wall, empty 200s; E1 also 200 / 0 bytes); track choice right on all (fixed mid-run: spoken language from the default **audio** track, `spokenLang` + 3 tests); SPA 6 / 6 after two reader fixes (rows scoped to the expanded panel; wait for row text + `ytd-watch-flexy[video-id]`, retry a stale read); auto-translate not measurable (manual half). Found: `dpack` (Orama persistence) pulled Node `stream` into extension pages → WXT alias to `dpack/browser.js` (**the website needs the same in Phase 4**) | ✅ 2026-12-19 |
 | T5 | X3 on #14, #1, #19: moments from panel captions, click → seek **9 / 9 exact**, dots **0 px** error in normal / theater / fullscreen / hover / resize / restored, removed on SPA navigation; our main-thread cost 1–2 ms. Seeks during an ad are ignored by YouTube → wait out ads first (`cs:ad-wait`) | ✅ 2026-12-19 |
 | T6 | X2 on `GROUP BY.mp4` (table in `docs/spike-results.md`), 2026-12-20: offscreen is **not** slower than the panel (WebGPU 0.060 vs 0.061 the same evening; the 2026-12-19 slow runs were the downloading runs); single-thread WASM 0.14–0.17 in both, with rare 3–4× slower runs in both (cause not proven); panel closed 60 s → 47 of 100 segments done meanwhile; isolated build: 4 threads, WASM 0.086–0.090, Hugging Face downloads and the YouTube script still work. Panel-close job changed from 10 to 50 min of audio (10 min finished before the panel closed) | ✅ 2026-12-20 |
+| T7 | X6 (table in `docs/spike-results.md`): relaunch downloads 0 model bytes; **found and fixed:** cached models failed to load with Hugging Face unreachable (Transformers.js size-checks without our pinned revision, so it misses its own cache); now 0 requests and faster loads (Swift WebGPU ~4 s → 1.3–1.5 s). **Phase 3 must carry this into `packages/ml`.** Reopen to first result 319 ms (4 h lecture) / 179–219 ms (2.4 h). `persist()` refused → propose `unlimitedStorage` (Task 12) | ✅ 2026-12-20 |
 
 ### After the Phase 2 merge (2026-12-16)
 - ✅ PR #6 squash-merged as `a0846a7` (CI `lint · typecheck · test · build` + Vercel green on `30dae08`); branch `feat/phase-2-core` deleted locally and on GitHub; `main` CI green on `a0846a7`.

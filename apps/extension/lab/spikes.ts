@@ -396,7 +396,7 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
   },
 
   /**
-   * Dry run of Krishna's session on the local page: presses each step's main button like he would
+   * Dry run of Krishna's session on the local page: presses each step's main button like they would
    * (results go to the extension's private file system instead of evals/private).
    */
   'session-dry': async (p) => {

@@ -7,16 +7,28 @@
 
 **Lab profiles moved 2026-12-20** from `%LOCALAPPDATA%\Temp` to **`D:\kinora-lab\profiles\`** (outside the repo; `profilePath` in `scripts/lab/chrome.mjs`), so Windows Storage Sense can be on. Moved: `kinora-ext-lab-chrome` (Phase X) and the Phase 1 ones `kinora-lab-chrome`, `kinora-lab-b`, `kinora-lab-b-firefox`, `kinora-lab-b-msedge`, `kinora-lab-f` (7.1 GB, all 2,262 files SHA-256 compared before the originals were removed). Cache checked from the new place: Swift loads in 4.7 s with 6 bytes fetched. Keep this folder; deleting it means downloading again.
 
-**Cached in `kinora-ext-lab-chrome`** (extension origin), nothing left to download for X2: Swift WebGPU fp32 + WASM q8 (`Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @5f3742e), e5 WebGPU fp16 + WASM q8 (`Xenova/multilingual-e5-small` @761b726).
+**Stopped 2026-12-20, evening: Krishna shut the laptop down.** All downloads and runs stopped, lab Chrome closed, no dev server running, everything committed.
 
-**Steps left** (PowerShell, from `D:\projects\Kinora`, branch `feat/phase-x-extension-spikes`; the lab build must be the normal one: `npm run build:extension:lab`):
-1. ✅ Task 7 (X6).
-2. Session build: `npm run build:extension:session` → `D:\kinora-lab\session-extension` (needs the complete Swift files in `D:\kinora-lab\models\…`; the script checks every size against `files.txt`). Dry-run it on the local page: `node scripts/lab/ext.mjs --spike session-dry --local long-algo.mp4 --ext-dir D:\kinora-lab\session-extension --profile kinora-session-test --fresh-profile --no-build --invoke`.
-3. Models still to cache in `kinora-ext-lab-chrome`: Apex q4f16 (`scripts/lab/x2/x2-apex-download.json`) and SigLIP fp16 (any `x5` run on the local page).
-4. Smoke-test `x4` and `x5` on the local page (`--local <clip in D:\kinora-test-clips>`), not in Turbo.
-5. **Turbo session (~2 h, Task 10): remind Krishna, wait for "go".** Runs in `docs/plans/phase-x.md` Task 10.
-6. Krishna's manual session (~40 min). They say "session done"; results are in `evals/private/spikes/extension/manual-session-*.json`.
-7. Task 12 (X7, decisions, `/review`, PR).
+**Cached in `kinora-ext-lab-chrome`** (checked in the cache after stopping):
+
+| Model | State |
+|---|---|
+| Swift WebGPU fp32 + WASM q8 (`Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @5f3742e) | ✅ complete |
+| e5 WebGPU fp16 + WASM q8 (`Xenova/multilingual-e5-small` @761b726) | ✅ complete |
+| Apex WebGPU q4f16 (`onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX` @805e451) | ⏳ decoder (231 MB) and config files cached; **`encoder_model_q4f16.onnx` (370 MB) missing**. It stopped at 204 MB and starts from 0 again |
+| SigLIP picture search (`Xenova/siglip-base-patch16-224` @4649052) | ⏳ only `config.json`; **model files missing** |
+
+Also on disk: `D:\kinora-lab\models\` (Swift files, sizes checked) and `D:\kinora-lab\session-extension` (Krishna's session build, final, with the real permission prompt; don't rebuild unless the code changes).
+
+**Resume steps** (PowerShell, from `D:\projects\Kinora`, branch `feat/phase-x-extension-spikes`). Steps 2, 3, 4 and 6 use the same Chrome profile: one at a time.
+1. Lab build: `$env:LAB_LISTEN='1'; npm run build:extension:lab; Remove-Item Env:LAB_LISTEN`. Don't rebuild while a run is going.
+2. Apex: `node scripts/lab/ext.mjs --spike x2-models --params scripts/lab/x2/x2-apex-download.json --no-build --limit-min 240`. Finished only if the last line starts with `done` and the exit code is 0. (The first try ended in an error after 39 min: its worker looked for ONNX Runtime on a CDN. Cause not found; the next run, with a fresh build, got past the decoder and was downloading the encoder. If the error comes back, look at `wasmPaths` in `lab/ort-env.ts`.)
+3. SigLIP + the first real test of the local-page fix on this profile: `node scripts/lab/ext.mjs --spike x5 --local long-algo.mp4 --listen --no-build --limit-min 60 --params '{\"source\":\"canvas\",\"quality\":\"auto\",\"minutes\":0.5,\"startSec\":60}'`. It must not say `STOP: the real YouTube loaded`, and the result's `hosts` must hold no `googlevideo.com`.
+4. Short `x4` trials on the local page, 1 min each, Swift at 2× and Apex at 1× (both failed on 2026-12-20 because the real YouTube loaded): same command with `--spike x4` and `model`/`device`/`dtype` as in `scripts/lab/matrices/X4-X5.json`. Then `npx tsx scripts/lab/x45-summary.ts` must show a WER.
+5. **Remind Krishna about the Turbo session (charger, Turbo mode, leave the laptop alone, ~2 h 5 min) and wait for "go".**
+6. Turbo: `node scripts/lab/matrix.mjs scripts/lab/matrices/X4-X5.json` (17 runs; the last one rebuilds the extension as the isolated build, so redo step 1 afterwards).
+7. Krishna's manual session (~40 min, steps in `apps/extension/README.md`). They say "session done"; results are in `evals/private/spikes/extension/manual-session-*.json`. It needs nothing from steps 1–6, but not at the same time as Turbo.
+8. X4/X5 tables and verdicts for features 5/6/8, then Task 12 (X7, decisions, `/review`, PR; merge only on Krishna's OK).
 
 ### Phase X steps
 | Step | What | Status |

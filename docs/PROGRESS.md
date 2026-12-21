@@ -7,16 +7,14 @@
 
 **Lab profiles moved 2026-12-20** from `%LOCALAPPDATA%\Temp` to **`D:\kinora-lab\profiles\`** (outside the repo; `profilePath` in `scripts/lab/chrome.mjs`), so Windows Storage Sense can be on. Moved: `kinora-ext-lab-chrome` (Phase X) and the Phase 1 ones `kinora-lab-chrome`, `kinora-lab-b`, `kinora-lab-b-firefox`, `kinora-lab-b-msedge`, `kinora-lab-f` (7.1 GB, all 2,262 files SHA-256 compared before the originals were removed). Cache checked from the new place: Swift loads in 4.7 s with 6 bytes fetched. Keep this folder; deleting it means downloading again.
 
-**Stopped 2026-12-20, evening: Krishna shut the laptop down.** All downloads and runs stopped, lab Chrome closed, no dev server running, everything committed.
-
-**Cached in `kinora-ext-lab-chrome`** (checked in the cache after stopping):
-
-| Model | State |
-|---|---|
-| Swift WebGPU fp32 + WASM q8 (`Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` @5f3742e) | ✅ complete |
-| e5 WebGPU fp16 + WASM q8 (`Xenova/multilingual-e5-small` @761b726) | ✅ complete |
-| Apex WebGPU q4f16 (`onnx-community/Whisper-Hindi2Hinglish-Apex-ONNX` @805e451) | ⏳ decoder (231 MB) and config files cached; **`encoder_model_q4f16.onnx` (370 MB) missing**. It stopped at 204 MB and starts from 0 again |
-| SigLIP picture search (`Xenova/siglip-base-patch16-224` @4649052) | ⏳ only `config.json`; **model files missing** |
+**Resumed 2026-12-21.** Steps 1–4 and 7 done; **next: step 6 (Turbo), waiting for Krishna's "go"**.
+- Apex encoder (370 MB) and SigLIP now cached in `kinora-ext-lab-chrome` (all four models complete). Lab build is the `LAB_LISTEN=1` one.
+- Step 3: local page stayed local (no `STOP`, no `googlevideo.com`), SigLIP 369 ms/frame. Step 4 trials (1 min, `long-algo`): Swift WebGPU 2× RTF 0.08, WER 0.23, 150/3570 frames dropped; Apex WebGPU 1× RTF 0.20, WER 0.12.
+- **Manual session (step 7) done 2026-12-21**, 19 of 20 steps in `evals/private/spikes/extension/manual-session-2026-12-21T09-29-42-698Z.json`; the film step was skipped (YouTube Movies storefront unreachable in India: DRM untested). Captions: player method ok on 9/10 with a signed-out, real Chrome (the no-caption video fails cleanly, `E_YT_NO_CAPTIONS`); panel ok on 9/10. Jump 3/3. Listen English "OK: some words wrong", Hinglish "Good"; sound stayed on, English RTF 0.08.
+- **Bug found and fixed (`1d57bb6`):** "Cannot capture a tab with an active stream" on the Hinglish Listen step until the extension was reloaded. Cause: a Listen run whose panel page went away mid-run is never stopped, and Chrome refuses new captures of a tab we still capture (`orphan-check` spike: reproduced, then fixed). A tab switch does *not* unload the side panel. Fix: before a new capture the background checks `tabCapture.getCapturedTabs()` and stops our own active capture. **Phase 8:** the offscreen document owns Listen; the panel re-attaches to a running Listen (Stop button) instead of starting a second one.
+- **Phase 8 UX (Krishna):** capture needs the toolbar icon (or shortcut) on the page first; the first Listen failed with "not invoked". The real panel must guide this clearly (point at the icon, retry by itself after the click).
+- Screen reading at 360p/480p/720p/1080p: 3/0/0/48 % readable, but only 2 frames per quality, all from the same 30 s (30:00). OCR found 16–23 lines per frame at 360p, 480p and 1080p, so text was on screen; the 720p run kept 1 frame with no lines (inconclusive). Phase 1 screen clips read 45–64 % at native size, so low quality is the likely cause; not proven.
+- Lab only: the folder permission was asked again on some steps (the session saves after a step without a click, and Chrome had dropped the folder grant); the real extension writes no files.
 
 Also on disk: `D:\kinora-lab\models\` (Swift files, sizes checked) and `D:\kinora-lab\session-extension` (Krishna's session build, final, with the real permission prompt; don't rebuild unless the code changes).
 

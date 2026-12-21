@@ -28,6 +28,14 @@ serve('off:', {
     await onJpeg(String(m.dataUrl), Number(m.t));
     return null;
   },
+  // Background, before a new capture: stop a Listen or frame capture nobody will stop any more.
+  'off:capture-release': async () => {
+    capture?.abort.abort();
+    capture?.stream.getTracks().forEach((t) => t.stop());
+    capture = null;
+    if (listenState().on) await stopListen();
+    return null;
+  },
   'off:listen': async () => {
     const s = listenState();
     return { on: s.on, stamps: s.stamps, pieces: s.pieces.length, done: s.pieces.filter((p) => p.doneAt).length, heard: s.heard.length, errors: s.errors };

@@ -1,5 +1,5 @@
 // Phase X: routes lab messages only. Phase 7 rewrites this as the production router.
-import { serve } from '../lab/rpc';
+import { call, serve } from '../lab/rpc';
 
 const OFFSCREEN = 'lab-offscreen.html';
 const isWatch = (url?: string) => !!url && /^https:\/\/www\.youtube\.com\/watch\?/.test(url);
@@ -38,8 +38,16 @@ export default defineBackground(() => {
     'lab:stream-id': async (m) => {
       if (!browser.tabCapture) throw new Error('tabCapture not granted (optional permission)');
       await ensureOffscreen();
-      return browser.tabCapture.getMediaStreamId({ targetTabId: Number(m.tabId) });
+      const tabId = Number(m.tabId);
+      // A Listen or frame capture whose panel went away (closed, reloaded, or the run threw) keeps the
+      // tab captured, and Chrome then refuses every new capture of it ("active stream", 2026-12-21).
+      // Only one capture runs at a time, so a capture of this tab still on is that orphan: stop it.
+      const held = (await browser.tabCapture.getCapturedTabs()).some((c) => c.tabId === tabId && c.status === 'active');
+      if (held) await call({ type: 'off:capture-release' });
+      return browser.tabCapture.getMediaStreamId({ targetTabId: tabId });
     },
+    // Diagnosis (2026-12-21 "active stream" bug): Chrome's own list of tabs it is capturing for us.
+    'lab:captured-tabs': async () => (browser.tabCapture ? browser.tabCapture.getCapturedTabs() : null),
     // X5: a small separate window that times its own frames (another window's smoothness).
     'lab:jank-window': async (m) => {
       if (m.close) return browser.windows.remove(Number(m.close));

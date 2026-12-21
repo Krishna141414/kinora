@@ -136,6 +136,7 @@ async function main() {
   await page.evaluate((p) => window.__labStart(p), params);
   // Driver actions a spike asks for (real input the page can't fake: keys, hover, resize, screenshots).
   let driving = true;
+  let otherTab = null; // driver action 'newtab' (orphan-check)
   const driverLoop = (async () => {
     while (driving) {
       const a = await page.evaluate(() => { const a = window.__lab.driver; delete window.__lab.driver; return a ?? null; }).catch(() => null);
@@ -151,7 +152,13 @@ async function main() {
             if (!box) throw new Error(`nothing to hover: ${a.selector}`);
             await yt.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
           } else if (a.action === 'resize') await yt.setViewportSize({ width: a.width, height: a.height });
-          else if (a.action === 'shot') {
+          else if (a.action === 'newtab') {
+            otherTab = await context.newPage();
+            await otherTab.goto('about:blank');
+          } else if (a.action === 'back') {
+            await otherTab?.close();
+            await yt.bringToFront();
+          } else if (a.action === 'shot') {
             mkdirSync(join(OUT, 'shots'), { recursive: true });
             await yt.screenshot({ path: join(OUT, 'shots', `${args.spike}-${args.video}-${a.name}.png`) });
           } else throw new Error(`unknown driver action ${a.action}`);

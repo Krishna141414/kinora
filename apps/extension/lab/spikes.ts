@@ -53,7 +53,7 @@ export async function toTab<T>(tabId: number, m: { type: string } & Params): Pro
   }
 }
 
-type DriverAction = { action: 'press'; key: string } | { action: 'hover'; selector: string } | { action: 'resize'; width: number; height: number } | { action: 'shot'; name: string };
+type DriverAction = { action: 'press'; key: string } | { action: 'hover'; selector: string } | { action: 'resize'; width: number; height: number } | { action: 'shot'; name: string } | { action: 'newtab' } | { action: 'back' };
 /** Asks scripts/lab/ext.mjs for real input on the YouTube tab and waits for it. */
 async function driver(a: DriverAction): Promise<{ ok: boolean; error?: string }> {
   const state = lab() as ReturnType<typeof lab> & { driver?: DriverAction; driverDone?: { ok: boolean; error?: string } };
@@ -269,6 +269,40 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
   },
 
   /**
+   * Diagnosis, 2026-12-21 ("Cannot capture a tab with an active stream" in Krishna's session). Needs
+   * --invoke and no --listen (the icon grants capture, as for a person). Does a Listen that is never
+   * stopped block the next capture? Does the real side panel survive a switch to another tab?
+   */
+  'orphan-check': async () => {
+    const m = await import('./models');
+    const tab = await youtubeTab();
+    const panels = async () => (await browser.runtime.getContexts({ contextTypes: ['SIDE_PANEL'] })).map((c) => c.documentId);
+    const streamId = () => call<string>({ type: 'lab:stream-id', tabId: tab }).then(() => 'got an id', (e: unknown) => String(e).split('\n')[0]);
+    const captured = () => call({ type: 'lab:captured-tabs' });
+    await call({ type: 'lab:ensure-offscreen' });
+    await toTab(tab, { type: 'cs:pause', pause: false });
+    const out: Record<string, unknown> = { panelsAtStart: await panels() };
+    await channelCall('listen-start', { streamId: await call<string>({ type: 'lab:stream-id', tabId: tab }), ...m.MODELS.swift, device: 'webgpu', dtype: 'fp32' });
+    await new Promise((r) => setTimeout(r, 5000));
+    out.capturedWhileListening = await captured();
+    out.secondIdWhileListening = await streamId(); // the orphan is released first, so this gets an id
+    out.capturedAfterRelease = await captured();
+    out.listenAfterRelease = await callOffscreen<{ on: boolean }>({ type: 'off:listen' });
+    out.newTab = await driver({ action: 'newtab' });
+    await new Promise((r) => setTimeout(r, 3000));
+    out.panelsOnOtherTab = await panels();
+    out.back = await driver({ action: 'back' });
+    await new Promise((r) => setTimeout(r, 3000));
+    out.panelsBack = await panels();
+    out.capturedAfterStop = await captured();
+    out.idAfterStop = await streamId(); // this id is never used
+    await new Promise((r) => setTimeout(r, 15_000));
+    out.capturedAfterUnusedId = await captured();
+    out.idAfterUnusedId = await streamId();
+    return out;
+  },
+
+  /**
    * X4 Listen mode: tab audio → offscreen ASR while the video plays at `rate` for `minutes`;
    * optional handling script (seek back, pause, speed change); Done-when 3 search over what was heard.
    */
@@ -297,7 +331,7 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
       streamId = await call<string>({ type: 'lab:stream-id', tabId: tab });
     } catch (e) {
       await toTab(tab, { type: 'cs:stamps', on: false });
-      return { streamIdOk: false, streamIdError: String(e) };
+      return { streamIdOk: false, streamIdError: String(e), capturedTabs: await call({ type: 'lab:captured-tabs' }) };
     }
     const t0 = Date.now();
     await channelCall('listen-start', { streamId, ...m.MODELS[model], device: p.device ?? 'webgpu', dtype: p.dtype ?? 'fp32' });
@@ -326,7 +360,9 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     const canvasStats = p.frames ? await toTab(tab, { type: 'cs:frames', on: false }) : null;
     const frames = p.frames ? { canvasStats, report: await channelCall('frames-report', { queries: [] }) } : null;
     const state = await channelCall<{ heard: { start: number; end: number; text: string }[]; pieces: { audioSec: number; inferMs?: number; wallEnd: number; doneAt?: number; dropped?: string }[]; levels: { t: number; rms: number; playing: boolean }[]; loaded: unknown; errors: string[] }>('listen-stop', null);
+    const capturedAfterStop = await call({ type: 'lab:captured-tabs' });
     await new Promise((r) => setTimeout(r, 3000));
+    const capturedAfterStop3s = await call({ type: 'lab:captured-tabs' });
     const audibleAfterStop = { ...(await call<object>({ type: 'lab:tab-audible', tabId: tab })), player: await toTab(tab, { type: 'cs:state' }) };
     await toTab(tab, { type: 'cs:stamps', on: false });
     await toTab(tab, { type: 'cs:rate', rate: 1 });
@@ -347,7 +383,7 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
       audioSec, rtf: audioSec ? done.reduce((a, x) => a + x.inferMs!, 0) / 1000 / audioSec : null,
       lagSec: { last: lags.at(-1) ?? null, max: lags.length ? Math.max(...lags) : null, median: lags.length ? [...lags].sort((a, b) => a - b)[Math.floor(lags.length / 2)] : null },
       audibleShare: buckets.size ? [...buckets.values()].filter(Boolean).length / buckets.size : null,
-      load: { idle, working }, frames, audible, audibleAfterStop, handled, errors: state.errors, search, heard: state.heard,
+      load: { idle, working }, frames, audible, audibleAfterStop, capturedAfterStop, capturedAfterStop3s, handled, errors: state.errors, search, heard: state.heard,
     };
   },
 

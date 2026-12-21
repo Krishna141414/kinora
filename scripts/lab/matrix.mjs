@@ -4,6 +4,8 @@
 // --prefetch: load each distinct model config once with no clip (loadOnly), to fill the lab
 // profile's cache before the timed runs, so download time never lands in a timing.
 // Matrix file: { "spike": "asr", "defaults": {...}, "rows": [{ "clip": "…", ...params }] }
+// Extension lab: "driver": "ext.mjs" (the clip then plays in the local watch page) and "runArgs" for
+// every row; a row's own "runArgs" replace them.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -30,11 +32,11 @@ if (flag === '--prefetch') {
   }));
 }
 for (const [i, row] of rows.entries()) {
-  const { clip, runArgs = [], spike = m.spike, ...rowParams } = row;
+  const { clip, runArgs = m.runArgs ?? [], spike = m.spike, ...rowParams } = row;
   writeFileSync(tmp, JSON.stringify({ ...m.defaults, ...rowParams }));
   console.log(`\n[${i + 1}/${rows.length}] ${JSON.stringify(row)}`);
-  const args = ['scripts/lab/run.mjs', '--spike', spike, '--params', tmp, ...runArgs];
-  if (clip) args.push('--clip', clip);
+  const args = [`scripts/lab/${m.driver ?? 'run.mjs'}`, '--spike', spike, '--params', tmp, ...runArgs];
+  if (clip) args.push(m.driver ? '--local' : '--clip', clip);
   const r = spawnSync(process.execPath, args, { stdio: 'inherit' });
   if (r.status === 3) {
     console.error('GPU guard failed: stopping the matrix.');

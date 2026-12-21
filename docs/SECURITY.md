@@ -167,11 +167,13 @@ Check type + container by sniffing (Mediabunny), enforce the 3-hour limit, decod
 | `storage` | Small settings mirror for the content script (the library lives in IndexedDB) | Install |
 | `offscreen` | Run the models and Listen mode where they can't be interrupted | Install |
 | `tabCapture` | Listen mode hears the YouTube tab | **Optional**, requested only when the user starts Listen mode |
-No `<all_urls>`, no `tabs`, no `scripting` unless a spike proves it necessary (the content script is declared in the manifest), no `activeTab` unless X4 shows tabCapture needs it.
+| `unlimitedStorage` | Keeps cached models and saved lectures from being evicted when the disk is low (X6: `persist()` is refused) | Install (approved by Krishna 2026-12-21) |
+No `<all_urls>`, no `tabs`, no `scripting`, no `activeTab`: Phase X needed none of them (X7). The content script is declared in the manifest, and the toolbar-icon click alone allows tab capture.
 
 **Code and CSP**
 - **No remotely hosted code** (§4). No `eval`, no `new Function`, no inline scripts. `extension_pages` CSP: `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'` (Chrome's floor, research E5), plus `connect-src 'self' https://huggingface.co https://*.hf.co` to mirror the website. Final CSP decided in Phase 13.
-- Cross-origin isolation (`cross_origin_embedder_policy` + `cross_origin_opener_policy` manifest keys) only if X2/X6 show the multi-threaded WASM gain inside the extension and model downloads still work; decided in Phase 13.
+- **No cross-origin isolation in the extension** (decided 2026-12-21): with the COEP/COOP manifest keys the offscreen document can't start tab capture, so Listen mode would break (X2/X4). CPU models run one-threaded there. The website's `/app/**` keeps its COOP/COEP plan (§3.3).
+- The release build fails on any `http(s)` URL in shipped code outside a 2-entry list of Tesseract's built-in defaults (`apps/extension/scripts/check-no-lab.mjs`).
 
 **Messaging**
 - One typed message union, **zod-validated on receipt** in every context (§5.3a). The side panel and offscreen document accept messages only from the extension's own contexts.
@@ -182,7 +184,7 @@ No `<all_urls>`, no `tabs`, no `scripting` unless a spike proves it necessary (t
 - Packs from YouTube: index + video id only, never media (DATABASE §6). Pack import in the extension uses the same rules as §5.1.
 
 **YouTube Terms (risk note)**
-YouTube's terms forbid downloading content and accessing it other than through YouTube's own player and pages. Kinora's approach: it **never downloads** video or audio files; it reads captions the player already loads in the user's own session; Listen mode and (if X5 ships) frame capture process what the user is **watching, while they watch**, on their device, and store only derived text and vectors, never media. This lowers the risk but doesn't remove it: YouTube could object to an extension that analyses its pages. Mitigations: no media in storage or Packs, no automation (Kinora never plays videos on its own; Play all only seeks the player the user is watching), clear wording in the listing and privacy policy. Reviewed again at X7 and before the store submission (Phase 17).
+YouTube's terms forbid downloading content and accessing it other than through YouTube's own player and pages. Kinora's approach: it **never downloads** video or audio files; it reads captions the player already loads in the user's own session; Listen mode and frame reading (picture search and Copy code, only at ≥ 1080p) process what the user is **watching, while they watch**, on their device, and store only derived text and vectors, never media. So the extension makes **no Slides PDF and no screenshots** of YouTube videos (Phase X verdict, 2026-12-21). This lowers the risk but doesn't remove it: YouTube could object to an extension that analyses its pages. Mitigations: no media in storage or Packs, no automation (Kinora never plays videos on its own; Play all only seeks the player the user is watching), clear wording in the listing and privacy policy. Reviewed again at X7 and before the store submission (Phase 17).
 
 **Chrome Web Store**
 - Listing: single-purpose statement, a justification per permission, a link to `/privacy` (the privacy policy), the data-use disclosures matching §2 (no data collected). The July 2026 policy update (data collection and disclosure) is checked at Phase 17.

@@ -30,7 +30,7 @@ Two surfaces, one engine. Everything below runs in the user's browser.
  │ side panel: the Kinora panel (packages/ui)        │            │ YouTube-embed PlayerAdapters             │
  │ offscreen document: models + workers              │            │ workers: media, asr, vision, embed, index│
  │  ├ Listen mode: tab audio ─► VAD ─► ASR           │            └──────────────────────────────────────────┘
- │  ├ (if X5) frames ─► OCR + CLIP                   │
+ │  ├ frames (≥ 1080p) ─► OCR + CLIP                 │
  │  └ embed + index workers                          │
  └──────────────────────────────────────────────────┘
                      │ both surfaces, same code
@@ -362,7 +362,7 @@ Stores live in `packages/ui` so both surfaces share them; each app wires their s
 |---|---|---|
 | **Service worker** | Message router; `sidePanel` (enable on YouTube watch tabs only, open on icon/shortcut); creates/keeps the one offscreen document; gets the tabCapture stream id after the user's click | Models (it stops after ~30 s idle and can't start workers, research E2) |
 | **Side panel** | The Kinora panel from `packages/ui`, onboarding, settings, Pack export/import | Long jobs (the user can close it any time) |
-| **Offscreen document** (`WORKERS` + `USER_MEDIA` reasons) | `packages/ml` workers: embed, index, Listen mode (VAD + ASR), and (if X5 passes) OCR + CLIP; Dexie writes via `packages/db` | UI; extension APIs other than `chrome.runtime` (the only one it has) |
+| **Offscreen document** (`WORKERS` + `USER_MEDIA` reasons) | `packages/ml` workers: embed, index, Listen mode (VAD + ASR), and OCR + CLIP on frames read at ≥ 1080p; Dexie writes via `packages/db` | UI; extension APIs other than `chrome.runtime` (the only one it has) |
 | **Content script** (isolated world, `youtube.com/watch*`) | Caption adapter, YouTubePageAdapter, Shadow DOM UI (dots on the progress bar, glass mini bar, tooltips, toasts), video-id + SPA navigation tracking | Models; storing anything |
 | **MAIN-world hook** (injected by the content script) | Observes the caption response the YouTube player itself loads and passes the text to the content script | Anything else: no network calls, no page changes |
 
@@ -382,11 +382,11 @@ All messages between the content script, service worker, side panel and offscree
 ### 11.4 Listen mode
 User clicks "Listen" in the panel → optional `tabCapture` permission requested (first time only) → service worker gets a stream id for the YouTube tab → offscreen document opens the stream, **plays the audio back** through an `AudioContext` (capturing mutes the tab otherwise, research E3) and feeds the audio path of §5.1–5.3. Progress = the parts of the video heard so far (the processed-range UI of feature 10). Seeking, pausing, speed changes and ads are handled with the content script's playback-time stamps; a stretch heard twice is replaced, not duplicated. Nothing is recorded or stored as audio.
 
-### 11.5 Frames on YouTube (only if spike X5 passes)
-Frames from YouTube's `<video>` (canvas `drawImage`, or the tabCapture video track) while it plays, through the same change detection → OCR → CLIP path as §5.4–5.6. DRM/protected videos fail cleanly ("Screen search isn't available for this video"). No images are stored in Packs from YouTube.
+### 11.5 Frames on YouTube (Phase X verdict, 2026-12-21)
+Frames from YouTube's `<video>` (canvas `drawImage` in the content script: X5 found it lighter than the tabCapture video track) while it plays, through the same change detection → OCR → CLIP path as §5.4–5.6, **only while the decoded frame is 1080 lines or more** (`video.videoHeight`, checked per frame because Auto quality changes mid-video). Below that: no frames, and the panel shows "Switch to 1080p for screen search" (or that the video has no 1080p). Feeds picture search and Copy code; **no Slides PDF and no screenshots on YouTube**. DRM/protected videos (black or blocked frames) fail cleanly ("Screen search isn't available for this video"). No images are stored in Packs from YouTube.
 
 ### 11.6 Storage and models in the extension
-Same Dexie schema (`packages/db`) in the extension's origin; YouTube lectures are looked up by **video id**, so reopening an indexed video loads instantly. Models download from the pinned Hugging Face revisions into the extension origin's cache (separate from the website's, research E9); ONNX Runtime WASM and Tesseract files are **bundled** in the package (no remote code). Cross-origin isolation for multi-threaded WASM via the manifest's `cross_origin_embedder_policy` / `cross_origin_opener_policy` keys is measured in X2/X6 and decided in Phase 13 (research E5).
+Same Dexie schema (`packages/db`) in the extension's origin; YouTube lectures are looked up by **video id**, so reopening an indexed video loads instantly. Models download from the pinned Hugging Face revisions into the extension origin's cache (separate from the website's, research E9); ONNX Runtime WASM and Tesseract files are **bundled** in the package (no remote code). **No cross-origin isolation in the extension** (decided 2026-12-21): with the manifest's COEP/COOP keys the offscreen document can't start tab capture, so CPU models run one-threaded there (Swift q8 RTF 0.14–0.17). `unlimitedStorage` keeps models and lectures from eviction.
 
 ### 11.7 Website YouTube paste mode (limited fallback)
 - Link → video id (regex, zod) → YouTubeEmbedAdapter.

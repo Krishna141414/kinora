@@ -13,6 +13,10 @@
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "dev": "npm run dev -w @kinora/web",
     "build": "npm run build -w @kinora/web",
+    "dev:extension": "npm run dev -w @kinora/extension",
+    "build:extension:lab": "npm run build:lab -w @kinora/extension",
+    "build:extension:session": "npm run build:session -w @kinora/extension",
+    "build:extension": "npm run build -w @kinora/extension",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "node scripts/vitest.mjs run",
@@ -27,7 +31,8 @@
     "eval:check": "node scripts/not-yet.mjs eval:check 3",
     "brand:export": "node scripts/not-yet.mjs brand:export 5",
     "build:sample": "node scripts/not-yet.mjs build:sample 12",
-    "lab": "node scripts/lab/run.mjs"
+    "lab": "node scripts/lab/run.mjs",
+    "lab:ext": "node scripts/lab/ext.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

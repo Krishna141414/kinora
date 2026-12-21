@@ -1,0 +1,33 @@
+{
+  "driver": "ext.mjs",
+  "spike": "x4",
+  "runArgs": ["--listen", "--no-build", "--limit-min", "20"],
+  "defaults": { "startSec": 60 },
+  "rows": [
+    {"clip": "long-algo.mp4", "model": "swift", "device": "webgpu", "dtype": "fp32", "rate": 1, "minutes": 10, "baselineSec": 60},
+    {"clip": "long-algo.mp4", "model": "swift", "device": "webgpu", "dtype": "fp32", "rate": 1.5, "minutes": 5},
+    {"clip": "long-algo.mp4", "model": "swift", "device": "webgpu", "dtype": "fp32", "rate": 2, "minutes": 10},
+    {"clip": "long-algo.mp4", "model": "swift", "device": "webgpu", "dtype": "fp32", "rate": 1, "minutes": 6, "baselineSec": 60, "frames": true, "siglip": "webgpu"},
+    {"clip": "long-algo.mp4", "model": "swift", "device": "webgpu", "dtype": "fp32", "rate": 1, "minutes": 7, "handling": true},
+    {"clip": "long-algo.mp4", "model": "apex", "device": "webgpu", "dtype": "q4f16", "rate": 1, "minutes": 10, "baselineSec": 60},
+    {"clip": "long-algo.mp4", "model": "apex", "device": "webgpu", "dtype": "q4f16", "rate": 2, "minutes": 10},
+    {"clip": "long-algo.mp4", "model": "swift", "device": "wasm", "dtype": "q8", "rate": 1, "minutes": 10, "baselineSec": 60},
+    {"clip": "long-algo.mp4", "model": "swift", "device": "wasm", "dtype": "q8", "rate": 2, "minutes": 5},
+    {"clip": "MIT9_04F13_lec01_300k.mp4", "model": "swift", "device": "webgpu", "dtype": "fp32", "rate": 1, "minutes": 5},
+    {"clip": "MIT9_04F13_lec01_300k.mp4", "model": "apex", "device": "webgpu", "dtype": "q4f16", "rate": 1, "minutes": 5},
+    {"clip": "CODECLIP.mp4", "spike": "x5", "quality": "auto", "minutes": 4, "startSec": 60, "source": "canvas"},
+    {"clip": "GROUP BY.mp4", "spike": "x5", "quality": "auto", "minutes": 2, "startSec": 10, "source": "canvas"},
+    {"clip": "long-algo.mp4", "spike": "x5", "quality": "auto", "minutes": 4, "startSec": 60, "source": "canvas"},
+    {"clip": "long-algo.mp4", "spike": "x5", "quality": "auto", "minutes": 4, "startSec": 60, "source": "capture"},
+    {"clip": "long-algo.mp4", "spike": "x5", "quality": "auto", "minutes": 4, "startSec": 60, "source": "canvas", "everySec": 4, "siglip": "off"},
+    {"clip": "CODECLIP.mp4", "spike": "x5", "quality": "auto", "minutes": 3, "startSec": 60, "source": "canvas", "siglip": "off", "scaleHeight": 360},
+    {"clip": "CODECLIP.mp4", "spike": "x5", "quality": "auto", "minutes": 3, "startSec": 60, "source": "canvas", "siglip": "off", "scaleHeight": 480},
+    {"clip": "CODECLIP.mp4", "spike": "x5", "quality": "auto", "minutes": 3, "startSec": 60, "source": "canvas", "siglip": "off", "scaleHeight": 720},
+    {"clip": "CODECLIP.mp4", "spike": "x5", "quality": "auto", "minutes": 3, "startSec": 60, "source": "canvas", "siglip": "off", "scaleHeight": 1080},
+    {"clip": "GROUP BY.mp4", "spike": "x5", "quality": "auto", "minutes": 1, "startSec": 10, "source": "canvas", "siglip": "off", "scaleHeight": 360},
+    {"clip": "GROUP BY.mp4", "spike": "x5", "quality": "auto", "minutes": 1, "startSec": 10, "source": "canvas", "siglip": "off", "scaleHeight": 480},
+    {"clip": "GROUP BY.mp4", "spike": "x5", "quality": "auto", "minutes": 1, "startSec": 10, "source": "canvas", "siglip": "off", "scaleHeight": 720},
+    {"clip": "GROUP BY.mp4", "spike": "x5", "quality": "auto", "minutes": 1, "startSec": 10, "source": "canvas", "siglip": "off", "scaleHeight": 1080},
+    {"clip": "long-algo.mp4", "model": "swift", "device": "wasm", "dtype": "q8", "rate": 2, "minutes": 5, "runArgs": ["--listen", "--isolated", "--limit-min", "15"]}
+  ]
+}

@@ -9,8 +9,18 @@ const files = readdirSync(dir, { recursive: true, withFileTypes: true })
 const bad = files.filter((f) => /(^|\/)lab/i.test(f));
 const manifest = readFileSync(join(dir, 'manifest.json'), 'utf8');
 if (/lab/i.test(manifest.replace(/"name":\s*"Kinora"/, ''))) bad.push('manifest.json mentions lab');
+// No remote code (Web Store rule, SECURITY §10): every http(s) URL in shipped code must be on this list.
+const KNOWN_URLS = [
+  // Tesseract's own defaults for its core and language data; we pass local corePath/langPath and the CSP blocks jsDelivr.
+  'https://cdn.jsdelivr.net/npm/tesseract.js-core@v',
+  'https://cdn.jsdelivr.net/npm/@tesseract.js-data/',
+];
+for (const f of files.filter((f) => /\.(m?js|html)$/.test(f))) {
+  const urls = readFileSync(join(dir, f), 'utf8').match(/https?:\/\/[^"'`\s)]+/g) ?? [];
+  for (const u of urls) if (!KNOWN_URLS.includes(u) && !/^https?:\/\/www\.w3\.org\//.test(u)) bad.push(`${f}: remote URL ${u}`);
+}
 if (bad.length) {
-  console.error('Lab code in the release build:\n' + bad.join('\n'));
+  console.error('Release build check failed:\n' + bad.join('\n'));
   process.exit(1);
 }
-console.log(`release build clean: ${files.length} files, no lab entries`);
+console.log(`release build clean: ${files.length} files, no lab entries, no unknown remote URLs`);

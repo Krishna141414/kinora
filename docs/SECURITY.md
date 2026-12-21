@@ -167,11 +167,13 @@ Check type + container by sniffing (Mediabunny), enforce the 3-hour limit, decod
 | `storage` | Small settings mirror for the content script (the library lives in IndexedDB) | Install |
 | `offscreen` | Run the models and Listen mode where they can't be interrupted | Install |
 | `tabCapture` | Listen mode hears the YouTube tab | **Optional**, requested only when the user starts Listen mode |
-No `<all_urls>`, no `tabs`, no `scripting` unless a spike proves it necessary (the content script is declared in the manifest), no `activeTab` unless X4 shows tabCapture needs it.
+| `unlimitedStorage` | Keeps cached models and saved lectures from being evicted when the disk is low (X6: `persist()` is refused) | Install. **Proposed 2026-12-21, pending Krishna** |
+No `<all_urls>`, no `tabs`, no `scripting`, no `activeTab`: Phase X needed none of them (X7). The content script is declared in the manifest, and the toolbar-icon click alone allows tab capture.
 
 **Code and CSP**
 - **No remotely hosted code** (§4). No `eval`, no `new Function`, no inline scripts. `extension_pages` CSP: `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'` (Chrome's floor, research E5), plus `connect-src 'self' https://huggingface.co https://*.hf.co` to mirror the website. Final CSP decided in Phase 13.
-- Cross-origin isolation (`cross_origin_embedder_policy` + `cross_origin_opener_policy` manifest keys) only if X2/X6 show the multi-threaded WASM gain inside the extension and model downloads still work; decided in Phase 13.
+- **No cross-origin isolation in the extension** (decided 2026-12-21): with the COEP/COOP manifest keys the offscreen document can't start tab capture, so Listen mode would break (X2/X4). CPU models run one-threaded there. The website's `/app/**` keeps its COOP/COEP plan (§3.3).
+- The release build fails on any `http(s)` URL in shipped code outside a 2-entry list of Tesseract's built-in defaults (`apps/extension/scripts/check-no-lab.mjs`).
 
 **Messaging**
 - One typed message union, **zod-validated on receipt** in every context (§5.3a). The side panel and offscreen document accept messages only from the extension's own contexts.

@@ -31,6 +31,7 @@ Also on disk: `D:\kinora-lab\models\` (Swift files, sizes checked) and `D:\kinor
 6. Turbo: `node scripts/lab/matrix.mjs scripts/lab/matrices/X4-X5.json` (17 runs; the last one rebuilds the extension as the isolated build, so redo step 1 afterwards).
 7. Krishna's manual session (~40 min, steps in `apps/extension/README.md`). They say "session done"; results are in `evals/private/spikes/extension/manual-session-*.json`. It needs nothing from steps 1–6, but not at the same time as Turbo.
 8. X4/X5 tables and verdicts for features 5/6/8, then Task 12 (X7, decisions, `/review`, PR; merge only on Krishna's OK).
+   **2026-12-21 (Krishna: go with step 8 and Task 12, verdicts before the PR):** ✅ manual session, X4, X5, quality runs, 1080p availability (21 / 27 lectures; probe with streams blocked), X2 isolation update, X7 and a summary in `spike-results.md`; ✅ DECISIONS: caption chain, offscreen models, no isolation (Krishna), Listen speed (Krishna), no `activeTab`, remote-URL check; **pending Krishna:** permissions (+ `unlimitedStorage`), features 5/8 at ≥ 1080p, feature 6 not on YouTube; ✅ SECURITY §10, BUILD_PROMPT setup line (React module in Phase 7), CHANGELOG, `CHROMEWEBSTORE.md` draft; ✅ `check-no-lab.mjs` fails on unknown remote URLs (tested both ways); ✅ Done-when 3 shown on a local clip (2-min Listen → "peak finding" found at 1:29.7, a never-said control gets coverage 0). Next: checks, `/review`, show Krishna the verdicts, then the PR.
 
 ### Phase X steps
 | Step | What | Status |

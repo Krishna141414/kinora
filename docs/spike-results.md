@@ -530,6 +530,8 @@ Clip `GROUP BY.mp4` (2:53), a fresh Chrome per run, 24 logical cores, Windows "S
 
 **Proposed (final row in DECISIONS with Task 12):** models run in the offscreen document; ship the extension isolated.
 
+**Superseded 2026-12-21:** the isolated build **cannot start Listen mode**: `getUserMedia` for the tab stream fails in the offscreen document with "Error starting tab capture" (Turbo row 25 and a 1-minute repro, 2 of 2; every Listen run on the normal build worked the same day). Why Chrome refuses it was not looked into. New proposal: **no isolation in the extension**; see X4 below.
+
 ## X6 — storage and cache in the extension origin (2026-12-20)
 
 **Model cache**
@@ -588,3 +590,107 @@ Phase 1's website figure (45 ms) was for 60 minutes of synthetic data, so it is 
 - **Works:** tab audio reaches the offscreen document and is transcribed: 50.6 s of audio in 3 pieces, RTF 0.021–0.023, each piece ready about 4.2 s after it was heard. The tab was audible in every 5 s stretch of playback.
 - **Not shown:** text quality (the first 36 s are opening titles: one word per piece), and whether the sound continues after Listen stops (YouTube had already stopped the video). Both need a longer run.
 - **Capture needs a user gesture on the extension:** without Chrome's test flags, `tabCapture.getMediaStreamId` fails with "Extension has not been invoked for the current page (see activeTab permission)", even with `tabCapture` granted. Listen mode has to start from the toolbar icon or the shortcut on that page, or ask the user to press it first. A button in the panel alone is not enough. Krishna's manual check covers the real flow.
+
+## Manual session on real YouTube (Krishna's normal Chrome, signed out, 2026-12-21)
+
+19 of 20 steps (`evals/private/spikes/extension/manual-session-2026-12-21T09-29-42-698Z.json`). The film step was skipped: the YouTube Movies storefront is not reachable from India, so **DRM is untested**.
+
+| check | result |
+|---|---|
+| Toolbar icon and `Alt+Shift+K` open the panel; panel off on non-watch pages | ✅ |
+| YouTube page loads as usual with the extension on | ✅ |
+| Captions, player method (10 lectures) | **9 / 10**; the one failure is the no-caption lecture #10, which fails cleanly with `E_YT_NO_CAPTIONS`. Time to text 2.1–12.2 s |
+| Captions, transcript panel (same 10) | **9 / 10** (same lecture: no "Show transcript" button). Time to text 2.1–3.9 s |
+| Player vs panel cue counts | the player's json3 has 2.3–3.2× more cues (finer timing) on every lecture |
+| Jump: click a moment → the video seeks and plays on | 3 / 3 |
+| Listen, English (#14) | 6 pieces, sound on 100 % of the time and after stop; Krishna: "OK: some words wrong" |
+| Listen, Hinglish (#1) | 6 pieces, sound on 100 %; Krishna: "Good: I could find what I need". First failed 4× with "Cannot capture a tab with an active stream" (bug below) |
+| Screen reading at 4 qualities (#19 at 30:00, 30 s each, SigLIP off) | asked 360p → got 480p: readable 3 %; 480p: 0 %; 720p: 0 %; 1080p: **48 %**. 0 black, 0 tainted, 0 dropped frames at every quality |
+
+- **Bug found and fixed (`1d57bb6`):** a Listen run whose panel page went away mid-run kept its capture, and Chrome refuses a second capture of the same tab. The background now stops our own leftover capture (`tabCapture.getCapturedTabs()`) before a new one. Phase 8: the offscreen document owns Listen and the panel re-attaches to a running one.
+- **Capture needs the toolbar icon (or shortcut) on the page first;** the first English Listen failed with "not invoked" until Krishna clicked the icon. The session build had **no `activeTab`**, so the icon click alone allows capture.
+
+## X4 — Listen mode, Turbo session (2026-12-21, local clips)
+
+Krishna's own clips on the local watch page (option A), Swift ONNX port and Apex, from 1:00 (`long-algo.mp4`, MIT 6.006 lecture 1) or 0:00 (MIT 9.04 lecture 1). WER against each clip's `.srt` over the stretch heard. Windows Turbo mode, charger in.
+
+| clip | model · device | rate | min | RTF | lag max / last (s) | audible | WER | dropped pieces | Chrome CPU | GPU util avg/max | GPU temp max | dropped video frames |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| long-algo | Swift WebGPU fp32 | 1× | 10 | 0.06 | 6 / 1 | 100 % | **0.13** | 0 | 1 % | 10 / 100 % | 47 °C | 4 / 18007 |
+| long-algo | Swift WebGPU fp32 | 1.5× | 5 | 0.06 | 5 / 3 | 100 % | **0.16** | 0 | 1 % | 11 / 100 % | 47 °C | 6 / 13475 |
+| long-algo | Swift WebGPU fp32 | 2× | 10 | 0.08 | 9 / 2 | 100 % | **0.30** | 0 | 1 % | 14 / 100 % | 48 °C | 81 / 35979 |
+| long-algo | Swift WebGPU + frames (SigLIP WebGPU) | 1× | 6 | 0.05 | 5 / 1 | 100 % | 0.16 | 0 | 1 % | 11 / 100 % | 47 °C | 4 / 10804 |
+| long-algo | Swift WebGPU, handling run | 1× | 7 | 0.05 | 5 / 5 | 100 % | 0.18 | 4 | 1 % | 10 / 100 % | 46 °C | 0 / 13919 |
+| long-algo | Apex WebGPU q4f16 | 1× | 10 | 0.14 | 6 / 4 | 100 % | **0.13** | 0 | 1 % | 13 / 100 % | 62 °C | 25 / 18004 |
+| long-algo | Apex WebGPU q4f16 | 2× | 10 | 0.20 | 7 / 5 | 100 % | **0.28** | 0 | 1 % | 17 / 100 % | 62 °C | 186 / 35981 |
+| long-algo | Swift WASM q8 (1 thread) | 1× | 10 | 0.14 | 6 / 4 | 100 % | 0.15 | 0 | 1 % | 10 / 15 % | 45 °C | 0 / 18005 |
+| long-algo | Swift WASM q8 (1 thread) | 2× | 5 | 0.17 | 7 / 5 | 100 % | 0.34 | 0 | 1 % | 15 / 25 % | 42 °C | 0 / 17978 |
+| long-algo | Swift WASM q8, **isolated build** | 2× | 5 | – | – | – | – | – | – | – | – | **"Error starting tab capture"** (repro 2 / 2) |
+| MIT 9.04 | Swift WebGPU fp32 | 1× | 5 | 0.05 | 4 / 2 | 100 % | 0.12 | 0 | 1 % | 9 / 100 % | 46 °C | 4 / 9003 |
+| MIT 9.04 | Apex WebGPU q4f16 | 1× | 5 | 0.13 | 6 / 3 | 100 % | 0.12 | 0 | 1 % | 13 / 100 % | 64 °C | 17 / 9029 |
+
+- **Every setting keeps pace, up to 2×,** including one-thread WASM (RTF 0.17 at 2×, target < 0.5). Text is ready 4–9 s after it is heard.
+- **Accuracy falls at 2×:** WER roughly doubles (Swift 0.13 → 0.30, Apex 0.13 → 0.28, WASM 0.15 → 0.34). 1.5× costs little (Swift 0.13 → 0.16; Apex and WASM not run at 1.5×). One lecture and one speaker: a direction, not a promise.
+- **Handling run** (seek back 60 s, pause 30 s, speed 1.5× mid-run): 4 pieces dropped around the seek and pause, as designed (heard text maps to video time; nothing duplicated). The script has no panel close; X2's panel-close run showed offscreen work going on with every extension page closed.
+- **The laptop stays usable:** Chrome ~1 % of 24 cores, laptop CPU 3–13 %; GPU busy 10–17 % on average; GPU at most 64 °C (Apex). Dropped video frames ≤ 0.5 %.
+- **Done-when 3** (a video without captions becomes searchable through Listen; on a local clip instead of #21, option A), 2 min Swift WebGPU from 1:00: "peak finding" → one moment, jump 1:29.7, every query word found (said at ~1:30); "algorithms" → one moment, every word found; the control "binary search tree deletion" (never said) → the top window only, **query coverage 0**, so the real panel must show it as not found (Phase 2's coverage signal).
+
+## X5 — frames, Turbo session + quality runs (2026-12-21, local clips)
+
+| clip | source | frame size | every | SigLIP | frames seen / kept / black / tainted | OCR readable | OCR ms | SigLIP ms | dropped / total frames | other window > 50 ms frames | Chrome CPU | GPU util avg/max | GPU temp max |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| CODECLIP | canvas | 1198p (native) | 2 s | WebGPU | 120 / 1 / 0 / 0 | 46 % | 541 | 133 | 0 / 7202 | 10 / 39473 | 1 % | 10 / 15 % | 48 °C |
+| GROUP BY | canvas | 1194p (native) | 2 s | WebGPU | 60 / 1 / 0 / 0 | 33 % | 329 | 128 | 0 / 3602 | 2 / 19780 | 1 % | 9 / 15 % | 43 °C |
+| long-algo | canvas | 270p (native) | 2 s | WebGPU | 120 / 113 / 0 / 0 | 7 % | 64 | 68 | 0 / 7167 | 0 / 39461 | 1 % | 9 / 24 % | 43 °C |
+| long-algo | tab capture | 1200p (the tab) | 2 s | WebGPU | 118 / 73 / 0 / – | 15 % | 595 | 113 | 2 / 7178 | 191 / 37022 | 2 % | 21 / 82 % | 46 °C |
+| long-algo | canvas | 270p | 4 s | off | 60 / 57 / 0 / 0 | 10 % | 67 | – | 0 / 7168 | 0 / 39592 | 1 % | 10 / 13 % | 44 °C |
+
+**Quality runs** (Krishna, 2026-12-21): the same clip and start, each changed frame resized to a set height before OCR (`scaleHeight`). This changes the size only; real YouTube low qualities are also blurrier from the lower bitrate.
+
+| clip | 360p | 480p | 720p | 1080p | native | lines found per frame |
+|---|---|---|---|---|---|---|
+| CODECLIP (3 min each) | 10 % | 23 % | 0 % | **46 %** | 46 % (1198p) | 10–13 at every size |
+| GROUP BY (1 min each) | 0 % | 0 % | 0 % | **67 %** | 33 % (1194p) | 1–3 |
+| real YouTube #19 (manual session) | 3 % (got 480p) | 0 % | 0 % | **48 %** | – | 16–23 |
+
+- **Below 1080p the text is found but not read:** Tesseract finds the same lines at every size, only its confidence drops under 70. The resized clips reproduce the manual session's pattern without any YouTube blur, so **the frame size is enough to explain it; the content is readable**.
+- **Thin samples:** each quality-run row OCR'd one frame (CODECLIP sent 7 frames in 3 minutes, the offscreen document kept 1), so single cells are noisy: 720p at 0 % next to 480p at 23 % is one frame each. The pattern held on all three sources.
+- **Canvas beats tab capture:** fewer dropped frames (0 vs 2), no lag in another window (≤ 10 vs 191 slow frames), lower GPU use (max 15–24 % vs 82 %). Capture sees the tab, not the video, so its frame size follows the window.
+- **Usability:** Chrome ~1 % CPU, GPU ≤ 48 °C, no playback stalls at 1×.
+
+**1080p availability of the 27 X1 lectures** (2026-12-21; formats YouTube lists in the page, video streams blocked, nothing played; `evals/private/spikes/extension/x5-qualities-*.json`):
+
+| best quality offered | lectures |
+|---|---|
+| 2160p | 7 (#1, #5, #12, #13, #19, #20, #26) |
+| 1440p | 1 (#8) |
+| 1080p | 13 |
+| **below 1080p** | **6**: 720p #6, #25 · 480p #11 · 360p #16, #24 · 240p #14 (NPTEL) |
+
+**21 of 27 (78 %) can play at 1080p or higher.** The 6 that can't are older or non-CS uploads (#14 tops out at 240p).
+
+## X7 — permissions and Web Store review (desk work, 2026-12-21)
+
+| item | finding |
+|---|---|
+| Permissions the spikes actually needed | host `https://www.youtube.com/*`, `sidePanel`, `storage`, `offscreen`, optional `tabCapture`, plus `unlimitedStorage` (X6: Chrome may evict models and lectures otherwise). `commands` is a manifest key, not a permission. `system.cpu` is lab-only (load checks; never in a release build) |
+| `activeTab` | **not needed:** the session build had none, and capture worked after the toolbar-icon click (that click is what "invoked" means) |
+| `tabs`, `scripting`, `<all_urls>` | not needed: the content script is declared in the manifest; the YouTube host permission covers watch-tab URLs |
+| `tabCapture` optional | ✅ requested only when Listen starts; the real prompt was seen in Krishna's session |
+| No remote code | release build (15 files) scanned by `check-no-lab.mjs`: every `http(s)` URL in shipped code must be on a 2-entry list (Tesseract's built-in jsDelivr defaults, overridden by our local paths and blocked by the CSP); a planted `importScripts("https://…")` fails the build. **Phase 17 risk:** a reviewer may still flag those two strings; patching them out of the copied worker is an option then |
+| CSP | `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' https://huggingface.co https://*.hf.co` held for every spike |
+| Single purpose | "Search inside YouTube lectures and jump to any moment." (SECURITY §10) |
+| Privacy | no data leaves the device; the only requests are model files from Hugging Face. Draft answers in `CHROMEWEBSTORE.md` |
+| YouTube Terms | captions read from what the player loads, Listen and frames only while the user watches, nothing stored as media. **Slides PDF would make a file of the video's frames**, which is media: see the verdicts |
+| Phase 7 note | the lab injects the caption hook as a web-accessible script; a `world: "MAIN"` content script would need no web-accessible resource |
+
+## Extension spikes — summary and proposed verdicts (2026-12-21, for Krishna)
+
+| question | answer (numbers above) |
+|---|---|
+| Caption chain | player captions (9 / 10 in a real Chrome, picks the spoken-language track) → transcript panel (24 / 27 automated, 9 / 10 real; YouTube picks its language) → Listen mode |
+| Where models run | the offscreen document (as fast as the panel, keeps working with the panel closed) |
+| Cross-origin isolation in the extension | **no**: it breaks tab capture; WASM stays at RTF 0.14–0.17 instead of 0.086–0.090, still fast enough for 2× |
+| Listen speed | works at the user's speed up to 2×; accuracy drops at 2× |
+| Storage | `unlimitedStorage` |
+| Features 5 / 6 / 8 on YouTube | proposed verdicts in DECISIONS, **pending Krishna** |

@@ -411,7 +411,7 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     jc.onmessage = (e: MessageEvent<typeof jank>) => Object.assign(jank, e.data);
     const popup = p.jank === false ? null : await call<number | null>({ type: 'lab:jank-window' });
     let capture: unknown = null;
-    if (source === 'canvas') await toTab(tab, { type: 'cs:frames', on: true, everySec });
+    if (source === 'canvas') await toTab(tab, { type: 'cs:frames', on: true, everySec, scaleHeight: p.scaleHeight });
     else capture = await channelCall('capture-start', { streamId: await call<string>({ type: 'lab:stream-id', tabId: tab }), everySec });
     for (let sec = 0; sec < Number(p.minutes ?? 1) * 60; sec += 10) {
       await new Promise((r) => setTimeout(r, 10_000));
@@ -424,7 +424,7 @@ export const spikes: Record<string, (p: Params) => Promise<unknown>> = {
     if (popup !== null) await call({ type: 'lab:jank-window', close: popup });
     jc.close();
     return {
-      source, quality: p.quality ?? 'hd720', qualityNow: quality, everySec, siglip: p.siglip ?? 'webgpu', initMs, capture, canvasStats, report,
+      source, quality: p.quality ?? 'hd720', qualityNow: quality, scaleHeight: p.scaleHeight ?? null, everySec, siglip: p.siglip ?? 'webgpu', initMs, capture, canvasStats, report,
       droppedFramesDelta: perfAfter.droppedFrames !== null && perfBefore.droppedFrames !== null ? perfAfter.droppedFrames - perfBefore.droppedFrames : null,
       totalFramesDelta: perfAfter.totalFrames !== null && perfBefore.totalFrames !== null ? perfAfter.totalFrames - perfBefore.totalFrames : null,
       longTasksDelta: perfAfter.longTasks - perfBefore.longTasks, longTaskMaxMs: perfAfter.longTaskMaxMs, otherWindow: jank,

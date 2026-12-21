@@ -225,9 +225,13 @@ export default defineContentScript({
             if (last && hamming(last.hash, hash) <= 8 && meanAbsDiff(last.gray, gray) <= 12) return void frameStats.unchanged++;
             if (inFlight) return void frameStats.busySkips++;
             last = { hash, gray };
-            const full = Object.assign(document.createElement('canvas'), { width: v.videoWidth, height: v.videoHeight });
-            full.getContext('2d')!.drawImage(v, 0, 0);
-            Object.assign(frameStats, { width: v.videoWidth, height: v.videoHeight });
+            // scaleHeight (quality runs): resize to that height first, so one clip stands in for 360p…1080p.
+            // shortcut: resizes only, no YouTube low-bitrate blur; real YouTube qualities stay the manual session's.
+            const h = m.scaleHeight ? Number(m.scaleHeight) : v.videoHeight;
+            const w = Math.round((v.videoWidth * h) / v.videoHeight);
+            const full = Object.assign(document.createElement('canvas'), { width: w, height: h });
+            full.getContext('2d')!.drawImage(v, 0, 0, w, h);
+            Object.assign(frameStats, { width: w, height: h });
             const dataUrl = full.toDataURL('image/jpeg', 0.85);
             inFlight = true;
             frameStats.sent++;

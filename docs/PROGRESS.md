@@ -1,9 +1,17 @@
 # PROGRESS — Kinora
 
 ## Now
-**Phase X (extension spikes) started 2026-12-16** on `feat/phase-x-extension-spikes` (off `main` at `bb0384e`), Ponytail Full. **Resumed 2026-12-20; Tasks 6 (X2) and 7 (X6) done. **Krishna chose option A (2026-12-20): long X4/X5 runs on their own clips on a local page, and ONE manual session for everything that needs real YouTube (steps in `apps/extension/README.md`).** X1 automated half and X3 done. Resume steps under "Phase X — resume here".
+**Phase X (extension spikes) done 2026-12-21.** PR #8 squash-merged as `cd6645e` (CI `lint · typecheck · test · build` + Vercel green; preview `/` 200, `/lab` 404). `main` CI green on `cd6645e`; production deploy `dpl_FuK7YjP4cnBMX4rvNWaPEiFY4hV2` READY; `usekinora.vercel.app` + `kinora-lake.vercel.app`: `/` 200 (title "Kinora"), `/lab` 404. Branch `feat/phase-x-extension-spikes` deleted locally and on GitHub.
 
-### Phase X — resume here
+**Next: Phase 3 (`packages/ml`, workers and the pipeline), on a fresh branch off `main`.** Start by merging this progress PR (`docs/phase-x-done`), then read CLAUDE.md, `docs/`, BUILD_PROMPT §Phase 3. Carry into Phase 3 from Phase X:
+- The cached-model offline fix (Transformers.js size-checks without the pinned revision; lab `apps/extension/lab/ort-env.ts` answers them from our cache) must move into `packages/ml`; the website needs it too.
+- `dpack` → `dpack/browser.js` alias (Orama persistence pulls Node `stream` otherwise): the website needs it in Phase 4.
+- Our own Swift ONNX export is Phase 3's first step (the lab used the community port).
+- Later phases: offscreen document owns Listen, panel re-attaches, guided toolbar-icon click (Phase 8); picture search measured at 720p (Phase 8); screen reading only at ≥ 1080p, no Slides PDF / screenshots on YouTube (Phase 8); `world: "MAIN"` content script for the caption hook (Phase 7); Tesseract's jsDelivr strings in the worker (Phase 17 risk).
+
+**Paused 2026-12-21 after the merge** (Krishna). gstack upgraded 1.112.0.0 → 1.113.1.0 after the merge (no migrations; telemetry off; no hooks enabled). No dev server or lab Chrome running. Lab profiles and model files stay in `D:\kinora-lab\` (keep; deleting means downloading ~1.5 GB again).
+
+### Phase X — log (done 2026-12-21)
 
 **Lab profiles moved 2026-12-20** from `%LOCALAPPDATA%\Temp` to **`D:\kinora-lab\profiles\`** (outside the repo; `profilePath` in `scripts/lab/chrome.mjs`), so Windows Storage Sense can be on. Moved: `kinora-ext-lab-chrome` (Phase X) and the Phase 1 ones `kinora-lab-chrome`, `kinora-lab-b`, `kinora-lab-b-firefox`, `kinora-lab-b-msedge`, `kinora-lab-f` (7.1 GB, all 2,262 files SHA-256 compared before the originals were removed). Cache checked from the new place: Swift loads in 4.7 s with 6 bytes fetched. Keep this folder; deleting it means downloading again.
 
@@ -18,7 +26,7 @@
 
 Also on disk: `D:\kinora-lab\models\` (Swift files, sizes checked) and `D:\kinora-lab\session-extension` (Krishna's session build, final, with the real permission prompt; don't rebuild unless the code changes).
 
-**Resume steps** (PowerShell, from `D:\projects\Kinora`, branch `feat/phase-x-extension-spikes`). Steps 2, 3, 4 and 6 use the same Chrome profile: one at a time.
+**Resume steps used during Phase X (all done; kept for the record, don't re-run)** (PowerShell, from `D:\projects\Kinora`, branch `feat/phase-x-extension-spikes`). Steps 2, 3, 4 and 6 use the same Chrome profile: one at a time.
 1. Lab build: `$env:LAB_LISTEN='1'; npm run build:extension:lab; Remove-Item Env:LAB_LISTEN`. Don't rebuild while a run is going.
 2. Apex: `node scripts/lab/ext.mjs --spike x2-models --params scripts/lab/x2/x2-apex-download.json --no-build --limit-min 240`. Finished only if the last line starts with `done` and the exit code is 0. (The first try ended in an error after 39 min: its worker looked for ONNX Runtime on a CDN. Cause not found; the next run, with a fresh build, got past the decoder and was downloading the encoder. If the error comes back, look at `wasmPaths` in `lab/ort-env.ts`.)
 3. SigLIP + the first real test of the local-page fix on this profile: `node scripts/lab/ext.mjs --spike x5 --local long-algo.mp4 --listen --no-build --limit-min 60 --params '{\"source\":\"canvas\",\"quality\":\"auto\",\"minutes\":0.5,\"startSec\":60}'`. It must not say `STOP: the real YouTube loaded`, and the result's `hosts` must hold no `googlevideo.com`.

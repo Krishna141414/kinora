@@ -190,7 +190,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 
 ---
 
-## Phase X — Extension spikes (prove YouTube works first)
+## Phase X — Extension spikes (prove YouTube works first) ✅ (done 2026-12-21)
 **Branch:** `feat/phase-x-extension-spikes` · **Ponytail:** Full · **Read first:** ARCHITECTURE §11, SECURITY §10, `docs/research.md` (Extension replan E1–E10)
 **Skills:** `chrome-extensions` skill (installed; WXT's docs win where they differ, WXT generates the manifest), Context7 (WXT, Chrome sidePanel/offscreen/tabCapture/runtime), transformers-js, HF MCP, Playwright MCP, Superpowers
 

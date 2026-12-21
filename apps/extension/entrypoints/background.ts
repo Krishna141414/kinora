@@ -20,6 +20,8 @@ async function ensureOffscreen(): Promise<void> {
 }
 
 export default defineBackground(() => {
+  // Lab router only: a release build drops it (constant mode check), until Phase 7 writes the real one.
+  if (import.meta.env.MODE !== 'development') return;
   // The icon and the shortcut both land here. open() must run inside the click, so nothing is awaited before it.
   void browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
   browser.action.onClicked.addListener((tab) => {

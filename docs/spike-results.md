@@ -632,7 +632,7 @@ Krishna's own clips on the local watch page (option A), Swift ONNX port and Apex
 - **Every setting keeps pace, up to 2×,** including one-thread WASM (RTF 0.17 at 2×, target < 0.5). Text is ready 4–9 s after it is heard.
 - **Accuracy falls at 2×:** WER roughly doubles (Swift 0.13 → 0.30, Apex 0.13 → 0.28, WASM 0.15 → 0.34). 1.5× costs little (Swift 0.13 → 0.16; Apex and WASM not run at 1.5×). One lecture and one speaker: a direction, not a promise.
 - **Handling run** (seek back 60 s, pause 30 s, speed 1.5× mid-run): 4 pieces dropped around the seek and pause, as designed (heard text maps to video time; nothing duplicated). The script has no panel close; X2's panel-close run showed offscreen work going on with every extension page closed.
-- **The laptop stays usable:** Chrome ~1 % of 24 cores, laptop CPU 3–13 %; GPU busy 10–17 % on average; GPU at most 64 °C (Apex). Dropped video frames ≤ 0.5 %.
+- **The laptop stays usable:** Chrome ~1 % of 24 cores, laptop CPU 3–13 %; GPU busy 9–17 % on average; GPU at most 64 °C (Apex). Dropped video frames ≤ 0.6 % (Apex at 2×; ≤ 0.2 % at 1×).
 - **Done-when 3** (a video without captions becomes searchable through Listen; on a local clip instead of #21, option A), 2 min Swift WebGPU from 1:00: "peak finding" → one moment, jump 1:29.7, every query word found (said at ~1:30); "algorithms" → one moment, every word found; the control "binary search tree deletion" (never said) → the top window only, **query coverage 0**, so the real panel must show it as not found (Phase 2's coverage signal).
 
 ## X5 — frames, Turbo session + quality runs (2026-12-21, local clips)

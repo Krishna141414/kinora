@@ -15,8 +15,12 @@ const KNOWN_URLS = [
   'https://cdn.jsdelivr.net/npm/tesseract.js-core@v',
   'https://cdn.jsdelivr.net/npm/@tesseract.js-data/',
 ];
+// Lab code bundled into a non-lab entrypoint (the file names alone don't show it).
+const LAB_MARKERS = /["'`]lab:|lab\.html|lab-offscreen|lab-hook/;
 for (const f of files.filter((f) => /\.(m?js|html)$/.test(f))) {
-  const urls = readFileSync(join(dir, f), 'utf8').match(/https?:\/\/[^"'`\s)]+/g) ?? [];
+  const text = readFileSync(join(dir, f), 'utf8');
+  if (LAB_MARKERS.test(text)) bad.push(`${f}: contains lab code (${text.match(LAB_MARKERS)[0]})`);
+  const urls = text.match(/https?:\/\/[^"'`\s)]+/g) ?? [];
   for (const u of urls) if (!KNOWN_URLS.includes(u) && !/^https?:\/\/www\.w3\.org\//.test(u)) bad.push(`${f}: remote URL ${u}`);
 }
 if (bad.length) {

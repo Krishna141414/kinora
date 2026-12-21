@@ -31,7 +31,8 @@ export default defineConfig({
       'offscreen',
       ...(process.env.LAB_LISTEN === '1' ? ['tabCapture'] : []),
       ...(mode === 'development' ? ['system.cpu'] : []), // lab load checks; never in a release build
-      ...(process.env.LAB_UNLIMITED === '1' ? ['unlimitedStorage'] : []),
+      // Approved 2026-12-21 for release; lab builds keep it off unless LAB_UNLIMITED=1 (X6 compares both).
+      ...(mode !== 'development' || process.env.LAB_UNLIMITED === '1' ? ['unlimitedStorage'] : []),
     ],
     optional_permissions: ['tabCapture'],
     host_permissions: ['https://www.youtube.com/*'],

@@ -13,7 +13,7 @@
 
 ## Permissions Justification
 
-Matches the permissions Phase X actually needed (`docs/spike-results.md` → X7). `unlimitedStorage` is proposed and waits for Krishna's OK.
+Matches the permissions Phase X actually needed (`docs/spike-results.md` → X7), approved by Krishna 2026-12-21.
 
 | Permission | Type | Justification |
 |------------|------|---------------|
@@ -21,7 +21,7 @@ Matches the permissions Phase X actually needed (`docs/spike-results.md` → X7)
 | `sidePanel` | permissions | Kinora's search box, the list of moments and the lecture's topics live in a side panel next to the video, so the user can search and keep watching. |
 | `storage` | permissions | Saves the user's settings (keyboard shortcut, whether moment markers show on the progress bar, Listen mode consent) on this device. |
 | `offscreen` | permissions | The on-device speech and search models run in a background page, so a long lecture keeps being processed when the user closes the side panel. Nothing is sent anywhere. |
-| `unlimitedStorage` | permissions | The speech and search models (about 0.5–1.2 GB) and the user's saved lectures are stored on this device. Without this permission Chrome may delete them when the disk is low, and the models would have to be downloaded again. |
+| `unlimitedStorage` | permissions | Kinora keeps its speech and search models (about 0.5–1.2 GB, downloaded once) and the lectures the user has saved on this device, so search works offline and nothing is sent to a server. Without this permission Chrome may delete these files when the disk runs low: the user would lose their saved lectures and wait for the models to download again. Kinora stores nothing else and never stores video or audio. |
 | `tabCapture` | optional permissions | Requested only when the user starts Listen mode on a video that has no captions. Kinora then hears the YouTube tab's audio while the user watches and turns it into searchable text on the device. The sound keeps playing for the user, no audio is saved, and capture stops when the user stops Listen mode or leaves the video. |
 
 Not requested: `tabs`, `scripting`, `activeTab`, `<all_urls>`.
@@ -42,7 +42,7 @@ Not requested: `tabs`, `scripting`, `activeTab`, `<all_urls>`.
 | Location | No | No | |
 | Web history | No | No | Saved lectures are keyed by the YouTube video id and kept on the device only |
 | User activity | No | No | No analytics in the extension |
-| Website content | Read on the device only | No | Captions, the tab's audio (Listen mode) and, if approved, video frames are processed on the device into searchable text and numbers. No media is stored. **Phase 17: check whether the form counts on-device processing as collection.** |
+| Website content | Read on the device only | No | Captions, the tab's audio (Listen mode) and video frames (only at 1080p or higher) are processed on the device into searchable text and numbers. No media is stored. **Phase 17: check whether the form counts on-device processing as collection.** |
 
 **Network requests:** only model files downloaded from Hugging Face (`huggingface.co`, `*.hf.co`). They carry no user data. The extension's content security policy blocks every other host.
 

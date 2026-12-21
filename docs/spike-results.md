@@ -693,4 +693,4 @@ Krishna's own clips on the local watch page (option A), Swift ONNX port and Apex
 | Cross-origin isolation in the extension | **no**: it breaks tab capture; WASM stays at RTF 0.14–0.17 instead of 0.086–0.090, still fast enough for 2× |
 | Listen speed | works at the user's speed up to 2×; accuracy drops at 2× |
 | Storage | `unlimitedStorage` |
-| Features 5 / 6 / 8 on YouTube | proposed verdicts in DECISIONS, **pending Krishna** |
+| Features 5 / 6 / 8 on YouTube | **approved 2026-12-21:** picture search and Copy code only at ≥ 1080p (picture search re-measured at 720p in Phase 8); no Slides PDF and no screenshots on YouTube |

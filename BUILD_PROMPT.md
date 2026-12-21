@@ -327,7 +327,7 @@ Build a dev-only route `/lab` (not in production builds) with one panel per spik
 7. **Topic Index tab:** textbook-index typography, A–Z rail, mini sparkline per topic, clip-path reveal on open, tap → morph into that topic's All Moments (old 9).
 8. **Sheet tab / Revision sheet:** paper-like view from any search, highlights, times (YouTube times as `?t=` links), thumbnails when present; **PDF via print stylesheet** (motion stripped, page breaks, both themes print light); Markdown export (old 11).
 9. **Fix a word:** inline edit (Iris-tint underline), "Fix all N", undo, "Search updated" toast (old 11).
-10. **Slides tab** (website + YouTube only if X5 passed): bento gallery with deal-in motion, select/deselect, "Download PDF (N slides)" with progress ring and an optional timestamp footer (pdf-lib lazy) (old 10). **CodeBlock** with Shiki (the only `dangerouslySetInnerHTML`), copy → tick morph + toast (old 10).
+10. **Slides tab** (website only; not on YouTube, Phase X verdict 2026-12-21): bento gallery with deal-in motion, select/deselect, "Download PDF (N slides)" with progress ring and an optional timestamp footer (pdf-lib lazy) (old 10). **CodeBlock** with Shiki (the only `dangerouslySetInnerHTML`), copy → tick morph + toast (old 10).
 11. **Subject words picker**, **model download screen** component (logo loading motion, size, time left, per-origin note), **processing/partial states** ("Searching 1h 12m of 3h so far", processed range) (old 6, 7).
 12. **Pack sheets:** Share Pack (options, size shown) and Open Pack (glass drop zone, import progress) (old 13).
 13. Empty/no-result states with suggestions + Topic shortcuts; keyboard help (`?`); error states with the Report button slot.

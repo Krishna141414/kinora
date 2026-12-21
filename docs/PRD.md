@@ -29,7 +29,7 @@
 
 | User | Story | What Kinora must do |
 |---|---|---|
-| **Coding student** | Watching a 3-hour CampusX SQL video **on YouTube**. "Where did he explain GROUP BY?" | Opens the Kinora side panel, searches the captions. All Moments: the 2 real explanations first, then the examples, the code shown on screen, the passing mentions. Play all, with dots on YouTube's own progress bar. Copy the query from the screen (on YouTube only if spike X5 passes; always for files). |
+| **Coding student** | Watching a 3-hour CampusX SQL video **on YouTube**. "Where did he explain GROUP BY?" | Opens the Kinora side panel, searches the captions. All Moments: the 2 real explanations first, then the examples, the code shown on screen, the passing mentions. Play all, with dots on YouTube's own progress bar. Copy the query from the screen (on YouTube while the video plays at 1080p or higher; always for files). |
 | **Physiotherapy / medical student** | A 2-hour anatomy lecture. "Rotator cuff" and "the knee joint diagram". | Medical terms transcribed correctly (Subject words), every moment listed, diagrams found by description (Picture search), slides saved as PDF, a revision sheet for exams. Works on her phone through a Lecture Pack. |
 | **Podcast listener** | A Raj Shamani episode on YouTube, Hinglish. "Paise bachane wala part." | The extension reads the episode's captions (Hindi auto-captions often come in Devanagari); Roman → Devanagari matching; the YouTube video jumps there. No captions → Listen mode. |
 | **College student with recordings** | Class recordings from the college LMS. | Local file, private, processed once, searchable forever. Share a Pack with classmates so they don't wait. |
@@ -126,7 +126,7 @@ Legend: ★ = one of the **13 upgrade features** chosen on Dec 9. Every feature 
 **★ F-24 Slides PDF.** Every unique slide/board frame from the recording in a gallery; select/deselect; download as PDF.
 - AC: duplicates removed; best (sharpest) frame kept per slide; PDF opens in any reader; timestamp under each slide optional.
 
-**★ F-25 Revision sheet.** Any search → one clean page: the topic, every moment with time, depth label, what was said (highlighted), the slide/code screenshot. Export **PDF** (browser print engine, so Devanagari renders right) and **Markdown**. For YouTube lectures, times are clickable `youtu.be/…?t=` links.
+**★ F-25 Revision sheet.** Any search → one clean page: the topic, every moment with time, depth label, what was said (highlighted), the slide/code screenshot (not for YouTube lectures: times and links only). Export **PDF** (browser print engine, so Devanagari renders right) and **Markdown**. For YouTube lectures, times are clickable `youtu.be/…?t=` links.
 - AC: Hindi/Devanagari text prints correctly; one topic = one or two pages, readable when printed.
 
 **★ F-26 Copy code.** On code moments: "Copy code" with syntax highlighting, indentation rebuilt from OCR layout. Labelled best-effort.
@@ -205,10 +205,10 @@ Chat with the lecture, AI summary, notes, flashcards, quiz, heatmap (V2) · own 
 | 2 | Play all (F-16) | ✅ | ✅ |
 | 3 | Ctrl+F feel (F-17) | ✅ dots on YouTube's progress bar (F-40) | ✅ |
 | 4 | Topic Index (F-19) | ✅ | ✅ |
-| 5 | Picture search (F-09) | ⚠️ only if spike X5 passes (frames captured while the video plays) | ✅ |
-| 6 | Slides PDF (F-24) | ⚠️ only if X5 passes | ✅ |
-| 7 | Revision sheet (F-25) | ✅ (times link back to YouTube) | ✅ |
-| 8 | Copy code (F-26) | ⚠️ only if X5 passes (OCR) | ✅ |
+| 5 | Picture search (F-09) | ✅ **only while the video plays at 1080p or higher** (Phase X verdict, 2026-12-21; Phase 8 measures 720p and may relax this) | ✅ |
+| 6 | Slides PDF (F-24) | ❌ not on YouTube: a PDF of the video's frames is a copy of YouTube media (Phase X verdict). The panel says "Slides PDF works with video files on the website." | ✅ |
+| 7 | Revision sheet (F-25) | ✅ times link back to YouTube; **no screenshots** for YouTube lectures | ✅ |
+| 8 | Copy code (F-26) | ✅ **only while the video plays at 1080p or higher** (Phase X verdict: OCR reads 46–67 % of lines at 1080p, 0–23 % below) | ✅ |
 | 9 | Lecture Packs (F-29) | ✅ stores the video id + index, **never the video** | ✅ |
 | 10 | Search while processing (F-10) | ✅ (captions are near-instant; Listen mode is progressive) | ✅ |
 | 11 | Skip silence (F-07) | ✅ in Listen mode | ✅ |
@@ -218,7 +218,7 @@ Chat with the lecture, AI summary, notes, flashcards, quiz, heatmap (V2) · own 
 **Extension-only:** caption reading (F-38), Listen mode (F-39), dots + mini bar on YouTube (F-40), the side panel and shortcut (F-37), onboarding (F-41).
 **Website-only:** own video and audio files (F-01, resume F-12, file player F-21, synced Transcript tab F-22; the extension panel's tabs are Moments · Topics · Sheet), the landing page (F-30), sample lecture (F-31), privacy page (F-32, also the extension's policy), visitor count (F-34), phones, YouTube paste mode (F-02).
 
-⚠️ = ships on YouTube only if the Phase X spikes prove it works reliably **and** stays inside Chrome Web Store and YouTube rules (Krishna decides at the Phase X gate). If not, the extension says plainly: "Screen and picture search work with video files on the website."
+**Screen reading on YouTube (decided by Krishna at the Phase X gate, 2026-12-21):** Kinora reads the screen only while the decoded video is 1080 lines or more (quality can change mid-video under Auto). Below that the panel shows "Switch to 1080p for screen search" and nothing is indexed from those stretches; on a video YouTube doesn't offer in 1080p it says screen search is off for that video. Protected (DRM) videos that give black or blocked frames get the plain note "Screen and picture search work with video files on the website." (DRM is still untested.)
 
 | | Extension | Website |
 |---|---|---|
@@ -294,7 +294,7 @@ Only real measured numbers appear on the site and README. Never rounded up.
 ## 11. Open items
 | Item | Status | Owner |
 |---|---|---|
-| Which ⚠️ YouTube features ship (picture search, Slides PDF, Copy code) | Decided at the Phase X gate from spike X5 + X7 | Krishna |
+| Which YouTube screen features ship (picture search, Slides PDF, Copy code) | **Decided 2026-12-21:** picture search and Copy code at ≥ 1080p; no Slides PDF on YouTube (DECISIONS) | Krishna |
 | Chrome Web Store developer fee (US$5) | Paid after the Load-unpacked test (Phase 17) | Krishna |
 | Sample lecture video | **Not decided.** Options: Krishna records his own 8–10 min Hinglish lecture (guide in `BUILD_PROMPT.md` Appendix B), or a lecture used with written permission / a licence that allows it. Build uses a placeholder until then. | Krishna |
 | Logo | v2 chosen; may change later. Swappable by design (`DESIGN_SYSTEM.md` §9). | Krishna |

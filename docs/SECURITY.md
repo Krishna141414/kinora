@@ -167,7 +167,7 @@ Check type + container by sniffing (Mediabunny), enforce the 3-hour limit, decod
 | `storage` | Small settings mirror for the content script (the library lives in IndexedDB) | Install |
 | `offscreen` | Run the models and Listen mode where they can't be interrupted | Install |
 | `tabCapture` | Listen mode hears the YouTube tab | **Optional**, requested only when the user starts Listen mode |
-| `unlimitedStorage` | Keeps cached models and saved lectures from being evicted when the disk is low (X6: `persist()` is refused) | Install. **Proposed 2026-12-21, pending Krishna** |
+| `unlimitedStorage` | Keeps cached models and saved lectures from being evicted when the disk is low (X6: `persist()` is refused) | Install (approved by Krishna 2026-12-21) |
 No `<all_urls>`, no `tabs`, no `scripting`, no `activeTab`: Phase X needed none of them (X7). The content script is declared in the manifest, and the toolbar-icon click alone allows tab capture.
 
 **Code and CSP**
@@ -184,7 +184,7 @@ No `<all_urls>`, no `tabs`, no `scripting`, no `activeTab`: Phase X needed none 
 - Packs from YouTube: index + video id only, never media (DATABASE §6). Pack import in the extension uses the same rules as §5.1.
 
 **YouTube Terms (risk note)**
-YouTube's terms forbid downloading content and accessing it other than through YouTube's own player and pages. Kinora's approach: it **never downloads** video or audio files; it reads captions the player already loads in the user's own session; Listen mode and (if X5 ships) frame capture process what the user is **watching, while they watch**, on their device, and store only derived text and vectors, never media. This lowers the risk but doesn't remove it: YouTube could object to an extension that analyses its pages. Mitigations: no media in storage or Packs, no automation (Kinora never plays videos on its own; Play all only seeks the player the user is watching), clear wording in the listing and privacy policy. Reviewed again at X7 and before the store submission (Phase 17).
+YouTube's terms forbid downloading content and accessing it other than through YouTube's own player and pages. Kinora's approach: it **never downloads** video or audio files; it reads captions the player already loads in the user's own session; Listen mode and frame reading (picture search and Copy code, only at ≥ 1080p) process what the user is **watching, while they watch**, on their device, and store only derived text and vectors, never media. So the extension makes **no Slides PDF and no screenshots** of YouTube videos (Phase X verdict, 2026-12-21). This lowers the risk but doesn't remove it: YouTube could object to an extension that analyses its pages. Mitigations: no media in storage or Packs, no automation (Kinora never plays videos on its own; Play all only seeks the player the user is watching), clear wording in the listing and privacy policy. Reviewed again at X7 and before the store submission (Phase 17).
 
 **Chrome Web Store**
 - Listing: single-purpose statement, a justification per permission, a link to `/privacy` (the privacy policy), the data-use disclosures matching §2 (no data collected). The July 2026 policy update (data collection and disclosure) is checked at Phase 17.
